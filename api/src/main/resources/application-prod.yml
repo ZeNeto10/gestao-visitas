@@ -1,0 +1,20 @@
+# Perfil de produção: segredos exclusivamente por variáveis de ambiente (sem valores padrão).
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+server:
+  forward-headers-strategy: framework
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+logging:
+  structured:
+    format:
+      console: ecs

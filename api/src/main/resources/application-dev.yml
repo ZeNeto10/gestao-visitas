@@ -1,0 +1,22 @@
+# Perfil de desenvolvimento local (PostgreSQL via docker compose na raiz).
+# Os valores padrão abaixo são credenciais do banco local descartável, não segredos;
+# podem ser sobrescritos por variáveis de ambiente.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gestao_visitas}
+    username: ${DB_USERNAME:gestao_visitas}
+    password: ${DB_PASSWORD:gestao_visitas}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      leak-detection-threshold: 20000
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
+logging:
+  level:
+    br.com.zeneto.api: DEBUG

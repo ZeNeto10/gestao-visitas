@@ -1,0 +1,12 @@
+# Perfil de testes: a conexão com o banco é fornecida pelo Testcontainers (@ServiceConnection).
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

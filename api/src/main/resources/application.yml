@@ -1,0 +1,79 @@
+# Configuração comum a todos os perfis.
+# Valores específicos ficam em application-{dev,test,prod}.yml.
+spring:
+  application:
+    name: gestao-visitas-api
+  profiles:
+    default: dev
+  autoconfigure:
+    # Evita o usuário em memória com senha gerada; a autenticação será via JWT (Sprint 1).
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  datasource:
+    hikari:
+      pool-name: visits-hikari
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: 3000
+      max-lifetime: 1800000
+      keepalive-time: 300000
+      auto-commit: false
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 50
+        query:
+          fail_on_pagination_over_collection_fetch: true
+          in_clause_parameter_padding: true
+        connection:
+          provider_disables_autocommit: true
+
+  flyway:
+    locations: classpath:db/migration
+
+  jackson:
+    time-zone: UTC
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /swagger-ui.html
+
+app:
+  time:
+    zone-id: ${APP_TIME_ZONE_ID:America/Sao_Paulo}

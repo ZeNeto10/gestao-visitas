@@ -1,0 +1,68 @@
+# ==========================================
+# Ambiente e Segredos
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Java / Maven (api/)
+# ==========================================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.logs
+hs_err_pid*
+replay_pid*
+
+# ==========================================
+# Docker
+# ==========================================
+docker-compose.override.yml
+
+# ==========================================
+# IDEs e Editores
+# ==========================================
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+.vscode/
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+
+# ==========================================
+# Claude Code (configurações locais)
+# ==========================================
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/
+CLAUDE.local.md
+CLAUDE.md
+docs/
+# ==========================================
+# Sistema Operacional
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Futuros módulos do monorepo (React / Python)
+# ==========================================
+node_modules/
+dist/
+build/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
