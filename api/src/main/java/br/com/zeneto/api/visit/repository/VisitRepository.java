@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface VisitRepository extends JpaRepository<Visit, UUID>, JpaSpecificationExecutor<Visit> {
 
@@ -25,6 +26,11 @@ public interface VisitRepository extends JpaRepository<Visit, UUID>, JpaSpecific
 
     @EntityGraph(attributePaths = {"store", "promoter", "supervisor", "checklist"})
     Optional<Visit> findWithDetailsById(UUID id);
+
+    /** Bloqueia a visita até o fim da transação: ações simultâneas do promotor esperam a vez, sem erro. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM Visit v WHERE v.id = :id")
+    Optional<Visit> findByIdForUpdate(UUID id);
 
     /**
      * Bloqueia as visitas até o fim da transação, para que um check-in ou cancelamento simultâneo não desfaça a

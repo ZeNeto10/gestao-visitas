@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
+import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.user.domain.Role;
@@ -131,6 +132,40 @@ class VisitTest {
     }
 
     @Test
+    void shouldMarkAndUnmarkOnlyTheGivenItemReportingChanges() {
+        Visit visit = visitInProgressWithTwoItems();
+        UUID second = visit.getChecklist().get(1).getId();
+
+        assertThat(visit.markItem(second, true)).isTrue();
+        assertThat(visit.markItem(second, true)).isFalse();
+        assertThat(visit.getChecklist()).extracting(ChecklistItem::isDone).containsExactly(false, true);
+
+        assertThat(visit.markItem(second, false)).isTrue();
+        assertThat(visit.getChecklist()).extracting(ChecklistItem::isDone).containsExactly(false, false);
+    }
+
+    @Test
+    void shouldRejectUnknownChecklistItem() {
+        Visit visit = visitInProgressWithTwoItems();
+        UUID unknown = UUID.randomUUID();
+
+        assertThatThrownBy(() -> visit.markItem(unknown, true))
+                .isInstanceOf(ResourceNotFoundException.class).hasMessage(Visit.ITEM_NOT_FOUND);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = VisitStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectChangingChecklistWhenVisitIsNotInProgress(VisitStatus status) {
+        Visit visit = visitInProgressWithTwoItems();
+        ReflectionTestUtils.setField(visit, "status", status);
+        UUID item = visit.getChecklist().getFirst().getId();
+
+        assertThatThrownBy(() -> visit.markItem(item, true))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CHECKLIST_LOCKED);
+        assertThat(visit.getChecklist()).extracting(ChecklistItem::isDone).containsOnly(false);
+    }
+
+    @Test
     void shouldCancelScheduledVisitKeepingReason() {
         Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
 
@@ -186,6 +221,13 @@ class VisitTest {
 
         assertThat(visit.belongsTo(promoterId)).isTrue();
         assertThat(visit.belongsTo(UUID.randomUUID())).isFalse();
+    }
+
+    private Visit visitInProgressWithTwoItems() {
+        Visit visit = schedule(promoter, TODAY, List.of("Fotografar", "Repor"));
+        visit.checkIn(AT_STORE, 100, TODAY, NOW);
+        visit.getChecklist().forEach(item -> ReflectionTestUtils.setField(item, "id", UUID.randomUUID()));
+        return visit;
     }
 
     private void assertRejected(User visitor, LocalDate date, String message) {
