@@ -42,12 +42,10 @@ out/
 # ==========================================
 # Claude Code (configurações locais)
 # ==========================================
-.claude/settings.local.json
-CLAUDE.local.md
 .claude/
-CLAUDE.local.md
 CLAUDE.md
-docs/
+CLAUDE.local.md
+
 # ==========================================
 # Sistema Operacional
 # ==========================================
