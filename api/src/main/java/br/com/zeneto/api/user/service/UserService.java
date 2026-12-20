@@ -4,6 +4,7 @@ import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.shared.persistence.ConstraintViolations;
+import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
@@ -69,7 +70,7 @@ public class UserService {
     }
 
     public Page<UserResponse> findAll(Pageable pageable) {
-        return userRepository.findAll(pageable).map(userMapper::toResponse);
+        return userRepository.findAll(StableOrder.of(pageable)).map(userMapper::toResponse);
     }
 
     public UserResponse findById(UUID id) {
