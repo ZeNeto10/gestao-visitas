@@ -177,7 +177,7 @@ Se alguma faltar ou for inválida, ou se o e-mail já for de outro usuário, a a
 
 ### Imagem Docker
 
-O [Dockerfile](Dockerfile) compila a aplicação em um estágio e copia só o necessário para uma imagem com JRE, que roda sem usuário root. O perfil não vem definido. Para produção, passe os segredos pelo ambiente, nunca na imagem:
+O [Dockerfile](Dockerfile) compila a aplicação em um estágio, com o Maven que já vem na imagem base, e copia só o necessário para uma imagem com JRE, que roda sem usuário root. As dependências ficam em uma camada própria, baixada de novo só quando o `pom.xml` muda. Ao atualizar o Maven do `mvnw`, atualize também a versão no Dockerfile. O perfil não vem definido. Para produção, passe os segredos pelo ambiente, nunca na imagem:
 
 ```bash
 docker build -t gestao-visitas-api api        # na raiz do repositório
@@ -207,7 +207,7 @@ São **615 testes** (215 unitários e 400 de integração, com PostgreSQL real v
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
-O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e constrói a imagem Docker, sem publicá-la, a cada mudança em `api/` na `main`, na `develop` ou em um pull request. Também pode ser disparado manualmente. Se os testes falharem, os relatórios ficam disponíveis como artefato da execução por 7 dias.
+O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e constrói a imagem Docker, com cache de camadas e sem publicá-la, a cada mudança em `api/` na `main`, na `develop` ou em um pull request. Também pode ser disparado manualmente. Se os testes falharem, os relatórios ficam disponíveis como artefato da execução por 7 dias.
 
 ## Ideias futuras
 

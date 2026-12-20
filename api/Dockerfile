@@ -1,14 +1,21 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Build ----------
-FROM eclipse-temurin:25-jdk-alpine AS build
+# O Maven já vem na imagem, na mesma versão do mvnw: baixá-lo a cada build esbarrava no limite do Maven Central
+FROM maven:3.10.2-eclipse-temurin-25-alpine AS build
 WORKDIR /build
 
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
+# Dependências em camada própria, refeita só quando o pom.xml muda. O Maven já repete respostas como 429 e 503; o
+# laço cobre também downloads interrompidos e aproveita o que já foi baixado.
+COPY pom.xml ./
+RUN for attempt in 1 2 3; do \
+        mvn -B -ntp dependency:go-offline && exit 0; \
+        echo "Tentativa $attempt de baixar as dependências falhou"; sleep $((attempt * 15)); \
+    done; exit 1
+
+# Sem rede (-o): tudo já está na camada anterior. Os testes rodam no ./mvnw verify e no CI.
 COPY src/main src/main
-# O cache guarda as dependências entre builds, sem deixá-las na imagem. Os testes rodam no ./mvnw verify e no CI.
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -Dmaven.test.skip=true \
+RUN mvn -B -ntp -o package -Dmaven.test.skip=true \
     && java -Djarmode=tools -jar target/gestao-visitas-api-*.jar extract --layers --destination extracted \
     && mv extracted/application/gestao-visitas-api-*.jar extracted/application/app.jar
 
