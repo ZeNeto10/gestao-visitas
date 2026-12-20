@@ -1,5 +1,7 @@
 name: gestao-visitas
 
+# docker compose --profile app up   -> PostgreSQL e API
+# docker compose up -d              -> só o PostgreSQL, para rodar a API com o ./mvnw
 services:
   postgres:
     image: postgres:16.16-alpine
@@ -17,11 +19,33 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # Por TCP: na primeira subida, o servidor temporário que cria o banco só atende por socket e pareceria pronto
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 10s
+
+  api:
+    profiles: [app]
+    build: ./api
+    image: gestao-visitas-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Só para uso local: dados fictícios, Swagger público e chaves JWT geradas a cada inicialização
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    # A JVM calcula o heap a partir deste limite (Dockerfile)
+    mem_limit: 768m
+    # Acima dos 20s que a aplicação tem para concluir as requisições em andamento
+    stop_grace_period: 30s
 
 volumes:
   postgres-data:

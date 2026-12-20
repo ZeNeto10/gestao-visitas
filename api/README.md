@@ -8,7 +8,7 @@ API REST para cadastrar lojas, agendar visitas de promotores e acompanhar a exec
 
 ## Como rodar
 
-Pré-requisitos: Java 25 e Docker.
+Para só usar a API, rode `docker compose --profile app up` na raiz do repositório: ele sobe o banco e a API, sem precisar de Java. Para desenvolver, com Java 25 e Docker:
 
 ```bash
 # Na raiz do repositório: variáveis do banco local e PostgreSQL
@@ -22,6 +22,8 @@ cd api
 
 - Swagger: <http://localhost:8080/swagger-ui.html>
 - Saúde da aplicação: <http://localhost:8080/actuator/health>
+
+As duas formas usam a porta 8080, então não rode ambas ao mesmo tempo. No compose, a porta muda em `API_PORT`.
 
 Se mudar `DB_PORT` ou as credenciais no `.env`, exporte também `DB_PORT`, `DB_USERNAME` e `DB_PASSWORD` no terminal da API: ela não lê o `.env`.
 
@@ -135,7 +137,7 @@ A lista completa está no [backlog](../docs/BACKLOG.md#regras-de-negócio).
 |---|---|---|
 | `dev` | Máquina local | Banco do `docker-compose.yml`, Swagger público, usuários e lojas de teste |
 | `test` | Testes automatizados | Banco via Testcontainers |
-| `prod` | Produção | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_PRIVATE_KEY` obrigatórias; Swagger desabilitado |
+| `prod` | Produção | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_PRIVATE_KEY` obrigatórias, além do [primeiro ADMIN](#primeiro-admin); Swagger desabilitado |
 
 Principais variáveis opcionais, além das do banco:
 
@@ -160,6 +162,31 @@ Em `dev` e `test` as chaves são geradas na inicialização, então reiniciar a 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ```
 
+### Primeiro ADMIN
+
+Só um ADMIN cadastra usuários, então um banco de produção vazio precisa do primeiro. Em `prod`, se não existir nenhum, a API cria um na inicialização com estas variáveis:
+
+| Variável | Descrição |
+|---|---|
+| `ADMIN_NAME` | Nome completo |
+| `ADMIN_EMAIL` | E-mail que ainda não esteja cadastrado |
+| `ADMIN_PASSWORD` | Senha com no mínimo 8 caracteres; nunca aparece nos logs |
+
+Se alguma faltar ou for inválida, ou se o e-mail já for de outro usuário, a aplicação não sobe e explica o motivo. Depois que o ADMIN existir, as variáveis são ignoradas e devem ser removidas do ambiente.
+
+### Imagem Docker
+
+O [Dockerfile](Dockerfile) compila a aplicação em um estágio e copia só o necessário para uma imagem com JRE, que roda sem usuário root. O perfil não vem definido. Para produção, passe os segredos pelo ambiente, nunca na imagem:
+
+```bash
+docker build -t gestao-visitas-api api        # na raiz do repositório
+docker run -p 8080:8080 -m 768m -e SPRING_PROFILES_ACTIVE=prod \
+  -e DB_URL -e DB_USERNAME -e DB_PASSWORD -e JWT_PRIVATE_KEY \
+  -e ADMIN_NAME -e ADMIN_EMAIL -e ADMIN_PASSWORD gestao-visitas-api
+```
+
+O heap da JVM usa até 60% do limite de memória do container, então sempre defina um (`-m` ou equivalente). Para mudar a proporção, sobrescreva `JAVA_TOOL_OPTIONS`.
+
 ### Limite de login e deploy atrás de proxy
 
 Depois de 5 falhas por e-mail + IP, ou 30 por IP, em 15 minutos, o login responde `429` com o tempo de espera em `Retry-After`. A contagem fica na memória de cada instância ([ADR 0010](../docs/adr/0010-login-rate-limiting.md)).
@@ -175,7 +202,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **592 testes** (205 unitários e 387 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **602 testes** (212 unitários e 390 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

@@ -6,6 +6,11 @@ spring:
     password: ${DB_PASSWORD}
 
 app:
+  # Obrigatórias só enquanto não existir nenhum ADMIN (FirstAdminInitializer)
+  first-admin:
+    name: ${ADMIN_NAME:}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   security:
     jwt:
       # Obrigatória: sem ela a inicialização falha com mensagem própria (JwtConfig)

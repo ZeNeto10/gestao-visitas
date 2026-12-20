@@ -1,0 +1,6 @@
+# Só entra no build o que está listado: segredos e arquivos locais nunca chegam à imagem
+*
+!.mvn
+!mvnw
+!pom.xml
+!src/main
