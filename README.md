@@ -83,6 +83,10 @@ Em `api/`:
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
+Ao fim da Sprint 3, são **390 testes** (129 unitários e 261 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+
+O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
+
 ## Ideias futuras
 
 - Refresh token e revogação de JWT.
@@ -92,3 +96,4 @@ Em `api/`:
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
+- Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.

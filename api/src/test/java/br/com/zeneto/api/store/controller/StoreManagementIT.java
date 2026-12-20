@@ -93,8 +93,9 @@ class StoreManagementIT {
 
     @Test
     void shouldDeactivateAndActivateIdempotently() {
-        assertThat(patch("SUPERVISOR", "/deactivate", "")).hasStatus(HttpStatus.NO_CONTENT).body().isEmpty();
-        assertThat(patch("SUPERVISOR", "/deactivate", "")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(patch("SUPERVISOR", "/deactivate", "")).hasStatusOk()
+                .bodyJson().isStrictlyEqualTo("{\"canceledVisits\": 0}");
+        assertThat(patch("SUPERVISOR", "/deactivate", "")).hasStatusOk();
         assertThat(reload().isActive()).isFalse();
         assertThat(mvc.get().uri(STORES + id).with(user("ana").roles("PROMOTER"))).hasStatus(HttpStatus.NOT_FOUND);
 

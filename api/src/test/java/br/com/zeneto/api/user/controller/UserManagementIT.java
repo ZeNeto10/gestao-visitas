@@ -65,6 +65,7 @@ class UserManagementIT {
         assertThat(result).bodyJson().extractingPath("$.name").isEqualTo("Diego Dias");
         assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("SUPERVISOR");
         assertThat(result).bodyJson().extractingPath("$.email").isEqualTo("diego@example.com");
+        assertThat(result).bodyJson().extractingPath("$.canceledVisits").isEqualTo(0);
         assertThat(reload(promoter)).extracting(User::getName, User::getRole, User::isActive)
                 .containsExactly("Diego Dias", Role.SUPERVISOR, true);
     }
@@ -99,7 +100,8 @@ class UserManagementIT {
     void shouldBlockLoginAfterDeactivationAndRestoreItAfterActivation() {
         assertThat(login(promoter)).hasStatusOk();
 
-        assertThat(action(admin, promoter.getId(), "deactivate")).hasStatus(HttpStatus.NO_CONTENT).body().isEmpty();
+        assertThat(action(admin, promoter.getId(), "deactivate")).hasStatusOk()
+                .bodyJson().isStrictlyEqualTo("{\"canceledVisits\": 0}");
         assertThat(login(promoter)).hasStatus(HttpStatus.UNAUTHORIZED)
                 .bodyJson().extractingPath("$.detail").isEqualTo("E-mail ou senha inválidos.");
 
@@ -111,7 +113,7 @@ class UserManagementIT {
     void shouldBeIdempotentWhenDeactivatingInactiveUser() {
         action(admin, promoter.getId(), "deactivate");
 
-        assertThat(action(admin, promoter.getId(), "deactivate")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(action(admin, promoter.getId(), "deactivate")).hasStatusOk();
         assertThat(reload(promoter).isActive()).isFalse();
     }
 

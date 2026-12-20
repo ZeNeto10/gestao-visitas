@@ -30,11 +30,14 @@ public class StoreService {
 
     private final StoreRepository storeRepository;
     private final StoreMapper storeMapper;
+    private final StoreVisitCanceler visitCanceler;
     private final Clock clock;
 
-    public StoreService(StoreRepository storeRepository, StoreMapper storeMapper, Clock clock) {
+    public StoreService(StoreRepository storeRepository, StoreMapper storeMapper, StoreVisitCanceler visitCanceler,
+            Clock clock) {
         this.storeRepository = storeRepository;
         this.storeMapper = storeMapper;
+        this.visitCanceler = visitCanceler;
         this.clock = clock;
     }
 
@@ -93,11 +96,20 @@ public class StoreService {
         return storeMapper.toResponse(store);
     }
 
+    /**
+     * Desativa a loja e cancela as visitas agendadas de hoje em diante, na mesma transação.
+     *
+     * @return quantidade de visitas canceladas
+     */
     @Transactional
-    public void deactivate(UUID id) {
-        getStore(id).deactivate();
+    public int deactivate(UUID id) {
+        storeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND))
+                .deactivate();
+        return visitCanceler.cancelFutureVisitsOfStore(id);
     }
 
+    /** Não restaura as visitas canceladas pela desativação. */
     @Transactional
     public void activate(UUID id) {
         getStore(id).activate();

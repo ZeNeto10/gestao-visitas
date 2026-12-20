@@ -33,11 +33,14 @@ class StoreServiceTest {
     @Mock
     private StoreRepository storeRepository;
 
+    @Mock
+    private StoreVisitCanceler visitCanceler;
+
     private StoreService storeService;
 
     @BeforeEach
     void setUp() {
-        storeService = new StoreService(storeRepository, new StoreMapper(), Clock.fixed(NOW, ZoneOffset.UTC));
+        storeService = new StoreService(storeRepository, new StoreMapper(), visitCanceler, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -93,10 +96,13 @@ class StoreServiceTest {
     }
 
     @Test
-    void shouldDeactivateAndActivateStore() {
+    void shouldDeactivateCancelingVisitsAndActivateStore() {
         UUID id = existingStore(true);
+        Optional<Store> store = storeRepository.findById(id);
+        when(storeRepository.findByIdForUpdate(id)).thenReturn(store);
+        when(visitCanceler.cancelFutureVisitsOfStore(id)).thenReturn(3);
 
-        storeService.deactivate(id);
+        assertThat(storeService.deactivate(id)).isEqualTo(3);
         assertThat(storeService.findById(id, true).active()).isFalse();
 
         storeService.activate(id);

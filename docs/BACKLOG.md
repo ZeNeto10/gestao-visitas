@@ -46,6 +46,7 @@
 10. Toda regra de "dia" (hoje, semana, mesmo dia, visitas futuras) usa o fuso da operação (`America/Sao_Paulo` por padrão), nunca UTC. "Visitas futuras" incluem as de hoje ainda não iniciadas.
 11. Uma visita só pode ser agendada com até 1 ano de antecedência, contado a partir de hoje (`422`).
 12. Só visitas `SCHEDULED` podem ser canceladas, com motivo obrigatório, ou marcadas como não realizadas, com motivo opcional e somente a partir da data agendada (`422`). Visitas `IN_PROGRESS` não podem ser canceladas: o check-in aconteceu de fato e esse histórico será usado pelo serviço de ML.
+13. Desativar uma loja ou um promotor, ou mudar o perfil do promotor, cancela na mesma transação as visitas `SCHEDULED` de hoje em diante, com motivo iniciado por "Cancelamento automático:". As atrasadas continuam `SCHEDULED`, e reativar não restaura visitas canceladas.
 
 ---
 
@@ -110,10 +111,11 @@
   - `PATCH /api/v1/visits/{id}/cancel` e `PATCH /api/v1/visits/{id}/miss` (regra 12); o motivo tem até 200 caracteres e aparece na consulta da visita.
   - Alteração simultânea da mesma visita retorna `409`.
 - **S3.5** Como SUPERVISOR ou ADMIN, quero que desativar uma loja ou um promotor cancele automaticamente as visitas futuras correspondentes.
-  - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo registrado: "loja desativada" ou "promotor desativado".
+  - Visitas `SCHEDULED` de hoje em diante passam a `CANCELED` (regra 13), com o motivo "Cancelamento automático: loja desativada" ou "Cancelamento automático: promotor desativado".
   - Mudar o perfil de um promotor tem o mesmo efeito que desativá-lo.
-  - Visitas em andamento ou concluídas não são afetadas.
-  - A resposta informa quantas visitas foram canceladas (a desativação passa de `204` para `200` com corpo).
+  - Visitas atrasadas, em andamento ou encerradas não são afetadas.
+  - A desativação responde `200` com `{"canceledVisits": N}`; a alteração de usuário traz o mesmo campo junto dos dados.
+  - Se algum cancelamento falhar, nada é alterado. Um agendamento simultâneo é recusado ou cancelado, nunca fica órfão.
   - `store` e `user` continuam sem depender de `visit` (ADR 0002 e S5.2): a integração usa interfaces definidas neles e implementadas em `visit`.
 
 ### Sprint 4 — Execução da Visita

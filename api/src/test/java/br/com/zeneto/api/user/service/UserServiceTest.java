@@ -3,6 +3,7 @@ package br.com.zeneto.api.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,7 @@ import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
+import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
@@ -53,12 +55,15 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private PromoterVisitCanceler visitCanceler;
+
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, new UserMapper(), passwordEncoder,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                visitCanceler, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -146,9 +151,9 @@ class UserServiceTest {
         User user = existingUser(Role.PROMOTER);
 
         assertThat(userService.update(USER_ID, new UpdateUserRequest("Ana Lima", null), ADMIN_ID))
-                .extracting(UserResponse::name, UserResponse::role).containsExactly("Ana Lima", Role.PROMOTER);
+                .extracting(UpdatedUserResponse::name, UpdatedUserResponse::role).containsExactly("Ana Lima", Role.PROMOTER);
         assertThat(userService.update(USER_ID, new UpdateUserRequest(null, Role.SUPERVISOR), ADMIN_ID))
-                .extracting(UserResponse::name, UserResponse::role).containsExactly("Ana Lima", Role.SUPERVISOR);
+                .extracting(UpdatedUserResponse::name, UpdatedUserResponse::role).containsExactly("Ana Lima", Role.SUPERVISOR);
         assertThat(user.getRole()).isEqualTo(Role.SUPERVISOR);
     }
 
@@ -173,10 +178,25 @@ class UserServiceTest {
     }
 
     @Test
+    void shouldCancelVisitsOnlyWhenUserStopsBeingPromoter() {
+        existingUser(Role.PROMOTER);
+        when(visitCanceler.cancelFutureVisitsOfPromoter(USER_ID)).thenReturn(2);
+
+        assertThat(canceledVisitsWhenUpdating("Ana Lima", null)).isZero();
+        assertThat(canceledVisitsWhenUpdating(null, Role.PROMOTER)).isZero();
+        assertThat(canceledVisitsWhenUpdating(null, Role.SUPERVISOR)).isEqualTo(2);
+        assertThat(canceledVisitsWhenUpdating(null, Role.ADMIN)).isZero();
+        assertThat(canceledVisitsWhenUpdating(null, Role.PROMOTER)).isZero();
+        verify(visitCanceler).cancelFutureVisitsOfPromoter(USER_ID);
+    }
+
+    @Test
     void shouldDeactivateAndActivateAnotherUser() {
         User user = existingUser(Role.PROMOTER);
 
-        userService.deactivate(USER_ID, ADMIN_ID);
+        when(visitCanceler.cancelFutureVisitsOfPromoter(USER_ID)).thenReturn(3);
+
+        assertThat(userService.deactivate(USER_ID, ADMIN_ID)).isEqualTo(3);
         assertThat(user.isActive()).isFalse();
 
         userService.activate(USER_ID, ADMIN_ID);
@@ -193,9 +213,14 @@ class UserServiceTest {
                 .hasMessage(UserService.CANNOT_ACTIVATE_SELF);
     }
 
+    private int canceledVisitsWhenUpdating(String name, Role role) {
+        return userService.update(USER_ID, new UpdateUserRequest(name, role), ADMIN_ID).canceledVisits();
+    }
+
     private User existingUser(Role role) {
         User user = User.create("Ana", "ana@example.com", "{bcrypt}hash", role, NOW);
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findByIdForUpdate(USER_ID)).thenReturn(Optional.of(user));
         return user;
     }
 

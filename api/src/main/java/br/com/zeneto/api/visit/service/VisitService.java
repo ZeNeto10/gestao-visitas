@@ -60,10 +60,13 @@ public class VisitService {
 
     @Transactional
     public VisitResponse schedule(ScheduleVisitRequest request, UUID supervisorId) {
-        Store store = storeRepository.findById(request.storeId())
+        // Bloqueios: uma desativação simultânea espera este agendamento, e então cancela a visita criada aqui
+        Store store = storeRepository.findByIdForShare(request.storeId())
                 .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
-        User promoter = getUser(request.promoterId(), PROMOTER_NOT_FOUND);
-        User supervisor = getUser(supervisorId, SUPERVISOR_NOT_FOUND);
+        User promoter = userRepository.findByIdForShare(request.promoterId())
+                .orElseThrow(() -> new ResourceNotFoundException(PROMOTER_NOT_FOUND));
+        User supervisor = userRepository.findById(supervisorId)
+                .orElseThrow(() -> new ResourceNotFoundException(SUPERVISOR_NOT_FOUND));
         Visit visit = Visit.schedule(store, promoter, supervisor, request.scheduledDate(), request.notes(),
                 request.checklist(), calendar.today(), Instant.now(clock));
 
@@ -143,9 +146,5 @@ public class VisitService {
     private Visit getVisit(UUID id) {
         return visitRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(VISIT_NOT_FOUND));
-    }
-
-    private User getUser(UUID id, String notFoundMessage) {
-        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
     }
 }
