@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -118,7 +119,8 @@ class VisitQueryIT {
         assertThat(result).bodyJson().extractingPath("$.content[0]").asMap().containsOnlyKeys(
                 "id", "store", "promoter", "supervisor", "scheduledDate", "status", "notes",
                 "completedWithPendingItems", "pendingItemsCount", "closedBySupervisor", "createdAt");
-        assertThat(result).bodyJson().extractingPath("$.content[0].store.name").isEqualTo("Aurora");
+        assertThat(result).bodyJson().extractingPath("$.content[0].store").asMap()
+                .containsOnlyKeys("id", "name", "address", "city", "state").containsEntry("name", "Aurora");
         assertThat(result).bodyJson().extractingPath("$.content[0].promoter.name").isEqualTo("Diego");
         assertThat(result).bodyJson().extractingPath("$.content[0].supervisor.name").isEqualTo("Bruno");
         assertThat(result).bodyJson().extractingPath("$.content[0].scheduledDate").isEqualTo("2026-12-19");
@@ -175,18 +177,36 @@ class VisitQueryIT {
         assertThat(notes).containsExactly("X0", "X1", "X2", "X3", "X4", "X5");
     }
 
+    /** Cada visita tem loja e promotor próprios: com N+1, o total de consultas cresceria com a página. */
     @Test
-    void shouldLoadPageInSingleQueryPlusCount() {
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        try {
-            statistics.clear();
-            assertThat(notes(list(supervisor, "?size=3"))).hasSize(3);
-
-            assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
-        } finally {
-            statistics.setStatisticsEnabled(false);
+    void shouldListStoreAddressesWithTheSameQueriesWhateverThePageSize() {
+        for (int i = 0; i < 20; i++) {
+            saveVisit("Y" + i, saveStore("Loja " + i, "Rua Nova, " + i), saveUser("Promotor " + i, Role.PROMOTER),
+                    DEC_19.plusDays(10));
         }
+
+        for (int size : List.of(1, 20)) {
+            statistics().clear();
+            MvcTestResult result = list(supervisor, "?from=2026-12-20&size=" + size);
+
+            assertThat(read(result, "$.content[*].store.address")).hasSize(size).doesNotHaveDuplicates()
+                    .allMatch(address -> address.startsWith("Rua Nova, "));
+            assertThat(statistics().getPrepareStatementCount()).as("página e total").isEqualTo(2);
+        }
+    }
+
+    @Test
+    void shouldLoadVisitDetailsWithStoreAddressInSingleQuery() {
+        Visit visit = saveVisit("Z", aurora, diego, DEC_19.plusDays(10));
+        statistics().clear();
+
+        MvcTestResult result = list(supervisor, "/" + visit.getId());
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.store").asMap().containsExactlyInAnyOrderEntriesOf(Map.of(
+                "id", aurora.getId().toString(), "name", "Aurora", "address", "Rua A, 1", "city", "São Paulo",
+                "state", "SP"));
+        assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -235,8 +255,17 @@ class VisitQueryIT {
                 List.of("Fotografar", "Repor"), DEC_19, NOW));
     }
 
+    /** Ligadas no perfil de teste. */
+    private Statistics statistics() {
+        return entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    }
+
     private Store saveStore(String name) {
-        return storeRepository.saveAndFlush(Store.create(name, "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro",
+        return saveStore(name, "Rua A, 1");
+    }
+
+    private Store saveStore(String name, String address) {
+        return storeRepository.saveAndFlush(Store.create(name, address, "São Paulo", BrazilianState.SP, "Centro",
                 -23.5, -46.6, NOW));
     }
 
@@ -252,9 +281,12 @@ class VisitQueryIT {
     }
 
     private static List<String> notes(MvcTestResult result) {
+        return read(result, "$.content[*].notes");
+    }
+
+    private static List<String> read(MvcTestResult result, String path) {
         assertThat(result).hasStatusOk();
-        return JsonPath.read(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8),
-                "$.content[*].notes");
+        return JsonPath.read(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8), path);
     }
 
     private static void assertFieldError(MvcTestResult result, String field) {

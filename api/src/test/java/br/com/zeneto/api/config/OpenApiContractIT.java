@@ -73,8 +73,8 @@ class OpenApiContractIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VisitResponse", "VisitSummaryResponse", "VisitReference", "ChecklistItem", "VisitCheckOut",
-            "StoreResponse", "UserResponse", "PromoterResponse", "UpdatedUserResponse",
+    @ValueSource(strings = {"VisitResponse", "VisitSummaryResponse", "VisitReference", "VisitStore", "ChecklistItem",
+            "VisitCheckOut", "StoreResponse", "UserResponse", "PromoterResponse", "UpdatedUserResponse",
             "LoginResponse", "CurrentUserResponse", "DeactivationResponse", "PagedModelVisitSummaryResponse", "PageMetadata"})
     void shouldRequireEveryFieldOfResponses(String schema) {
         assertThat(strings(schema(schema).path("required")))

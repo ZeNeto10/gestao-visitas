@@ -1,5 +1,6 @@
 package br.com.zeneto.api.visit.controller;
 
+import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.dto.VisitResponse.CheckIn;
@@ -7,6 +8,7 @@ import br.com.zeneto.api.visit.dto.VisitResponse.CheckOut;
 import br.com.zeneto.api.visit.dto.VisitResponse.Closure;
 import br.com.zeneto.api.visit.dto.VisitResponse.Item;
 import br.com.zeneto.api.visit.dto.VisitResponse.Reference;
+import br.com.zeneto.api.visit.dto.VisitResponse.StoreReference;
 import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -36,7 +38,9 @@ class VisitExampleCustomizer implements OpenApiCustomizer {
 
     private static final String VISITS = "/api/v1/visits";
 
-    private static final Reference STORE = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90", "Mercado Aurora");
+    private static final StoreReference STORE = new StoreReference(
+            UUID.fromString("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90"), "Mercado Aurora", "Avenida Paulista, 1578",
+            "São Paulo", BrazilianState.SP);
     private static final Reference PROMOTER = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91", "Diego Dias");
     private static final Reference SUPERVISOR = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94", "Bruno Barbosa");
 

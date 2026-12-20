@@ -12,7 +12,7 @@ public record VisitSummaryResponse(
         @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92")
         UUID id,
 
-        VisitResponse.Reference store,
+        VisitResponse.StoreReference store,
 
         VisitResponse.Reference promoter,
 
