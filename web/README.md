@@ -86,5 +86,6 @@ Se a conferência dos tipos falhar, rode `npm run api:generate` e faça o commit
 
 ## Ideias futuras
 
+- Guardar rascunhos dos formulários, para não perder o que foi digitado quando a sessão expira.
 - Definir uma política de segurança de conteúdo (CSP) no servidor do painel, para reduzir o risco de roubo do token por um script malicioso ([ADR 0012](../docs/adr/0012-web-session-storage.md)).
 - Migrar para o ESLint 10 quando o `eslint-plugin-jsx-a11y`, o plugin de acessibilidade, der suporte. A versão 9 não recebe mais manutenção ([ADR 0011](../docs/adr/0011-web-stack.md)).

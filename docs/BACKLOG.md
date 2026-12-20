@@ -204,10 +204,16 @@ Ajustes encontrados na revisão completa do projeto:
 - **S7.4** CI do painel para mudanças em `web/` e em `api/openapi.json`. ADRs da stack, do armazenamento do token e da geração de tipos.
 
 ### Sprint 8 — Painel web: lojas e visitas (SUPERVISOR)
-- **S8.1** Lojas: listagem com filtros e paginação, cadastro e edição com raio de check-in, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização.
-- **S8.2** Visitas: listagem com filtros (data, promotor, loja e situação) e paginação.
-- **S8.3** Agendamento com loja, promotor, data e checklist, com as mensagens de erro da API.
-- **S8.4** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
+- **S8.0** API: voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` no `PATCH /api/v1/stores/{id}`. Enviado junto com `checkInRadiusMeters`, retorna `400`. As respostas de loja passam a trazer `effectiveCheckInRadiusMeters`, o raio que vale de fato.
+- **S8.1** Lojas, consulta: listagem com filtros (nome, cidade, região e situação) e paginação, guardados no endereço da página. As telas passam a ser carregadas sob demanda.
+- **S8.2** Aviso 5 minutos antes de a sessão expirar, sem bloquear a tela.
+- **S8.3** Lojas, cadastro e edição: raio próprio ou padrão, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização e a atribuição do OpenStreetMap; a tela funciona sem ele.
+- **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
+- **S8.5** Agendamento com loja, promotor, data, observações e checklist, com as mensagens de erro da API.
+- **S8.6** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
+  - Autor do cancelamento e da não realização: "Você", "Outro supervisor" ou "Sistema", no cancelamento automático. O ADMIN vê "Um supervisor" no lugar dos dois primeiros. Registros anteriores à v1.1.0 aparecem como "Não informado".
+- O ADMIN só consulta lojas e visitas: as ações aparecem apenas para o SUPERVISOR.
+- **Encerramento:** versão 1.2.0 da API.
 
 ### Sprint 9 — Painel web: promotor no celular
 - **S9.1** Minhas visitas: hoje e semana.
@@ -227,6 +233,7 @@ Ajustes encontrados na revisão completa do projeto:
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
 - O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`, criadas pela migration V12 (S7.0.4). Conferir isso antes de escolher a hospedagem.
+- Com tráfego real, avaliar um provedor de mapas próprio: os servidores públicos do OpenStreetMap, usados pelo painel a partir da S8.3, limitam o uso.
 
 ---
 
