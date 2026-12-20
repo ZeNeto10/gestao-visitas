@@ -28,7 +28,8 @@ class PageLimitIT {
     private MockMvcTester mvc;
 
     @ParameterizedTest
-    @CsvSource({"/api/v1/users, ADMIN", "/api/v1/stores, SUPERVISOR", "/api/v1/visits, SUPERVISOR"})
+    @CsvSource({"/api/v1/users, ADMIN", "/api/v1/promoters, SUPERVISOR", "/api/v1/stores, SUPERVISOR",
+            "/api/v1/visits, SUPERVISOR"})
     void shouldReturnBadRequestOnlyWhenPageIsBeyondTheLimit(String path, String role) {
         MvcTestResult beyond = list(path, role, "21474837");
 

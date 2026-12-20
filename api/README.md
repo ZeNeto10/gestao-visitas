@@ -93,6 +93,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /users/{id}` | Altera nome e perfil | ADMIN |
 | `PATCH /users/{id}/deactivate`, `/activate` | Desativa e reativa | ADMIN |
 | `PATCH /users/{id}/password` | Redefine a senha de outro usuário | ADMIN |
+| `GET /promoters` | Lista promotores (id e nome), com busca por nome | ADMIN e SUPERVISOR |
 | `POST /stores` | Cadastra uma loja | SUPERVISOR |
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
@@ -216,7 +217,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **687 testes** (233 unitários e 454 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **714 testes** (233 unitários e 481 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

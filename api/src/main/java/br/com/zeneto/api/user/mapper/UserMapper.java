@@ -1,6 +1,7 @@
 package br.com.zeneto.api.user.mapper;
 
 import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.user.dto.PromoterResponse;
 import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,10 @@ public class UserMapper {
                 user.getRole(),
                 user.isActive(),
                 user.getCreatedAt());
+    }
+
+    public PromoterResponse toPromoterResponse(User user) {
+        return new PromoterResponse(user.getId(), user.getName());
     }
 
     public UpdatedUserResponse toUpdatedResponse(User user, int canceledVisits) {
