@@ -8,7 +8,7 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 2. O **promotor** faz check-in na loja, com a distância validada pela localização, preenche o checklist e faz check-out.
 3. O **supervisor** acompanha a execução: visitas concluídas, pendentes, canceladas e não realizadas.
 
-> **A API está na versão 1.0.0** e cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
+> **A API está na versão 1.1.0** e cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
 
 **Stack da API:** Java 25, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, PostgreSQL 16, Flyway, Testcontainers, Docker e GitHub Actions.
 
@@ -17,7 +17,7 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 - **Presença validada no servidor.** O check-in calcula a distância até a loja e só é aceito dentro do raio dela. Se for recusado, a resposta diz a que distância o promotor está.
 - **Regras que valem com requisições simultâneas.** Os testes de concorrência usam transações reais no PostgreSQL: uma só termina depois que a outra está comprovadamente esperando ([ADR 0008](docs/adr/0008-concurrency-control.md)).
 - **Segurança além do login.** JWT assinado com RS256, limite de tentativas de login e conferência no banco antes das ações críticas, porque um token continua válido depois da desativação ([ADR 0006](docs/adr/0006-jwt-stateless-auth.md)).
-- **Mais de 600 testes, com 100% de cobertura** de linhas e branches no código medido. O ArchUnit também falha o build se uma funcionalidade depender de outra que não deveria.
+- **Mais de 700 testes, com 100% de cobertura** de linhas e branches no código medido. O ArchUnit também falha o build se uma funcionalidade depender de outra que não deveria.
 - **Swagger conferido por testes.** Cada erro documentado tem um exemplo completo, e boa parte deles é comparada com a resposta real da API.
 
 Um check-in recusado a 250 m da loja:
