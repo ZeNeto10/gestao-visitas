@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Token JWT obtido no endpoint de login. Envie como: Authorization: Bearer <token>")
+        description = "Cole apenas o accessToken obtido em POST /api/v1/auth/login, sem o prefixo Bearer.")
 public class OpenApiConfig {
 
     public static final String BEARER_AUTH = "bearerAuth";

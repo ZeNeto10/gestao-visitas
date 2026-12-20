@@ -27,6 +27,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -51,6 +53,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     static final String TYPE_PREFIX = "urn:gestao-visitas:problem:";
     static final String VALIDATION_DETAIL = "Um ou mais campos são inválidos.";
     static final String MALFORMED_BODY_DETAIL = "O corpo da requisição está ausente ou malformado.";
+    static final String UNAUTHENTICATED_DETAIL = "Token de acesso ausente, inválido ou expirado.";
+    static final String ACCESS_DENIED_DETAIL = "Você não tem permissão para acessar este recurso.";
     static final String OPTIMISTIC_LOCK_DETAIL =
             "O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente.";
     static final String INTERNAL_ERROR_DETAIL =
@@ -115,12 +119,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // ---------------------------------------------------------------- 401 / 404 / 409 / 422
+    // ---------------------------------------------------------------- 401 / 403 / 404 / 409 / 422
 
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
         return withInstance(problem(HttpStatus.UNAUTHORIZED, "invalid-credentials", "Credenciais inválidas",
                 ex.getMessage()), request);
+    }
+
+    /** Token ausente, inválido ou expirado; chega aqui pela cadeia de segurança. */
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        return withInstance(problem(HttpStatus.UNAUTHORIZED, "unauthenticated", "Não autenticado",
+                UNAUTHENTICATED_DETAIL), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return withInstance(problem(HttpStatus.FORBIDDEN, "access-denied", "Acesso negado",
+                ACCESS_DENIED_DETAIL), request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

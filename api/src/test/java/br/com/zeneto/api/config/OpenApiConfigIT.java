@@ -1,6 +1,7 @@
 package br.com.zeneto.api.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import br.com.zeneto.api.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -23,8 +25,8 @@ class OpenApiConfigIT {
     private MockMvcTester mvc;
 
     @Test
-    void shouldExposeOpenApiDocsWithApiInfoAndBearerJwtSchemeWithoutToken() {
-        MvcTestResult result = mvc.get().uri("/v3/api-docs").exchange();
+    void shouldExposeOpenApiDocsWithApiInfoAndBearerJwtScheme() {
+        MvcTestResult result = mvc.get().uri("/v3/api-docs").with(user("ana@example.com")).exchange();
 
         assertThat(result).hasStatusOk().hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
         assertThat(result).bodyJson().extractingPath("$.info.title").isEqualTo("Gestão de Visitas API");
@@ -39,10 +41,26 @@ class OpenApiConfigIT {
     }
 
     @Test
-    void shouldRedirectSwaggerUiPathToUiIndexWithoutToken() {
-        assertThat(mvc.get().uri("/swagger-ui.html"))
+    void shouldRedirectSwaggerUiPathToUiIndex() {
+        assertThat(mvc.get().uri("/swagger-ui.html").with(user("ana@example.com")))
                 .hasStatus3xxRedirection()
                 .hasRedirectedUrl("/swagger-ui/index.html");
-        assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatusOk();
+        assertThat(mvc.get().uri("/swagger-ui/index.html").with(user("ana@example.com"))).hasStatusOk();
+    }
+
+    @Test
+    void shouldRequireTokenForSwaggerOutsideDev() {
+        assertThat(mvc.get().uri("/v3/api-docs")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void shouldDocumentLoginAsPublicAndUsersAsProtected() {
+        MvcTestResult result = mvc.get().uri("/v3/api-docs").with(user("ana@example.com")).exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/auth/login'].post.security").asArray()
+                .isEmpty();
+        assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/users'].get.responses").asMap()
+                .containsKeys("200", "400", "401", "403");
     }
 }
