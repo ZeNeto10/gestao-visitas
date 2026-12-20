@@ -20,6 +20,6 @@ public final class UserSpecifications {
     }
 
     public static Specification<User> nameContains(String name) {
-        return TextSearch.containsIgnoringCase("name", name);
+        return TextSearch.contains("name", name);
     }
 }

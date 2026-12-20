@@ -1332,7 +1332,7 @@
     },
     "/api/v1/promoters" : {
       "get" : {
-        "description" : "Somente ADMIN e SUPERVISOR. Traz só id e nome. Por padrão, somente os ativos. A busca encontra qualquer trecho do nome, ignora maiúsculas e considera acentos. Ordenação por name. Padrão: 20 por página (máx. 100), por nome.",
+        "description" : "Somente ADMIN e SUPERVISOR. Traz só id e nome. Por padrão, somente os ativos. A busca encontra qualquer trecho do nome, sem diferenciar maiúsculas nem acentos. Ordenação por name. Padrão: 20 por página (máx. 100), por nome.",
         "operationId" : "promoterList",
         "parameters" : [ {
           "description" : "Trecho do nome",
@@ -1464,9 +1464,21 @@
     },
     "/api/v1/stores" : {
       "get" : {
-        "description" : "Por padrão, somente lojas ativas. Filtros opcionais e combináveis; cidade e região exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página (máx. 100), por nome.",
+        "description" : "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca qualquer trecho, sem diferenciar maiúsculas nem acentos; cidade e região exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página (máx. 100), por nome.",
         "operationId" : "storeList",
         "parameters" : [ {
+          "description" : "Trecho do nome",
+          "example" : "mercado",
+          "in" : "query",
+          "name" : "name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        }, {
           "description" : "Nome completo da cidade",
           "example" : "São Paulo",
           "in" : "query",

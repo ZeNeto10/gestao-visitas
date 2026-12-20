@@ -64,6 +64,9 @@ public class StoreService {
     public Page<StoreResponse> findAll(StoreFilter filter, boolean canViewInactive, Pageable pageable) {
         boolean active = !canViewInactive || !Boolean.FALSE.equals(filter.active());
         Specification<Store> specification = StoreSpecifications.activeIs(active);
+        if (StringUtils.hasText(filter.name())) {
+            specification = specification.and(StoreSpecifications.nameContains(filter.name()));
+        }
         if (StringUtils.hasText(filter.city())) {
             specification = specification.and(StoreSpecifications.cityIs(filter.city()));
         }

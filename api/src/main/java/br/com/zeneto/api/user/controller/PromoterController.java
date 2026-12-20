@@ -39,7 +39,7 @@ public class PromoterController {
     @GetMapping
     @Operation(summary = "Lista promotores com paginação e busca por nome",
             description = "Somente ADMIN e SUPERVISOR. Traz só id e nome. Por padrão, somente os ativos. A busca "
-                    + "encontra qualquer trecho do nome, ignora maiúsculas e considera acentos. Ordenação por name. "
+                    + "encontra qualquer trecho do nome, sem diferenciar maiúsculas nem acentos. Ordenação por name. "
                     + "Padrão: 20 por página (máx. 100), por nome.")
     @ApiResponse(responseCode = "200", description = "Página de promotores")
     @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
