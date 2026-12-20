@@ -4,15 +4,19 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: #f5f6f3;
+  --color-canvas: #f7f5f0;
   --color-surface: #ffffff;
-  --color-line: #dde1da;
-  --color-ink: #1b231f;
-  --color-ink-muted: #56615b;
+  --color-line: #e4dfd5;
+  --color-field: #8a8377;
+  --color-ink: #1c1a17;
+  --color-ink-muted: #5e584f;
 
   --color-brand: #1f4d3a;
   --color-brand-strong: #163829;
-  --color-brand-soft: #e6eee9;
+  --color-brand-soft: #dce5dc;
+
+  --color-danger: #9b2c1f;
+  --color-danger-soft: #f8e9e5;
 }
 
 @layer base {

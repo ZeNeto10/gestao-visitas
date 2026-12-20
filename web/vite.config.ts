@@ -19,7 +19,13 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/main.tsx', 'src/test/**'],
-      thresholds: { lines: 80, 'src/shared/api/**': { 100: true } },
+      thresholds: {
+        lines: 80,
+        // Erros, sessão e permissões não podem ter caminho sem teste
+        'src/shared/api/**': { 100: true },
+        'src/features/auth/**': { 100: true },
+        'src/app/{access,guards,queryClient}.{ts,tsx}': { 100: true },
+      },
     },
   },
 })
