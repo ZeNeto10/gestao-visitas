@@ -37,6 +37,8 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 | `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `ConstraintViolationException` | 400 | `validation-error` (com `errors`) |
 | `HttpMessageNotReadableException` (JSON ausente ou malformado) | 400 | `malformed-request` |
 | `InvalidCredentialsException` (login) | 401 | `invalid-credentials` |
+| `AuthenticationException` (token ausente, inválido ou expirado) | 401 | `unauthenticated` |
+| `AccessDeniedException` (perfil sem permissão) | 403 | `access-denied` |
 | `ResourceNotFoundException` | 404 | `resource-not-found` |
 | `ConflictException` | 409 | `conflict` |
 | `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |
@@ -65,5 +67,5 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 
 **Negativas**
 - As traduções da classe base são mantidas à mão em `messages.properties`, indexadas pelo nome da exceção do Spring. Uma exceção sem entrada no arquivo responde com `title` e `detail` em inglês.
-- Erros gerados na cadeia do Spring Security (401/403) não passam pelo `@RestControllerAdvice` e precisam de um `AuthenticationEntryPoint`/`AccessDeniedHandler` próprio para seguir o mesmo formato (S1.3).
+- Erros gerados na cadeia do Spring Security (401/403) não chegam sozinhos ao `@RestControllerAdvice`. O `SecurityProblemHandler` os encaminha para lá, e toda nova cadeia de segurança precisa configurá-lo.
 - Os clientes passam a depender dos slugs de `type`: renomear um deles é uma quebra de contrato.

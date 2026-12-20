@@ -30,9 +30,23 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RestController
 @RequestMapping("/api/v1/users")
 @Tag(name = "Usuários", description = "Gestão de usuários e perfis de acesso (ADMIN)")
+@ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
+        content = @Content(mediaType = UserController.PROBLEM_JSON,
+                schema = @Schema(implementation = ProblemDetail.class),
+                examples = @ExampleObject(value = """
+                        {"type":"urn:gestao-visitas:problem:unauthenticated","title":"Não autenticado","status":401,\
+                        "detail":"Token de acesso ausente, inválido ou expirado.","instance":"/api/v1/users",\
+                        "timestamp":"2026-12-19T15:00:00Z"}""")))
+@ApiResponse(responseCode = "403", description = "Usuário sem o perfil ADMIN",
+        content = @Content(mediaType = UserController.PROBLEM_JSON,
+                schema = @Schema(implementation = ProblemDetail.class),
+                examples = @ExampleObject(value = """
+                        {"type":"urn:gestao-visitas:problem:access-denied","title":"Acesso negado","status":403,\
+                        "detail":"Você não tem permissão para acessar este recurso.","instance":"/api/v1/users",\
+                        "timestamp":"2026-12-19T15:00:00Z"}""")))
 public class UserController {
 
-    private static final String PROBLEM_JSON = "application/problem+json";
+    static final String PROBLEM_JSON = "application/problem+json";
 
     private final UserService userService;
 
