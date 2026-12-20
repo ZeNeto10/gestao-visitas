@@ -1,11 +1,14 @@
 package br.com.zeneto.api.auth.service;
 
+import br.com.zeneto.api.auth.dto.CurrentUserResponse;
 import br.com.zeneto.api.auth.dto.LoginRequest;
 import br.com.zeneto.api.auth.dto.LoginResponse;
+import br.com.zeneto.api.shared.exception.ForbiddenActionException;
 import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
 import br.com.zeneto.api.shared.exception.TooManyRequestsException;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
+import br.com.zeneto.api.user.service.UserService;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -15,7 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
- * Login com e-mail e senha.
+ * Login com e-mail e senha, e dados de quem está logado.
  *
  * <p>Sem {@code @Transactional} de propósito: o BCrypt é lento e não deve segurar uma conexão do banco.
  */
@@ -64,6 +67,18 @@ public class AuthService {
             rateLimiter.release(email, ip);
             throw ex;
         }
+    }
+
+    /**
+     * Lê os dados do banco, e não do token: o perfil pode ter mudado depois do login.
+     *
+     * @throws ForbiddenActionException se o usuário não estiver mais ativo
+     */
+    public CurrentUserResponse findCurrentUser(UUID userId) {
+        return userRepository.findById(userId)
+                .filter(User::isActive)
+                .map(user -> new CurrentUserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole()))
+                .orElseThrow(() -> new ForbiddenActionException(UserService.NOT_ACTIVE_USER));
     }
 
     private LoginResponse authenticate(String email, String password) {

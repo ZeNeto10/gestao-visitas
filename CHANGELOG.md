@@ -5,6 +5,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- Consulta do usuário logado em `GET /api/v1/auth/me`.
 - Contrato OpenAPI versionado em `api/openapi.json`, conferido por teste.
 
 ### Corrigido

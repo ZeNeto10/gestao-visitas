@@ -86,6 +86,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | Método e caminho | O que faz | Quem pode |
 |---|---|---|
 | `POST /auth/login` | Emite o token de acesso | público |
+| `GET /auth/me` | Consulta o usuário logado | todos |
 | `PATCH /auth/password` | Troca a própria senha | todos |
 | `POST /users` | Cadastra um usuário | ADMIN |
 | `GET /users`, `GET /users/{id}` | Lista e consulta usuários | ADMIN |
@@ -215,7 +216,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **671 testes** (226 unitários e 445 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **687 testes** (233 unitários e 454 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

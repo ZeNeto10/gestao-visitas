@@ -1,6 +1,7 @@
 package br.com.zeneto.api.auth.controller;
 
 import br.com.zeneto.api.auth.dto.ChangePasswordRequest;
+import br.com.zeneto.api.auth.dto.CurrentUserResponse;
 import br.com.zeneto.api.auth.dto.LoginRequest;
 import br.com.zeneto.api.auth.dto.LoginResponse;
 import br.com.zeneto.api.auth.service.AuthService;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Autenticação", description = "Login, emissão do token de acesso e troca da própria senha")
+@Tag(name = "Autenticação", description = "Login, dados do usuário logado e troca da própria senha")
 public class AuthController {
 
     private static final String PROBLEM_JSON = "application/problem+json";
@@ -66,6 +68,21 @@ public class AuthController {
                             {"detail":"Muitas tentativas. Aguarde e tente novamente."}""")))
     public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         return authService.login(request, httpRequest.getRemoteAddr());
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Consulta o usuário logado",
+            description = "Para qualquer perfil. Os dados vêm do banco: se o perfil for diferente do que está no token, "
+                    + "ele mudou depois do login, e as permissões novas só valem em um novo login.")
+    @ApiResponse(responseCode = "200", description = "Dados do usuário logado")
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário desativado depois da emissão do token",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Seu usuário não está mais ativo."}""")))
+    public CurrentUserResponse me(@CurrentUserId UUID currentUserId) {
+        return authService.findCurrentUser(currentUserId);
     }
 
     @PatchMapping("/password")

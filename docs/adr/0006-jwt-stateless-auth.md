@@ -29,6 +29,7 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 
 **Ações críticas conferem o usuário no banco** (ajustes de 19/12/2026)
 - As leituras seguem stateless: valem o token e as `roles` dele.
+- `GET /api/v1/auth/me` é a exceção: lê o usuário do banco, com 403 se estiver inativo. Assim, um cliente percebe que o perfil mudou depois do login e pede um novo.
 - Check-in, checklist e check-out consultam o banco e respondem 403 se o usuário não for mais um promotor ativo. Essas ações registram trabalho de campo, e aceitar as de alguém já desativado comprometeria o histórico.
 - Trocar a própria senha exige um usuário ativo, de qualquer perfil, também com 403.
 - Cadastrar, alterar, desativar e reativar usuários, e redefinir a senha deles, exige um ADMIN ativo no banco, também com 403. Sem isso, um ADMIN desativado poderia criar outro usuário para si com o token restante.

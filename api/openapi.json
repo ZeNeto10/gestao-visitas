@@ -239,6 +239,32 @@
         "required" : [ "email", "name", "password", "role" ],
         "type" : "object"
       },
+      "CurrentUserResponse" : {
+        "description" : "Usuário logado",
+        "properties" : {
+          "email" : {
+            "example" : "maria.souza@example.com",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "Perfil atual; pode ser diferente do que está no token, se mudou depois do login",
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "SUPERVISOR",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "name", "role" ],
+        "type" : "object"
+      },
       "DeactivationResponse" : {
         "description" : "Resultado da desativação",
         "properties" : {
@@ -1087,6 +1113,62 @@
         },
         "security" : [ ],
         "summary" : "Autentica com e-mail e senha",
+        "tags" : [ "Autenticação" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "description" : "Para qualquer perfil. Os dados vêm do banco: se o perfil for diferente do que está no token, ele mudou depois do login, e as permissões novas só valem em um novo login.",
+        "operationId" : "authMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            },
+            "description" : "Dados do usuário logado"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/auth/me",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo.",
+                  "instance" : "/api/v1/auth/me",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário desativado depois da emissão do token"
+          }
+        },
+        "summary" : "Consulta o usuário logado",
         "tags" : [ "Autenticação" ]
       }
     },
@@ -4601,7 +4683,7 @@
     "bearerAuth" : [ ]
   } ],
   "tags" : [ {
-    "description" : "Login, emissão do token de acesso e troca da própria senha",
+    "description" : "Login, dados do usuário logado e troca da própria senha",
     "name" : "Autenticação"
   }, {
     "description" : "Gestão de lojas (SUPERVISOR); consulta para todos os perfis",
