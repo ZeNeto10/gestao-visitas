@@ -206,7 +206,7 @@ São **602 testes** (212 unitários e 390 de integração, com PostgreSQL real v
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
-O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e constrói a imagem Docker, sem publicá-la, a cada mudança em `api/`. Se os testes falharem, os relatórios ficam disponíveis como artefato da execução por 7 dias.
+O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e constrói a imagem Docker, sem publicá-la, a cada mudança em `api/` na `main`, na `develop` ou em um pull request. Também pode ser disparado manualmente. Se os testes falharem, os relatórios ficam disponíveis como artefato da execução por 7 dias.
 
 ## Ideias futuras
 
