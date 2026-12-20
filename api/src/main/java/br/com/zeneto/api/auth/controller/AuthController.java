@@ -37,17 +37,14 @@ public class AuthController {
     @ApiResponse(responseCode = "200", description = "Token emitido")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
-                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/auth/login",\
-                            "timestamp":"2026-12-19T15:00:00Z",\
-                            "errors":[{"field":"email","message":"deve ser um endereço de e-mail bem formado"}]}""")))
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"email","message":"deve ser um endereço de e-mail bem formado"}]}""")))
     @ApiResponse(responseCode = "401", description = "E-mail inexistente, senha incorreta ou usuário inativo",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:invalid-credentials","title":"Credenciais inválidas",\
-                            "status":401,"detail":"E-mail ou senha inválidos.","instance":"/api/v1/auth/login",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"type":"urn:gestao-visitas:problem:invalid-credentials",\
+                            "title":"Credenciais inválidas",\
+                            "detail":"E-mail ou senha inválidos."}""")))
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
