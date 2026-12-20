@@ -142,12 +142,24 @@
   - Se o check-out chegar ao mesmo tempo, vale o primeiro; o outro retorna `422`.
 
 ### Sprint 5 — Qualidade, Integração e Entrega
+Ordem: S5.5, S5.2, S5.1, S5.6, S5.3 e S5.4.
+
 - **S5.1** Criar interface `VisitRiskPredictor` no domínio de `visit` com implementação stub retornando risco desconhecido. Criar `docs/adr/0009-ml-risk-predictor-port.md`.
-- **S5.2** Adicionar testes de arquitetura com ArchUnit (garantindo que `controller` não acessa `repository` e que `store` não depende de `visit`).
+  - O risco não aparece na API até o serviço de ML existir.
+- **S5.2** Adicionar testes de arquitetura com ArchUnit (garantindo que `controller` não acessa `repository`, que `store` e `user` não dependem de `visit` e que `shared` e `config` não dependem das funcionalidades).
 - **S5.3** Criar `Dockerfile` multi-stage enxuto em `api/` e adicionar o serviço da API ao `docker-compose.yml` da raiz.
-- **S5.4** Configurar CI no GitHub Actions (`.github/workflows/api-ci.yml`) disparando apenas em mudanças em `api/**`, executando `./mvnw verify` com Testcontainers.
-- **S5.5** Escrever `api/README.md` com visão geral, diagrama de arquitetura em Mermaid, stack, como rodar (local e Docker), credenciais de teste, link do Swagger, links para as ADRs e seção "Ideias futuras".
+  - `docker compose --profile app up` sobe banco e API, com o perfil `dev`; sem `--profile app`, sobe só o banco. O README destaca esse comando.
+  - Primeiro ADMIN, só em `prod`: criado a partir de `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` quando não existir nenhum. A senha nunca aparece em logs.
+  - Sem nenhum ADMIN e sem as variáveis, ou se `ADMIN_EMAIL` já for de outro usuário, a aplicação falha na inicialização com mensagem clara.
+- **S5.4** Configurar CI no GitHub Actions (`.github/workflows/api-ci.yml`) disparando apenas em mudanças em `api/**`, executando `./mvnw verify` com Java 25 e Testcontainers. Será validado no primeiro push.
+- **S5.5** Organizar a documentação para o monorepo.
+  - `README.md` da raiz: visão do produto, diagrama com API, painel e ML (os dois últimos "em breve"), como subir e links para cada parte.
+  - `api/README.md`: stack, como rodar, credenciais de teste, diagrama de arquitetura em Mermaid, endpoints, regras de negócio, ADRs, prints do Swagger, testes e seção "Ideias futuras".
+  - Exemplos de sucesso das visitas no Swagger coerentes com cada situação.
 - **S5.6** Limitar tentativas de login, para conter ataques de força bruta (segurança).
+  - Só falhas contam: até 5 por e-mail + IP e 30 por IP a cada 15 minutos. Acima disso, `429` com `Retry-After`. Um login correto zera a contagem do par e-mail + IP.
+  - Usa o IP da conexão. O README explica que, atrás de um proxy, a confiança no `X-Forwarded-For` precisa ser configurada explicitamente.
+  - Contagem em memória (Caffeine), com a limitação para múltiplas instâncias registrada em `docs/adr/0010-login-rate-limiting.md`.
 
 ---
 
@@ -161,6 +173,5 @@
 ---
 
 ## 6. Tarefas Futuras (pós-MVP)
-- **Primeiro ADMIN em produção (antes do deploy):** criar a partir de variáveis de ambiente, somente quando não existir nenhum ADMIN. Hoje não há como criá-lo, porque `/api/v1/users` exige um ADMIN e o seed é exclusivo do perfil `dev`.
 - **CORS configurável por ambiente (no início do painel React):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio.
 - **Perfil `demo` para o deploy do portfólio:** Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. O Swagger é público somente no perfil `dev` (S1.3) e o seed é exclusivo dele (S1.4).
