@@ -1,0 +1,68 @@
+# ADR 0004 — Padronização de erros com RFC 7807 (ProblemDetail)
+
+- **Status:** Aceito
+- **Data:** 2026-12-09
+
+## Contexto
+
+A API é consumida por um painel React e por clientes de campo. Esses clientes precisam distinguir erro de validação, recurso inexistente, conflito e violação de regra de negócio para reagir de forma diferente: destacar campos, recarregar dados, exibir uma mensagem. Sem um padrão, cada controller acaba inventando um formato próprio, e exceções inesperadas vazam stacktraces e detalhes internos. As mensagens para o usuário devem estar em português, e o código em inglês.
+
+## Decisão
+
+Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), produzidas pela classe `ProblemDetail` do Spring em um único `@RestControllerAdvice`: `shared/web/GlobalExceptionHandler`, que estende `ResponseEntityExceptionHandler`.
+
+**Formato:**
+
+```json
+{
+  "type": "urn:gestao-visitas:problem:validation-error",
+  "title": "Dados inválidos",
+  "status": 400,
+  "detail": "Um ou mais campos são inválidos.",
+  "instance": "/api/v1/stores",
+  "timestamp": "2026-12-09T15:00:00Z",
+  "errors": [{ "field": "latitude", "message": "deve ser menor ou igual a 90" }]
+}
+```
+
+- **O campo `type` usa URN** (`urn:gestao-visitas:problem:<slug>`): é um identificador estável e legível por máquina, que o cliente pode usar em `switch`, sem depender de um domínio HTTP que o projeto não tem. Se houver documentação pública de erros no futuro, a migração para URL é aditiva.
+- **`timestamp` em UTC (ISO-8601)**, obtido do `Clock` injetado. É determinístico nos testes e consistente com o restante da API.
+- **`instance`** é preenchido com o path da requisição, para correlacionar com os logs.
+- **`errors[{field, message}]`** lista os campos inválidos.
+
+**Mapeamento:**
+
+| Origem | Status | `type` (slug) |
+|---|---|---|
+| `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `ConstraintViolationException` | 400 | `validation-error` (com `errors`) |
+| `HttpMessageNotReadableException` (JSON ausente ou malformado) | 400 | `malformed-request` |
+| `ResourceNotFoundException` | 404 | `resource-not-found` |
+| `ConflictException` | 409 | `conflict` |
+| `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |
+| `BusinessRuleException` (inclui transição de estado inválida) | 422 | `business-rule-violation` |
+| Qualquer outra exceção | 500 | `internal-error` |
+
+- **O 409 de optimistic locking** (`@Version` em `Visit`) informa que o recurso foi alterado por outra requisição e orienta recarregar e tentar de novo. Fica separado do `conflict` genérico porque a ação esperada do cliente é diferente.
+- **O 500 nunca expõe detalhes:** a resposta traz uma mensagem genérica em português, e o log estruturado registra método, path, tipo da exceção e stacktrace.
+- **As respostas tratadas pela classe base** (405, 415 etc.) também recebem `timestamp` e `instance`, via `handleExceptionInternal`.
+
+## Alternativas consideradas
+
+| Alternativa | Por que foi descartada |
+|---|---|
+| **Formato próprio** (`{ "code", "message" }`) | Seria reinventar um padrão existente. Clientes e ferramentas (ex.: geradores OpenAPI) já reconhecem `application/problem+json`. |
+| **Habilitar só `spring.mvc.problemdetails.enabled`** | Cobre só as exceções do Spring MVC. Não mapeia as exceções de domínio nem lista campos inválidos, e deixa título e detalhe em inglês. |
+| **`type` como URL HTTP** (`https://.../problems/...`) | A RFC recomenda URL desreferenciável, mas o projeto não tem um domínio para publicar essas páginas. Uma URL quebrada é pior que uma URN honesta. |
+| **Tratamento por controller** (`@ExceptionHandler` local) | Duplica a lógica e permite formatos inconsistentes entre funcionalidades. |
+
+## Consequências
+
+**Positivas**
+- Contrato de erro único e previsível para todos os clientes, com `type` estável para decisões programáticas.
+- As exceções de domínio (`shared/exception`) não conhecem HTTP: o service lança `BusinessRuleException`, e o advice traduz para 422.
+- Nenhum stacktrace ou detalhe interno chega ao cliente. O diagnóstico fica nos logs.
+
+**Negativas**
+- O `detail` das respostas da classe base (ex.: 405) ainda vem em inglês. Traduzir exige `messages.properties` com os códigos de `ProblemDetail` do Spring.
+- Erros gerados na cadeia do Spring Security (401/403) não passam pelo `@RestControllerAdvice` e precisam de um `AuthenticationEntryPoint`/`AccessDeniedHandler` próprio para seguir o mesmo formato (S1.3).
+- Os clientes passam a depender dos slugs de `type`: renomear um deles é uma quebra de contrato.
