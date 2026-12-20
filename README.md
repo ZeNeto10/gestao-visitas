@@ -39,13 +39,19 @@ A senha de todos é `Dev@12345`.
 
 O seed roda a cada inicialização, cria só quem falta e não altera usuários existentes.
 
+### Lojas de teste
+
+O perfil `dev` também cria 10 lojas na cidade de São Paulo, 9 ativas e 1 inativa (`Atacado São Miguel`). Os nomes são fictícios; os endereços são públicos e reais. Se alguma delas já existir, nada é criado.
+
+Coordenadas: © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob a licença ODbL, consultadas no Nominatim em 19/12/2026.
+
 ### Perfis
 
 **Não há perfil padrão.** Sem um perfil ativo, a aplicação falha na inicialização, para nunca subir por engano com configuração de desenvolvimento.
 
 | Perfil | Uso | Configuração |
 |---|---|---|
-| `dev` | Máquina local | Banco do `docker-compose.yml`, Swagger público e usuários de teste |
+| `dev` | Máquina local | Banco do `docker-compose.yml`, Swagger público, usuários e lojas de teste |
 | `test` | Testes automatizados | Banco via Testcontainers |
 | `prod` | Produção | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_PRIVATE_KEY` obrigatórias; Swagger desabilitado |
 

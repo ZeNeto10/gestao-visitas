@@ -2,6 +2,7 @@ package br.com.zeneto.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.zeneto.api.store.seed.DevStoreSeeder;
 import br.com.zeneto.api.user.seed.DevUserSeeder;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -52,8 +53,10 @@ class GestaoVisitasApiApplicationIT {
     }
 
     @Test
-    void shouldNotLoadDevSeedOutsideDevProfile(@Autowired ObjectProvider<DevUserSeeder> seeder) {
-        assertThat(seeder.getIfAvailable()).isNull();
+    void shouldNotLoadDevSeedOutsideDevProfile(@Autowired ObjectProvider<DevUserSeeder> userSeeder,
+            @Autowired ObjectProvider<DevStoreSeeder> storeSeeder) {
+        assertThat(userSeeder.getIfAvailable()).isNull();
+        assertThat(storeSeeder.getIfAvailable()).isNull();
     }
 
     @Test
