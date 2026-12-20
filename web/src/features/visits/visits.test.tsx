@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { VisitSummary } from '@/features/visits/useVisits'
 import { pageOf } from '@/test/page'
@@ -12,6 +12,7 @@ import { store } from '@/test/stores'
 const MARIA = { id: '019b0a7e-0000-7000-8000-000000000001', name: 'Maria Souza' }
 const PEDRO = { id: '019b0a7e-0000-7000-8000-000000000002', name: 'Pedro Antigo' }
 const MERCADO = store('Mercado Aurora', { id: '019b0a7e-0000-7000-8000-000000000003' })
+const CLOSED = store('Empório Fechado', { active: false })
 
 function visit(changes: Partial<VisitSummary> = {}): VisitSummary {
   const { id, name, address, city, state } = MERCADO
@@ -54,8 +55,9 @@ function serveOptions() {
       return pageOf(found)
     }),
     http.get('/api/v1/stores', ({ request }) => {
-      queries.push(new URL(request.url).searchParams.toString())
-      return pageOf([MERCADO], 25)
+      const query = new URL(request.url).searchParams
+      queries.push(query.toString())
+      return query.get('active') === 'true' ? pageOf([MERCADO], 25) : pageOf([CLOSED])
     }),
   )
   return queries
@@ -206,15 +208,43 @@ describe('names of the filters in the address', () => {
     expect(await storeField()).toHaveValue('Mercado Aurora')
   })
 
-  it('come from the API for a store without visits', async () => {
+  it('come from the API when there are no visits', async () => {
     serveVisits([])
-    server.use(http.get('/api/v1/stores/:id', () => HttpResponse.json(MERCADO)))
-    renderApp(`/visitas?promotor=${MARIA.id}&loja=${MERCADO.id}`)
+    server.use(
+      http.get('/api/v1/promoters/:id', async () => {
+        await delay(30)
+        return HttpResponse.json({ ...PEDRO, active: false })
+      }),
+      http.get('/api/v1/stores/:id', () => HttpResponse.json({ ...MERCADO, active: false })),
+    )
+    renderApp(`/visitas?promotor=${PEDRO.id}&loja=${MERCADO.id}`)
 
     await waitFor(async () => {
       expect(await storeField()).toHaveValue('Mercado Aurora')
     })
-    expect(await promoterField()).toHaveValue('Promotor do filtro')
+    expect(await promoterField()).toHaveValue('Carregando…')
+    await waitFor(async () => {
+      expect(await promoterField()).toHaveValue('Pedro Antigo')
+    })
+  })
+
+  it('are generic when the API does not know them', async () => {
+    serveVisits([])
+    server.use(
+      http.get('/api/v1/promoters/:id', () =>
+        problem(404, 'resource-not-found', 'Promotor não encontrado.'),
+      ),
+      http.get('/api/v1/stores/:id', () =>
+        problem(404, 'resource-not-found', 'Loja não encontrada.'),
+      ),
+    )
+    renderApp(`/visitas?promotor=${MARIA.id}&loja=${MERCADO.id}`)
+
+    await waitFor(async () => {
+      expect(await promoterField()).toHaveValue('Promotor do filtro')
+    })
+    expect(await storeField()).toHaveValue('Loja do filtro')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 
@@ -253,7 +283,7 @@ describe('search in the filters', () => {
 
     expect(await screen.findByText('Buscando…')).toBeVisible()
     expect(await screen.findByText(/Há mais resultados/)).toBeVisible()
-    expect(queries.at(-1)).toBe('name=aurora&size=10')
+    expect(queries.at(-1)).toBe('name=aurora&active=true&size=10')
     expect(queries.length).toBeLessThanOrEqual(2)
     await userEvent.tab()
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
@@ -274,6 +304,24 @@ describe('search in the filters', () => {
           .getAllByRole('option')
           .map((option) => option.textContent),
       ).toEqual(['Maria Souza', 'Pedro Antigo · inativo', 'Zélia'])
+    })
+  })
+
+  it('includes inactive stores only when asked', async () => {
+    serveOptions()
+    renderApp('/visitas')
+    await userEvent.click(await storeField())
+    expect(await findOptions()).toHaveLength(1)
+
+    await userEvent.click(screen.getByLabelText('Incluir lojas inativas'))
+    await userEvent.click(await storeField())
+
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('listbox'))
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['Empório Fechado · São Paulo/SP · inativa', 'Mercado Aurora · São Paulo/SP'])
     })
   })
 

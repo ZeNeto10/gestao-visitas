@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useStore } from '@/features/stores/useStore'
+import { usePromoter } from '@/features/visits/usePromoter'
 import { useVisits } from '@/features/visits/useVisits'
 import { VisitFilterForm } from '@/features/visits/VisitFilterForm'
 import { hasFilters, parseVisitSearch, toSearchParams } from '@/features/visits/visitSearch'
@@ -14,18 +15,21 @@ export function VisitsPage() {
   const { promoterId, storeId } = search
   const visits = useVisits(search)
 
-  // O endereço só tem os ids. Os nomes vêm da escolha no filtro, das próprias visitas ou, para a loja, da API
+  // O endereço só tem os ids. Os nomes vêm da escolha no filtro, das próprias visitas ou da API
   const [pickedNames, setNames] = useState<Partial<Record<string, string>>>({})
   const listed = visits.data?.content ?? []
-  const knownStore =
+  const promoterName =
+    pickedNames[promoterId] ??
+    listed.find(({ promoter }) => promoter.id === promoterId)?.promoter.name
+  const storeName =
     pickedNames[storeId] ?? listed.find(({ store }) => store.id === storeId)?.store.name
-  const store = useStore(storeId, storeId !== '' && knownStore === undefined && !visits.isPending)
+  const unknown = (id: string, name: string | undefined) =>
+    id !== '' && name === undefined && !visits.isPending
+  const promoter = usePromoter(promoterId, unknown(promoterId, promoterName))
+  const store = useStore(storeId, unknown(storeId, storeName))
   const names = {
-    promoter:
-      pickedNames[promoterId] ??
-      listed.find(({ promoter }) => promoter.id === promoterId)?.promoter.name ??
-      'Promotor do filtro',
-    store: knownStore ?? store.data?.name ?? 'Loja do filtro',
+    promoter: promoterName ?? nameOf(promoter, 'Promotor do filtro'),
+    store: storeName ?? nameOf(store, 'Loja do filtro'),
   }
 
   return (
@@ -60,4 +64,12 @@ function describe(total: number, filtered: boolean): string {
     return filtered ? 'Nenhuma visita encontrada com esses filtros.' : 'Nenhuma visita cadastrada.'
   }
   return total === 1 ? '1 visita' : `${total.toLocaleString('pt-BR')} visitas`
+}
+
+/** @param fallback para quando a API não conhece o id, como o de quem deixou de ser promotor */
+function nameOf(
+  { data, isError }: { data: { name: string } | undefined; isError: boolean },
+  fallback: string,
+): string {
+  return data?.name ?? (isError ? fallback : 'Carregando…')
 }

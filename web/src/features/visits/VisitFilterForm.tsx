@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { usePromoterOptions, useStoreOptions } from '@/features/visits/useOptions'
@@ -51,7 +51,7 @@ export function VisitFilterForm({ filters, names, onApply }: VisitFilterFormProp
     <form
       role="search"
       aria-label="Filtrar visitas"
-      className="mb-6 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.6fr_1.6fr_1.1fr_auto]"
+      className="mb-6 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-[auto_auto_1.9fr_1.7fr_1fr_auto]"
       onSubmit={(event) => {
         void form.handleSubmit(({ promoter, store, ...rest }) => {
           onApply(
@@ -139,35 +139,55 @@ function PromoterField(props: ChoiceFieldProps) {
         open={open}
         onOpenChange={setOpen}
       />
-      <label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2 md:min-h-7">
-        <input
-          type="checkbox"
-          checked={includeInactive}
-          onChange={(event) => {
-            setIncludeInactive(event.target.checked)
-          }}
-          className="size-4 accent-brand"
-        />
-        <span>
-          Incluir <span className="sr-only">promotores</span> inativos
-        </span>
-      </label>
+      <InactiveOption checked={includeInactive} onChange={setIncludeInactive}>
+        Incluir promotores inativos
+      </InactiveOption>
     </div>
   )
 }
 
 function StoreField(props: ChoiceFieldProps) {
   const [open, setOpen] = useState(false)
-  const result = useStoreOptions(searchText(props.value), open)
+  const [includeInactive, setIncludeInactive] = useState(false)
+  const result = useStoreOptions(searchText(props.value), includeInactive, open)
+
   return (
-    <Combobox
-      {...props}
-      label="Loja"
-      placeholder="Todas"
-      result={result}
-      open={open}
-      onOpenChange={setOpen}
-    />
+    <div>
+      <Combobox
+        {...props}
+        label="Loja"
+        placeholder="Todas"
+        result={result}
+        open={open}
+        onOpenChange={setOpen}
+      />
+      <InactiveOption checked={includeInactive} onChange={setIncludeInactive}>
+        Incluir lojas inativas
+      </InactiveOption>
+    </div>
+  )
+}
+
+interface InactiveOptionProps {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  children: ReactNode
+}
+
+/** Vale só para a busca: um item inativo já escolhido continua no filtro. */
+function InactiveOption({ checked, onChange, children }: InactiveOptionProps) {
+  return (
+    <label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2 md:min-h-7">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked)
+        }}
+        className="size-4 accent-brand"
+      />
+      <span>{children}</span>
+    </label>
   )
 }
 
