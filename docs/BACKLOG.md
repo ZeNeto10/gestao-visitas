@@ -1,0 +1,121 @@
+# Backlog — API de Gestão de Visitas
+
+## 1. Visão do Produto
+**Problema:** Empresas com equipes de campo (ex.: promotores de trade marketing) precisam agendar visitas a lojas, garantir que a visita ocorreu fisicamente no local e acompanhar a execução.
+
+**Solução:** API REST que permite:
+- Supervisores cadastrarem lojas e agendarem visitas para promotores;
+- Promotores realizarem check-in (com validação geográfica), preencherem checklist e fazerem check-out;
+- Supervisores acompanharem a execução das visitas.
+
+**Contexto do monorepo:** A API (`api/`) integra um produto com painel web (React) e serviço de previsão de risco de visitas (Python/ML). Nesta fase, construa apenas a API deixando a porta de integração com ML preparada (Sprint 5).
+
+**Perfis:**
+- **ADMIN:** gerencia usuários.
+- **SUPERVISOR:** gerencia lojas, agenda e acompanha visitas.
+- **PROMOTER:** visualiza as próprias visitas, faz check-in, preenche checklist e faz check-out.
+
+**Fora do escopo do MVP:** upload de fotos, notificações, multi-tenant, relatórios em PDF, refresh token/revogação de JWT.
+
+---
+
+## 2. Modelo de Domínio e Regras de Negócio
+
+### Entidades
+- **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
+- **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `active`, `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkOutAt` (`Instant`), `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
+
+### Máquina de Estados (`VisitStatus`)
+- `SCHEDULED -> IN_PROGRESS -> COMPLETED`
+- `SCHEDULED -> MISSED` (marcada pelo supervisor)
+- `SCHEDULED -> CANCELED`
+- Qualquer outra transição deve retornar `422 Unprocessable Entity` com mensagem clara em português.
+
+### Regras de Negócio
+1. Só é permitido agendar visita para usuário ativo com perfil `PROMOTER` e para loja ativa.
+2. Não é permitido agendar visita com `scheduledDate` no passado (considerando o `ZoneId` configurado).
+3. **Check-in com geolocalização:** distância entre as coordenadas enviadas e a loja calculada via fórmula de Haversine. Deve ser menor ou igual ao raio configurável (padrão `100` metros). Fora do raio: `422` informando a distância calculada.
+4. Apenas o promotor dono da visita pode fazer check-in, marcar checklist e fazer check-out.
+5. Check-in só é permitido em visita `SCHEDULED` e na data agendada (`LocalDate.now(clock)` no `ZoneId` da operação).
+6. Um promotor não pode ter mais de uma visita `IN_PROGRESS` simultaneamente (retornar `422` ou `409`).
+7. Check-out só é permitido em visita `IN_PROGRESS` e somente quando todos os itens do checklist estiverem marcados (`done = true`). Se houver itens pendentes, retornar `422`.
+8. Lojas com visitas vinculadas não podem ser excluídas fisicamente: usar desativação (soft delete via `active = false`).
+
+---
+
+## 3. Matriz de Permissões
+
+| Recurso | ADMIN | SUPERVISOR | PROMOTER |
+|---|---|---|---|
+| Usuários | gerencia | — | — |
+| Lojas | lê | gerencia | lê |
+| Visitas | lê | agenda e acompanha todas | lê só as próprias |
+| Check-in, check-out e checklist | — | — | só nas próprias visitas |
+
+---
+
+## 4. Sprints
+
+### Sprint 0 — Fundação
+- **S0.1** Criar projeto Spring Boot em `api/` com dependências da stack, perfis `dev`, `test` e `prod`, bean `Clock`/`ZoneId`, exclusões do JaCoCo no `pom.xml` e Actuator respondendo em `/actuator/health`.
+- **S0.2** Criar `docker-compose.yml` na raiz do monorepo com PostgreSQL 16; validar conexão da aplicação no perfil `dev`.
+- **S0.3** Estruturar pacotes base (`config/`, `shared/`), tratamento global de erros (`ProblemDetail`, incluindo `409` para Optimistic Locking) e Swagger em `/swagger-ui.html`.
+- **S0.4** Criar ADRs iniciais em `docs/adr/` (contexto, decisão, consequências):
+  - `0001-monorepo.md`: Monorepo com API, painel e serviço de ML
+  - `0002-package-by-feature.md`: Organização por funcionalidade
+  - `0003-postgresql-flyway.md`: PostgreSQL com Flyway
+  - `0004-rfc7807-problem-detail.md`: Padrão de erros RFC 7807
+
+### Sprint 1 — Usuários e Autenticação
+- **S1.0** Manutenção: versionar `docs/`, exigir perfil explícito na inicialização e criar `docs/adr/0005-uuid-v7-identifiers.md`.
+- **S1.1** Como ADMIN, quero cadastrar e listar usuários com perfis (migration Flyway da tabela `users` com índice único em `email`).
+- **S1.2** Como usuário, quero fazer login com e-mail e senha para receber um token JWT com tempo de expiração configurável.
+  - Credenciais inválidas retornam `401` sem revelar se o erro foi no e-mail ou na senha.
+- **S1.3** Configurar Spring Security stateless com JWT e RBAC conforme a matriz de permissões. Sem token: `401`. Sem permissão: `403`.
+- **S1.4** Seed de dados idempotente exclusivo do perfil `dev` (`@Profile("dev")`): 1 admin, 2 supervisores e 5 promotores. Criar `docs/adr/0006-jwt-stateless-auth.md` (documentando o trade-off de não ter refresh token no MVP).
+
+### Sprint 2 — Lojas
+- **S2.1** Como SUPERVISOR, quero cadastrar uma loja (já protegido por RBAC).
+  - Dados válidos em `POST /api/v1/stores` retornam `201`.
+  - Latitude fora de `[-90, 90]` ou longitude fora de `[-180, 180]` retornam `400` com campos inválidos.
+- **S2.2** Como usuário autenticado, quero listar lojas com paginação e filtros por cidade, região e status (`JpaSpecificationExecutor`).
+- **S2.3** Como SUPERVISOR, quero consultar, atualizar e desativar (soft delete) uma loja. Loja inexistente retorna `404`.
+- **S2.4** Expandir o seed do perfil `dev` com 10 lojas contendo coordenadas reais de São Paulo.
+
+### Sprint 3 — Visitas
+- **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1 e 2). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
+- **S3.2** Como SUPERVISOR, quero listar visitas com paginação e filtros por data, promotor, loja e status usando `JpaSpecificationExecutor` e `@EntityGraph`.
+- **S3.3** Como PROMOTER, quero listar apenas minhas visitas do dia e da semana.
+- **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
+
+### Sprint 4 — Execução da Visita
+- **S4.1** Como PROMOTER, quero fazer check-in na loja enviando latitude e longitude (regras 3, 4, 5 e 6).
+  - A 50 m da loja: visita muda para `IN_PROGRESS`.
+  - A 500 m da loja: retorna `422` informando a distância.
+  - Promotor já com outra visita `IN_PROGRESS`: retorna `422`.
+- **S4.2** Como PROMOTER, quero marcar/desmarcar itens do checklist da minha visita em andamento.
+- **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
+- **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância.
+
+### Sprint 5 — Qualidade, Integração e Entrega
+- **S5.1** Criar interface `VisitRiskPredictor` no domínio de `visit` com implementação stub retornando risco desconhecido. Criar `docs/adr/0008-ml-risk-predictor-port.md`.
+- **S5.2** Adicionar testes de arquitetura com ArchUnit (garantindo que `controller` não acessa `repository` e que `store` não depende de `visit`).
+- **S5.3** Criar `Dockerfile` multi-stage enxuto em `api/` e adicionar o serviço da API ao `docker-compose.yml` da raiz.
+- **S5.4** Configurar CI no GitHub Actions (`.github/workflows/api-ci.yml`) disparando apenas em mudanças em `api/**`, executando `./mvnw verify` com Testcontainers.
+- **S5.5** Escrever `api/README.md` com visão geral, diagrama de arquitetura em Mermaid, stack, como rodar (local e Docker), credenciais de teste, link do Swagger, links para as ADRs e seção "Ideias futuras".
+
+---
+
+## 5. Estratégia de Testes
+- **Unitários (JUnit 5 + Mockito + AssertJ):** máquina de estados, cálculo de Haversine com coordenadas reais conhecidas, validações de data com `Clock` fixo e regras de negócio.
+- **Integração (`@SpringBootTest` + `MockMvc` + Testcontainers `@ServiceConnection`):** todos os endpoints cobrindo caminho feliz, validação (`400`), autenticação (`401`), autorização (`403`), não encontrado (`404`), concorrência (`409`) e regra de negócio (`422`).
+- **Arquitetura (ArchUnit):** isolamento entre camadas e funcionalidades, garantindo que `controller` não acessa `repository` e que `store` não depende de `visit` (S5.2).
+- **Cobertura (JaCoCo, verificada no `./mvnw verify`):** 100% nas regras de negócio (pacotes `domain`) e mínimo de 80% no geral, excluindo DTOs, `*Application`, `config/` e exceções simples.
+- **Nomes dos testes:** descrevem o comportamento esperado, ex.: `shouldRejectCheckInWhenPromoterIsOutsideRadius`.
+
+---
+
+## 6. Tarefas Futuras (pós-MVP)
+- **Perfil `demo` para o deploy do portfólio:** Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. O Swagger é público somente no perfil `dev` (S1.3) e o seed é exclusivo dele (S1.4).
