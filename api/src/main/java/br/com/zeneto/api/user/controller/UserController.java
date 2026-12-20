@@ -1,0 +1,93 @@
+package br.com.zeneto.api.user.controller;
+
+import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.UserResponse;
+import br.com.zeneto.api.user.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@Tag(name = "Usuários", description = "Gestão de usuários e perfis de acesso (ADMIN)")
+public class UserController {
+
+    private static final String PROBLEM_JSON = "application/problem+json";
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Cadastra um usuário", description = "O e-mail é normalizado para minúsculas e deve ser único.")
+    @ApiResponse(responseCode = "201", description = "Usuário criado; header Location aponta para o recurso")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
+                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/users",\
+                            "timestamp":"2026-12-09T15:00:00Z",\
+                            "errors":[{"field":"email","message":"deve ser um endereço de e-mail bem formado"}]}""")))
+    @ApiResponse(responseCode = "409", description = "E-mail já cadastrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:conflict","title":"Conflito","status":409,\
+                            "detail":"Já existe um usuário cadastrado com este e-mail.",\
+                            "instance":"/api/v1/users","timestamp":"2026-12-09T15:00:00Z"}""")))
+    public ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest request) {
+        UserResponse created = userService.create(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.id())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista usuários com paginação",
+            description = "Parâmetros page (base 0), size (máx. 100) e sort (ex.: sort=name,asc). Padrão: 20 por página, ordenado por nome.")
+    @ApiResponse(responseCode = "200", description = "Página de usuários")
+    @ApiResponse(responseCode = "400", description = "Parâmetro de paginação ou ordenação inválido",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public PagedModel<UserResponse> list(
+            @ParameterObject @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+        return new PagedModel<>(userService.findAll(pageable));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulta um usuário pelo id")
+    @ApiResponse(responseCode = "200", description = "Usuário encontrado")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
+                            "status":404,"detail":"Usuário não encontrado.",\
+                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
+                            "timestamp":"2026-12-09T15:00:00Z"}""")))
+    public UserResponse findById(@PathVariable UUID id) {
+        return userService.findById(id);
+    }
+}

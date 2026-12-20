@@ -4,6 +4,15 @@ spring:
     hikari:
       maximum-pool-size: 5
       minimum-idle: 1
+  jpa:
+    properties:
+      hibernate:
+        # Permite verificar nos testes a quantidade de comandos SQL (ex.: INSERT sem SELECT prévio)
+        generate_statistics: true
+
+logging:
+  level:
+    org.hibernate.engine.internal.StatisticalLoggingSessionEventListener: WARN
 
 springdoc:
   api-docs:

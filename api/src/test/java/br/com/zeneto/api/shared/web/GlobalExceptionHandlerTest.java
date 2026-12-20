@@ -14,14 +14,20 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.data.core.TypeInformation;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -30,6 +36,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,7 +52,7 @@ class GlobalExceptionHandlerTest {
 
     private final MockMvcTester mvc = MockMvcTester.create(MockMvcBuilders
             .standaloneSetup(new FakeController())
-            .setControllerAdvice(new GlobalExceptionHandler(Clock.fixed(NOW, ZoneOffset.UTC)))
+            .setControllerAdvice(handlerWithMessages())
             .setValidator(springValidator())
             .build());
 
@@ -93,6 +100,49 @@ class GlobalExceptionHandlerTest {
         assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("storeName");
         assertThat(result).bodyJson().extractingPath("$.errors[0].message")
                 .isEqualTo("O nome da loja é obrigatório");
+    }
+
+    @Test
+    void shouldReturnBadRequestListingSortFieldWhenSortPropertyDoesNotExist() {
+        MvcTestResult result = mvc.get().uri("/fake/invalid-sort").exchange();
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "validation-error", "Dados inválidos",
+                GlobalExceptionHandler.VALIDATION_DETAIL);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("sort");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message")
+                .isEqualTo("propriedade de ordenação inválida: foo");
+    }
+
+    @Test
+    void shouldReturnBadRequestInPortugueseWhenPathVariableHasInvalidType() {
+        MvcTestResult result = mvc.get().uri("/fake/uuid/abc").exchange();
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "invalid-parameter", "Parâmetro inválido",
+                "O valor 'abc' é inválido para o parâmetro 'id'.");
+    }
+
+    @Test
+    void shouldReturnBadRequestInPortugueseWhenRequiredParameterIsMissing() {
+        MvcTestResult result = mvc.get().uri("/fake/param").exchange();
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "missing-parameter", "Parâmetro obrigatório ausente",
+                "O parâmetro obrigatório 'size' não foi informado.");
+    }
+
+    @Test
+    void shouldReturnUnsupportedMediaTypeInPortugueseWhenContentTypeIsNotJson() {
+        MvcTestResult result = mvc.post().uri("/fake/body")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("texto")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(result).bodyJson().extractingPath("$.type")
+                .isEqualTo(GlobalExceptionHandler.TYPE_PREFIX + "unsupported-media-type");
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Tipo de conteúdo não suportado");
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .startsWith("O tipo de conteúdo text/plain não é suportado.");
+        assertThat(result).bodyJson().extractingPath("$.timestamp").isEqualTo(TIMESTAMP);
     }
 
     @Test
@@ -158,10 +208,15 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldAddTimestampAndInstanceToProblemsHandledByBaseClass() {
+    void shouldTranslateMethodNotAllowedAndAddTimestampAndInstanceToProblemsHandledByBaseClass() {
         MvcTestResult result = mvc.delete().uri("/fake/not-found").exchange();
 
         assertThat(result).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(result).bodyJson().extractingPath("$.type")
+                .isEqualTo(GlobalExceptionHandler.TYPE_PREFIX + "method-not-allowed");
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Método não permitido");
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .startsWith("O método DELETE não é suportado para este recurso.");
         assertThat(result).bodyJson().extractingPath("$.timestamp").isEqualTo(TIMESTAMP);
         assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("/fake/not-found");
     }
@@ -176,6 +231,17 @@ class GlobalExceptionHandlerTest {
         assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(status.value());
         assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(detail);
         assertThat(result).bodyJson().extractingPath("$.timestamp").isEqualTo(TIMESTAMP);
+    }
+
+    /** Mesmo messages.properties carregado pelo Spring Boot em runtime. */
+    private static GlobalExceptionHandler handlerWithMessages() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(Clock.fixed(NOW, ZoneOffset.UTC));
+        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
+        messageSource.setBasename("messages");
+        messageSource.setDefaultEncoding(StandardCharsets.UTF_8.name());
+        messageSource.setFallbackToSystemLocale(false);
+        handler.setMessageSource(messageSource);
+        return handler;
     }
 
     private static LocalValidatorFactoryBean springValidator() {
@@ -217,6 +283,16 @@ class GlobalExceptionHandlerTest {
             var violations = validator.forExecutables()
                     .validateParameters(new FakeService(), method, new Object[] {""});
             throw new ConstraintViolationException(violations);
+        }
+
+        @GetMapping("/invalid-sort")
+        void invalidSort() {
+            throw new PropertyReferenceException("foo", TypeInformation.of(FakePayload.class), List.of());
+        }
+
+        @GetMapping("/uuid/{id}")
+        void uuid(@PathVariable UUID id) {
+            // conversão do path feita pelo framework
         }
 
         @GetMapping("/not-found")
