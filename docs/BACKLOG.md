@@ -15,7 +15,7 @@
 - **SUPERVISOR:** gerencia lojas, agenda e acompanha visitas.
 - **PROMOTER:** visualiza as próprias visitas, faz check-in, preenche checklist e faz check-out.
 
-**Fora do escopo do MVP:** upload de fotos, notificações, multi-tenant, relatórios em PDF, refresh token/revogação de JWT.
+**Fora do escopo do MVP:** equipes ou carteiras de promotores (qualquer supervisor age sobre qualquer visita), upload de fotos, notificações, multi-tenant, relatórios em PDF, refresh token/revogação de JWT.
 
 ---
 
@@ -225,8 +225,16 @@ Ajustes encontrados na revisão completa do projeto:
 ### Sprint 9 — Painel web: promotor no celular
 - **S9.0** Teste da geolocalização no iPhone durante o desenvolvimento: `npm run dev:celular` abre o painel na rede local com HTTPS, com um certificado do mkcert criado por `npm run certificado`.
 - **S9.1** Minhas visitas: hoje e semana. Abas no endereço (`?periodo=semana`), cartões com loja, endereço e situação, a semana agrupada por dia e o detalhe da visita só para leitura.
-- **S9.2** Check-in com a geolocalização do navegador, mostrando a distância quando a API recusar. Mensagens claras para permissão negada e GPS indisponível.
+- **Ajustes do review técnico**, antes da S9.2 e nesta ordem:
+  - **S9.1.1** API: `allowedActions` no detalhe e na listagem de visitas, calculadas no servidor para o usuário logado, com o dia de operação no fuso da API. O painel passa a decidir as ações por elas.
+  - **S9.1.2** API: o check-in guarda a distância calculada (`checkInDistanceMeters`) e o raio aplicado, e a visita os devolve. O painel usa esses valores no detalhe. Visitas antigas, sem eles, continuam funcionando.
+  - **S9.1.3** API: `dismissal.by` com id e nome, como em `closure.by`. A linha do tempo mostra o nome.
+  - **S9.1.4** Painel: o ADMIN entra em `/visitas` até a S10.1.
+  - **S9.1.5** Painel: o mesmo título no detalhe da visita para o supervisor e o promotor.
+  - **S9.1.6** `.github/dependabot.yml` para Maven, npm e GitHub Actions.
+- **S9.2** Check-in com a geolocalização do navegador, mostrando a distância quando a API recusar. Mensagens claras para permissão negada e GPS indisponível. Inclui uma seção de privacidade da localização: o que é coletado, para quê e por quanto tempo.
 - **S9.3** Checklist durante a visita e check-out, com aviso de itens pendentes.
+- **Encerramento:** versão 1.3.0 da API, com as mudanças das S9.1.1 a S9.1.3.
 
 ### Sprint 10 — Painel web: ADMIN e conta
 - **S10.1** Usuários: listagem, cadastro, edição, desativação, reativação e redefinição de senha.
@@ -234,15 +242,15 @@ Ajustes encontrados na revisão completa do projeto:
 - **S10.3** Painel inicial do supervisor com as visitas do dia por situação.
 
 ### Sprint 11 — Painel web: entrega
-- **S11.1** Dockerfile do painel (nginx sem root) e painel no docker compose: `--profile app` sobe banco, API e painel.
+- **S11.1** Dockerfile do painel (nginx sem root) e painel no docker compose: `--profile app` sobe banco, API e painel. O nginx envia uma política de segurança de conteúdo (CSP) e cabeçalhos de segurança. O endereço do provedor de mapas, com chave, é configurável para o deploy.
 - **S11.2** Testes de ponta a ponta com Playwright: login, agendamento, check-in, checklist e check-out.
-- **S11.3** `web/README.md` e atualização do README da raiz.
+- **S11.3** `web/README.md` e atualização do README da raiz: selo do CI do painel, stack do painel, prints das telas e diagrama atualizado.
 - **Encerramento:** primeira versão do painel, com tags prefixadas (`web-v1.0.0`). As tags `vX.Y.Z` continuam sendo as da API.
 
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
 - O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`, criadas pela migration V12 (S7.0.4). Conferir isso antes de escolher a hospedagem.
-- Com tráfego real, avaliar um provedor de mapas próprio: os servidores públicos do OpenStreetMap, usados pelo painel a partir da S8.3, limitam o uso.
+- Usar um provedor de mapas com chave (S11.1): os servidores públicos do OpenStreetMap, usados pelo painel a partir da S8.3, limitam o uso.
 
 ---
 
@@ -256,4 +264,5 @@ Ajustes encontrados na revisão completa do projeto:
 ---
 
 ## 6. Tarefas Futuras (pós-MVP)
+- **Filtros recolhíveis na lista de visitas no celular:** a 375 px, os filtros ocupam a primeira tela inteira antes dos resultados.
 - **CORS configurável por ambiente (no deploy do painel):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio; em desenvolvimento, o proxy do Vite evita o problema.
