@@ -1532,7 +1532,7 @@
     },
     "/api/v1/stores" : {
       "get" : {
-        "description" : "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca qualquer trecho, sem diferenciar maiúsculas nem acentos; cidade e região exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página (máx. 100), por nome.",
+        "description" : "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca qualquer trecho; cidade e região exigem o nome completo. Nenhum dos três diferencia maiúsculas nem acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página (máx. 100), por nome.",
         "operationId" : "storeList",
         "parameters" : [ {
           "description" : "Trecho do nome",

@@ -13,6 +13,9 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.
 - Raio de check-in que vale para a loja, próprio ou padrão, em `effectiveCheckInRadiusMeters` nas respostas de loja.
 
+### Alterado
+- Os filtros de cidade e região em `GET /api/v1/stores` não diferenciam mais acentos: "sao paulo" encontra "São Paulo". Continuam exigindo o nome completo.
+
 ## [1.1.0] - 2026-12-20
 
 ### Adicionado

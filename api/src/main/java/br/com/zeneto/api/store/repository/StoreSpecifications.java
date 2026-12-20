@@ -2,10 +2,12 @@ package br.com.zeneto.api.store.repository;
 
 import br.com.zeneto.api.shared.persistence.TextSearch;
 import br.com.zeneto.api.store.domain.Store;
-import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 
-/** Filtros da listagem de lojas. Cidade e região são comparadas por inteiro, sem diferenciar maiúsculas. */
+/**
+ * Filtros da listagem de lojas. O nome aceita um trecho; cidade e região são comparadas por inteiro. Nenhum
+ * diferencia maiúsculas nem acentos.
+ */
 public final class StoreSpecifications {
 
     private StoreSpecifications() {
@@ -20,15 +22,10 @@ public final class StoreSpecifications {
     }
 
     public static Specification<Store> cityIs(String city) {
-        return equalsIgnoringCase("city", city);
+        return TextSearch.matches("city", city);
     }
 
     public static Specification<Store> regionIs(String region) {
-        return equalsIgnoringCase("region", region);
-    }
-
-    private static Specification<Store> equalsIgnoringCase(String attribute, String value) {
-        String normalized = value.trim().toLowerCase(Locale.ROOT);
-        return (root, _, builder) -> builder.equal(builder.lower(root.get(attribute)), normalized);
+        return TextSearch.matches("region", region);
     }
 }

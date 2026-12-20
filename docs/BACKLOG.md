@@ -93,7 +93,7 @@
   - Latitude fora de `[-90, 90]` ou longitude fora de `[-180, 180]` retornam `400` com campos inválidos.
   - `state` aceita somente as siglas das 27 UFs; `region` é texto livre, definido por cada operação.
 - **S2.2** Como usuário autenticado, quero listar lojas com paginação e filtros por cidade, região e status (`JpaSpecificationExecutor`) e consultar uma loja pelo id. Loja inexistente retorna `404`.
-  - Cidade e região: nome completo, sem diferenciar maiúsculas e considerando acentos.
+  - Cidade e região: nome completo, sem diferenciar maiúsculas nem acentos (S8.1.1).
   - Sem o filtro `active`, retorna só lojas ativas; com `active=false`, só as inativas.
   - PROMOTER vê apenas lojas ativas, na listagem e na consulta por id, mesmo que envie `active=false`.
 - **S2.3** Como SUPERVISOR, quero atualizar, desativar (soft delete) e reativar uma loja. Loja inexistente retorna `404`.
@@ -206,6 +206,7 @@ Ajustes encontrados na revisão completa do projeto:
 ### Sprint 8 — Painel web: lojas e visitas (SUPERVISOR)
 - **S8.0** API: voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` no `PATCH /api/v1/stores/{id}`. Enviado junto com `checkInRadiusMeters`, retorna `400`. As respostas de loja passam a trazer `effectiveCheckInRadiusMeters`, o raio que vale de fato.
 - **S8.1** Lojas, consulta: listagem com filtros (nome, cidade, região e situação) e paginação, guardados no endereço da página. As telas passam a ser carregadas sob demanda.
+- **S8.1.1** API: os filtros de cidade e região em `GET /api/v1/stores` deixam de diferenciar acentos, como já acontece com as maiúsculas. Continuam exigindo o nome completo.
 - **S8.2** Aviso 5 minutos antes de a sessão expirar, sem bloquear a tela.
 - **S8.3** Lojas, cadastro e edição: raio próprio ou padrão, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização e a atribuição do OpenStreetMap; a tela funciona sem ele.
 - **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
