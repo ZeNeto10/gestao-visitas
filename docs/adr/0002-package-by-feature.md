@@ -29,7 +29,7 @@ Regras associadas:
 - **As dependências entre funcionalidades têm direção única:** `visit` pode depender de `store` e `user`, mas não o contrário. `config` e `shared` não dependem de nenhuma funcionalidade. Quando `store` ou `user` precisam acionar `visit` (S3.5), eles definem uma interface e `visit` a implementa.
 - **Entidades JPA não saem da funcionalidade.** Os controllers recebem e devolvem `record`s de `dto`.
 - **Controller não acessa repository.** O acesso passa sempre pelo service.
-- **As regras serão verificadas automaticamente com ArchUnit** (S5.2), com testes que falham o build se `controller` acessar `repository` ou se `store` depender de `visit`. A dependência `archunit-junit5` 1.5.1 já está declarada no `pom.xml`.
+- **As regras de dependência são verificadas com ArchUnit** (S5.2): `DependencyRulesTest` falha o build se um `controller` acessar um `repository`, se `store` ou `user` dependerem de `visit`, ou se `shared` ou `config` dependerem de alguma funcionalidade, inclusive as que forem criadas depois.
 
 ## Alternativas consideradas
 
@@ -44,10 +44,10 @@ Regras associadas:
 
 **Positivas**
 - O que pertence a cada funcionalidade fica no pacote dela, o que facilita a navegação, a revisão e uma eventual extração para serviço.
-- As fronteiras de dependência ficam explícitas e serão verificadas no build (ArchUnit).
+- As fronteiras de dependência ficam explícitas e são verificadas no build (ArchUnit).
 - O agregado `Visit` concentra as invariantes da execução da visita em um único ponto de consistência.
 
 **Negativas**
 - Spring Data e JPA exigem classes `public` para proxies e scanning, então a visibilidade de pacote do Java só protege parcialmente. Por isso a dependência de ArchUnit.
-- Entre a criação das funcionalidades (Sprints 1–4) e a S5.2, as regras dependem só de disciplina e code review.
+- Entre a criação das funcionalidades (Sprints 1–4) e a S5.2, as regras dependeram só de disciplina e code review.
 - Funcionalidades transversais (ex.: auditoria) não têm lugar óbvio e precisam de decisão caso a caso (`shared/` ou nova funcionalidade).
