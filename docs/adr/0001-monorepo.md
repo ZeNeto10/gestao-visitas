@@ -23,7 +23,7 @@ gestao-visitas/
 ├── <painel>/            # React, quando for iniciado
 ├── <ml>/                # Python, quando for iniciado
 ├── docs/                # Backlog e ADRs, compartilhados entre os componentes
-├── docker-compose.yml   # Infraestrutura local compartilhada (PostgreSQL 16.16)
+├── docker-compose.yml   # Ambiente local: PostgreSQL 16.16 e, no profile app, a API
 └── .github/workflows/   # Um workflow por componente
 ```
 

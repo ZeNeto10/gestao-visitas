@@ -39,7 +39,7 @@ public record ScheduleVisitRequest(
         List<@NotBlank @Size(max = 200) @NoControlCharacters String> checklist) {
 
     public ScheduleVisitRequest {
-        // Copia manual: List.copyOf rejeitaria itens nulos antes da validação, que informa qual item está errado
+        // Sem List.copyOf: ele rejeitaria itens nulos antes da validação, que informa qual item está errado
         checklist = checklist == null ? List.of() : checklist;
     }
 }

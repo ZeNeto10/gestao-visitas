@@ -26,7 +26,7 @@ O domínio é relacional e transacional: visitas referenciam lojas e usuários, 
 
 | Alternativa | Por que foi descartada |
 |---|---|
-| **MySQL / MariaDB** | Viável, mas o PostgreSQL tem semântica mais estrita de tipos e de `timestamptz` e índices parciais e expressivos úteis para o domínio (ex.: um índice parcial para "uma visita em andamento por promotor", se necessário). |
+| **MySQL / MariaDB** | Viável, mas o PostgreSQL tem semântica mais estrita de tipos e de `timestamptz` e índices parciais e expressivos úteis para o domínio (ex.: o índice único parcial que garante uma visita em andamento por promotor). |
 | **`ddl-auto=update`** | O schema seria derivado das entidades sem revisão e sem histórico. Não remove colunas nem cria índices compostos de forma confiável. É inaceitável em produção. |
 | **Liquibase** | Mais recursos (changelogs em XML/YAML, rollback declarativo), mas SQL versionado puro no Flyway é mais legível para revisão e suficiente para o projeto. |
 | **H2 nos testes** | Mais rápido, mas é outro banco: dialeto, tipos, tratamento de timezone e comportamento de locks diferem, e as migrações em SQL nativo do PostgreSQL não rodariam sem adaptação. Testes verdes em H2 não garantem produção. |
