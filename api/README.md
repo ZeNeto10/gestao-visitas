@@ -91,6 +91,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `GET /users`, `GET /users/{id}` | Lista e consulta usuários | ADMIN |
 | `PATCH /users/{id}` | Altera nome e perfil | ADMIN |
 | `PATCH /users/{id}/deactivate`, `/activate` | Desativa e reativa | ADMIN |
+| `PATCH /users/{id}/password` | Redefine a senha de outro usuário | ADMIN |
 | `POST /stores` | Cadastra uma loja | SUPERVISOR |
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
@@ -204,7 +205,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **642 testes** (225 unitários e 417 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **652 testes** (226 unitários e 426 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -213,6 +214,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 ## Ideias futuras
 
 - Refresh token e revogação de JWT.
+- Troca de senha obrigatória no próximo login depois de uma redefinição pelo ADMIN, que conhece a senha definida.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
 - Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.

@@ -111,6 +111,9 @@ class OpenApiExamplesIT {
             PATCH | /api/v1/users/{id}/deactivate            | 404 | ADMIN      | -       | -
             PATCH | /api/v1/users/{id}/activate              | 403 | EX_ADMIN   | -       | -
             PATCH | /api/v1/users/{id}/activate              | 404 | ADMIN      | -       | -
+            PATCH | /api/v1/users/{id}/password              | 400 | ADMIN      | -       | {"newPassword":"curta"}
+            PATCH | /api/v1/users/{id}/password              | 403 | EX_ADMIN   | -       | {"newPassword":"N0va@Senha"}
+            PATCH | /api/v1/users/{id}/password              | 404 | ADMIN      | -       | {"newPassword":"N0va@Senha"}
             GET   | /api/v1/stores                           | 400 | SUPERVISOR | ?sort=x | -
             GET   | /api/v1/stores/{id}                      | 404 | SUPERVISOR | -       | -
             PATCH | /api/v1/stores/{id}                      | 400 | SUPERVISOR | -       | {"latitude":1}
