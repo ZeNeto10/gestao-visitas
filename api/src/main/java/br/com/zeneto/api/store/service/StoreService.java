@@ -1,10 +1,14 @@
 package br.com.zeneto.api.store.service;
 
+import static java.util.Objects.requireNonNullElse;
+
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
 import br.com.zeneto.api.store.dto.StoreFilter;
 import br.com.zeneto.api.store.dto.StoreResponse;
+import br.com.zeneto.api.store.dto.UpdateStoreRequest;
 import br.com.zeneto.api.store.mapper.StoreMapper;
 import br.com.zeneto.api.store.repository.StoreRepository;
 import br.com.zeneto.api.store.repository.StoreSpecifications;
@@ -12,9 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +66,7 @@ public class StoreService {
         if (StringUtils.hasText(filter.region())) {
             specification = specification.and(StoreSpecifications.regionIs(filter.region()));
         }
-        return storeRepository.findAll(specification, withStableOrder(pageable)).map(storeMapper::toResponse);
+        return storeRepository.findAll(specification, StableOrder.of(pageable)).map(storeMapper::toResponse);
     }
 
     /** Para quem não pode ver inativas, uma loja inativa é indistinguível de uma inexistente. */
@@ -75,9 +77,33 @@ public class StoreService {
                 .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
     }
 
-    /** Desempata pelo id: lojas com o mesmo nome poderiam se repetir ou sumir entre páginas. */
-    private static Pageable withStableOrder(Pageable pageable) {
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                pageable.getSort().and(Sort.by("id")));
+    /** Altera só os campos informados; coordenadas vêm sempre em par (ver {@code @CompleteCoordinates}). */
+    @Transactional
+    public StoreResponse update(UUID id, UpdateStoreRequest request) {
+        Store store = getStore(id);
+        store.updateDetails(
+                requireNonNullElse(request.name(), store.getName()),
+                requireNonNullElse(request.address(), store.getAddress()),
+                requireNonNullElse(request.city(), store.getCity()),
+                requireNonNullElse(request.state(), store.getState()),
+                requireNonNullElse(request.region(), store.getRegion()));
+        if (request.latitude() != null) {
+            store.relocate(request.latitude(), request.longitude());
+        }
+        return storeMapper.toResponse(store);
+    }
+
+    @Transactional
+    public void deactivate(UUID id) {
+        getStore(id).deactivate();
+    }
+
+    @Transactional
+    public void activate(UUID id) {
+        getStore(id).activate();
+    }
+
+    private Store getStore(UUID id) {
+        return storeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
     }
 }

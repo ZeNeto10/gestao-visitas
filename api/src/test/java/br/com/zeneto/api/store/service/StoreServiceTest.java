@@ -10,6 +10,7 @@ import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
 import br.com.zeneto.api.store.dto.StoreResponse;
+import br.com.zeneto.api.store.dto.UpdateStoreRequest;
 import br.com.zeneto.api.store.mapper.StoreMapper;
 import br.com.zeneto.api.store.repository.StoreRepository;
 import java.time.Clock;
@@ -74,6 +75,32 @@ class StoreServiceTest {
         when(storeRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> storeService.findById(id, true)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void shouldUpdateOnlyProvidedFields() {
+        UUID id = existingStore(true);
+
+        StoreResponse renamed = storeService.update(id,
+                new UpdateStoreRequest("Empório", null, null, null, null, null, null));
+        StoreResponse relocated = storeService.update(id,
+                new UpdateStoreRequest(null, null, null, null, null, 10.0, 20.0));
+
+        assertThat(renamed).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
+                BrazilianState.SP, "Centro", 0, 0, true, NOW));
+        assertThat(relocated).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
+                BrazilianState.SP, "Centro", 10, 20, true, NOW));
+    }
+
+    @Test
+    void shouldDeactivateAndActivateStore() {
+        UUID id = existingStore(true);
+
+        storeService.deactivate(id);
+        assertThat(storeService.findById(id, true).active()).isFalse();
+
+        storeService.activate(id);
+        assertThat(storeService.findById(id, true).active()).isTrue();
     }
 
     private UUID existingStore(boolean active) {

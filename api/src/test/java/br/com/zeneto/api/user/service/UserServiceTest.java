@@ -35,6 +35,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
@@ -113,7 +114,7 @@ class UserServiceTest {
     void shouldMapPageOfUsersToResponses() {
         PageRequest pageable = PageRequest.of(0, 20);
         User user = User.create("Ana", "ana@example.com", "{bcrypt}hash", Role.ADMIN, NOW);
-        when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(user), pageable, 1));
+        when(userRepository.findAll(PageRequest.of(0, 20, Sort.by("id")))).thenReturn(new PageImpl<>(List.of(user), pageable, 1));
 
         Page<UserResponse> page = userService.findAll(pageable);
 

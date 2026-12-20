@@ -7,7 +7,11 @@ import br.com.zeneto.api.TestcontainersConfiguration;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,6 +169,22 @@ class UserControllerIT {
 
         assertThat(result).bodyJson().extractingPath("$.content[*].name").asArray()
                 .containsExactly("Bruno", "Ana");
+    }
+
+    @Test
+    void shouldNotRepeatOrSkipUsersWithSameRoleAcrossPages() {
+        for (int i = 0; i < 10; i++) {
+            saveUser("Pessoa " + i, "pessoa" + i + "@example.com", Role.PROMOTER);
+        }
+        List<String> ids = new ArrayList<>();
+        for (int page = 0; page < 5; page++) {
+            MvcTestResult result = mvc.get().uri(USERS).param("sort", "role").param("size", "2")
+                    .param("page", String.valueOf(page)).with(ADMIN).exchange();
+            ids.addAll(JsonPath.read(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8),
+                    "$.content[*].id"));
+        }
+
+        assertThat(ids).hasSize(10).doesNotHaveDuplicates().isSorted();
     }
 
     @Test
