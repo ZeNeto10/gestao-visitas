@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
@@ -17,8 +18,12 @@ import org.hibernate.annotations.UuidGenerator;
  *
  * <p>O id (UUID v7) é gerado pelo Hibernate no {@code persist}: como ele é nulo até lá, o Spring Data
  * trata a entidade como nova e faz {@code INSERT} direto, sem {@code SELECT} prévio.
+ *
+ * <p>{@code @DynamicUpdate} grava só as colunas alteradas: sem isso, renomear um usuário poderia desfazer uma
+ * desativação simultânea.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User {
 
@@ -71,6 +76,23 @@ public class User {
     /** Forma canônica do e-mail: sem espaços nas pontas e em minúsculas. */
     public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public void rename(String newName) {
+        this.name = newName.trim();
+    }
+
+    public void changeRole(Role newRole) {
+        this.role = newRole;
+    }
+
+    public void activate() {
+        this.active = true;
+    }
+
+    /** Impede novos logins; um token já emitido continua válido até expirar (ADR 0006). */
+    public void deactivate() {
+        this.active = false;
     }
 
     public UUID getId() {

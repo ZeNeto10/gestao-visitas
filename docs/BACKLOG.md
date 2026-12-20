@@ -76,8 +76,8 @@
 - **S1.3** Configurar Spring Security stateless com JWT e RBAC conforme a matriz de permissões. Sem token: `401`. Sem permissão: `403`.
 - **S1.4** Seed de dados idempotente exclusivo do perfil `dev` (`@Profile("dev")`): 1 admin, 2 supervisores e 5 promotores. Criar `docs/adr/0006-jwt-stateless-auth.md` (documentando o trade-off de não ter refresh token no MVP).
 - **S1.5** Correções da revisão: conflito de e-mail só para a constraint `uk_users_email`, rejeição de caracteres de controle, lista de campos permitidos para ordenação (`@SortableBy`, obrigatória em toda listagem), mensagem com os valores aceitos em enums inválidos, `400` para URLs malformadas e cobertura do `GlobalExceptionHandler`.
-- **S1.6** Como ADMIN, quero editar (nome e perfil) e desativar usuários.
-  - Um ADMIN não pode desativar a si mesmo.
+- **S1.6** Como ADMIN, quero editar (nome e perfil), desativar e reativar usuários.
+  - Um ADMIN não pode alterar o próprio perfil, nem desativar ou reativar a si mesmo (`422`).
   - Usuário desativado não consegue fazer login. O token já emitido segue a regra do ADR 0006.
 
 ### Sprint 2 — Lojas

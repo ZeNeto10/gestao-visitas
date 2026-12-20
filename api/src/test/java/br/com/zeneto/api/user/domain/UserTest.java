@@ -26,4 +26,20 @@ class UserTest {
         // Locale.ROOT evita o "I" sem ponto do turco (ı) ao converter para minúsculas
         assertThat(User.normalizeEmail(" ADMIN@EXAMPLE.COM ")).isEqualTo("admin@example.com");
     }
+
+    @Test
+    void shouldRenameChangeRoleAndToggleActive() {
+        User user = User.create("Maria", "maria@example.com", "{bcrypt}hash", Role.PROMOTER, NOW);
+
+        user.rename("  Maria Lima ");
+        user.changeRole(Role.SUPERVISOR);
+        user.deactivate();
+
+        assertThat(user.getName()).isEqualTo("Maria Lima");
+        assertThat(user.getRole()).isEqualTo(Role.SUPERVISOR);
+        assertThat(user.isActive()).isFalse();
+
+        user.activate();
+        assertThat(user.isActive()).isTrue();
+    }
 }

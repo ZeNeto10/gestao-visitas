@@ -1,7 +1,9 @@
 package br.com.zeneto.api.user.controller;
 
+import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,13 +20,16 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -106,5 +111,64 @@ public class UserController {
                             "timestamp":"2026-12-09T15:00:00Z"}""")))
     public UserResponse findById(@PathVariable UUID id) {
         return userService.findById(id);
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Altera nome e perfil de um usuário",
+            description = "Alteração parcial: campos ausentes ou nulos não são alterados. "
+                    + "Um ADMIN não pode alterar o próprio perfil.")
+    @ApiResponse(responseCode = "200", description = "Usuário atualizado")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Tentativa de alterar o próprio perfil",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Você não pode alterar o próprio perfil de acesso.",\
+                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
+            @CurrentUserId UUID currentUserId) {
+        return userService.update(id, request, currentUserId);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Desativa um usuário",
+            description = "Impede novos logins; um token já emitido vale até expirar. Sem efeito se já estiver inativo.")
+    @ApiResponse(responseCode = "204", description = "Usuário inativo")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Tentativa de desativar o próprio usuário",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Você não pode desativar o próprio usuário.",\
+                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90/deactivate",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public void deactivate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
+        userService.deactivate(id, currentUserId);
+    }
+
+    @PatchMapping("/{id}/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Reativa um usuário", description = "Sem efeito se já estiver ativo.")
+    @ApiResponse(responseCode = "204", description = "Usuário ativo")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Tentativa de reativar o próprio usuário",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Você não pode reativar o próprio usuário.",\
+                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90/activate",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public void activate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
+        userService.activate(id, currentUserId);
     }
 }

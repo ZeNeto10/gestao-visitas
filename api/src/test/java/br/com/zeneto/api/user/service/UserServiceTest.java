@@ -7,11 +7,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
@@ -39,6 +41,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class UserServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-09T15:00:00Z");
+    private static final UUID USER_ID = UUID.randomUUID();
+    private static final UUID ADMIN_ID = UUID.randomUUID();
     private static final CreateUserRequest REQUEST =
             new CreateUserRequest("Maria Souza", " Maria.Souza@Example.com ", "S3nh@Forte", Role.PROMOTER);
 
@@ -134,6 +138,64 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.findById(id))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage(UserService.USER_NOT_FOUND);
+    }
+
+    @Test
+    void shouldUpdateOnlyProvidedFields() {
+        User user = existingUser(Role.PROMOTER);
+
+        assertThat(userService.update(USER_ID, new UpdateUserRequest("Ana Lima", null), ADMIN_ID))
+                .extracting(UserResponse::name, UserResponse::role).containsExactly("Ana Lima", Role.PROMOTER);
+        assertThat(userService.update(USER_ID, new UpdateUserRequest(null, Role.SUPERVISOR), ADMIN_ID))
+                .extracting(UserResponse::name, UserResponse::role).containsExactly("Ana Lima", Role.SUPERVISOR);
+        assertThat(user.getRole()).isEqualTo(Role.SUPERVISOR);
+    }
+
+    @Test
+    void shouldRejectChangingOwnRoleWithoutApplyingAnyChange() {
+        User self = existingUser(Role.ADMIN);
+
+        assertThatThrownBy(() ->
+                userService.update(USER_ID, new UpdateUserRequest("Outro Nome", Role.PROMOTER), USER_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage(UserService.CANNOT_CHANGE_OWN_ROLE);
+        assertThat(self.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(self.getName()).isEqualTo("Ana");
+    }
+
+    @Test
+    void shouldAllowRenamingSelfWhenRoleIsUnchanged() {
+        existingUser(Role.ADMIN);
+
+        assertThat(userService.update(USER_ID, new UpdateUserRequest("Ana Lima", Role.ADMIN), USER_ID).name())
+                .isEqualTo("Ana Lima");
+    }
+
+    @Test
+    void shouldDeactivateAndActivateAnotherUser() {
+        User user = existingUser(Role.PROMOTER);
+
+        userService.deactivate(USER_ID, ADMIN_ID);
+        assertThat(user.isActive()).isFalse();
+
+        userService.activate(USER_ID, ADMIN_ID);
+        assertThat(user.isActive()).isTrue();
+    }
+
+    @Test
+    void shouldRejectDeactivatingOrActivatingSelf() {
+        assertThatThrownBy(() -> userService.deactivate(USER_ID, USER_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage(UserService.CANNOT_DEACTIVATE_SELF);
+        assertThatThrownBy(() -> userService.activate(USER_ID, USER_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage(UserService.CANNOT_ACTIVATE_SELF);
+    }
+
+    private User existingUser(Role role) {
+        User user = User.create("Ana", "ana@example.com", "{bcrypt}hash", role, NOW);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        return user;
     }
 
     private static DataIntegrityViolationException violationOf(String constraint) {
