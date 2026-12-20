@@ -70,6 +70,21 @@ As chamadas passam por `request(api.GET(...))`, em `src/shared/api/client.ts`, q
 | `SUPERVISOR` | `/visitas`        | Visitas, Lojas           |
 | `PROMOTER`   | `/minhas-visitas` | Minhas visitas           |
 
+## CI
+
+O [workflow do painel](../.github/workflows/web-ci.yml) confere os tipos gerados, a formatação, os testes com a cobertura, o lint e o build. Ele roda a cada mudança em `web/` ou em `api/openapi.json` na `main`, na `develop` ou em um pull request, e também pode ser disparado manualmente.
+
+Se a conferência dos tipos falhar, rode `npm run api:generate` e faça o commit do resultado. `npm run api:check` faz a mesma conferência localmente.
+
+## Decisões de arquitetura (ADRs)
+
+| ADR                                             | Decisão                           |
+| ----------------------------------------------- | --------------------------------- |
+| [0011](../docs/adr/0011-web-stack.md)           | Stack do painel e versões fixadas |
+| [0012](../docs/adr/0012-web-session-storage.md) | Sessão e armazenamento do token   |
+| [0013](../docs/adr/0013-generated-api-types.md) | Tipos gerados do contrato da API  |
+
 ## Ideias futuras
 
-- Migrar para o ESLint 10 quando o `eslint-plugin-jsx-a11y`, o plugin de acessibilidade, der suporte. A versão 9 não recebe mais manutenção.
+- Definir uma política de segurança de conteúdo (CSP) no servidor do painel, para reduzir o risco de roubo do token por um script malicioso ([ADR 0012](../docs/adr/0012-web-session-storage.md)).
+- Migrar para o ESLint 10 quando o `eslint-plugin-jsx-a11y`, o plugin de acessibilidade, der suporte. A versão 9 não recebe mais manutenção ([ADR 0011](../docs/adr/0011-web-stack.md)).
