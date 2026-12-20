@@ -81,18 +81,20 @@ class PromoterControllerIT {
         "?name=souza              | Ana Souza_Reis;Maria Souza",
         "?name=OUZ                | Ana Souza_Reis;Maria Souza",
         "?name=JOÃO               | João Lima",
+        "?name=joao               | João Lima",
+        "?name=Mária              | Maria Souza",
         "?name= maria             | Maria Souza",
         "?name=a_r                | Ana Souza_Reis",
         "?name=                   | Ana Souza_Reis;João Lima;Maria Souza",
         "?name=souza&active=false | Pedro Souza"
     })
-    void shouldSearchAnyPartOfNameIgnoringCase(String query, String expected) {
+    void shouldSearchAnyPartOfNameIgnoringCaseAndAccents(String query, String expected) {
         assertThat(names(list("SUPERVISOR", query))).containsExactly(expected.split(";"));
     }
 
-    /** Acentos contam, e os curingas do LIKE são texto comum. */
+    /** Os curingas do LIKE são texto comum. */
     @ParameterizedTest
-    @ValueSource(strings = {"joao", "%", "m_ria", "\\", "supervisora"})
+    @ValueSource(strings = {"%", "m_ria", "\\", "supervisora"})
     void shouldReturnEmptyPageWhenNoPromoterMatches(String name) {
         MvcTestResult result = mvc.get().uri(PROMOTERS).param("name", name)
                 .with(user("ana").roles("SUPERVISOR")).exchange();

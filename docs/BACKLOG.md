@@ -191,7 +191,7 @@ Ajustes encontrados na revisão completa do projeto:
 - **S7.0** Ajustes na API para o painel (v1.1.0). Todos só acrescentam dados, sem quebrar o contrato.
   - **S7.0.1** Contrato OpenAPI fiel às respostas (campos obrigatórios ou nulos, formato real dos erros) e versionado em `api/openapi.json`, com teste que falha se ele estiver desatualizado.
   - **S7.0.2** `GET /api/v1/auth/me`: id, nome, e-mail e perfil do usuário logado, lidos do banco. Usuário inativo recebe `403`.
-  - **S7.0.3** `GET /api/v1/promoters`, para SUPERVISOR e ADMIN: só id e nome, com paginação e busca por trecho do nome, sem diferenciar maiúsculas e considerando acentos. Sem o filtro `active`, só os ativos; com `active=false`, só os inativos.
+  - **S7.0.3** `GET /api/v1/promoters`, para SUPERVISOR e ADMIN: só id e nome, com paginação e busca por trecho do nome, sem diferenciar maiúsculas nem acentos. Sem o filtro `active`, só os ativos; com `active=false`, só os inativos.
   - **S7.0.4** Filtro `name` em `GET /api/v1/stores`, por trecho do nome, com o mesmo comportamento da busca de promotores.
   - **S7.0.5** Endereço, cidade e UF da loja nas respostas de visita.
   - **S7.0.6** Horário e autor do cancelamento e da não realização, o autor guardado pelo id. O cancelamento automático fica sem autor, e visitas antigas ficam sem esses dados.

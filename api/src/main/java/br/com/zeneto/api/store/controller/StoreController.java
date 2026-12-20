@@ -76,9 +76,9 @@ public class StoreController {
 
     @GetMapping
     @Operation(summary = "Lista lojas com paginação e filtros",
-            description = "Por padrão, somente lojas ativas. Filtros opcionais e combináveis; cidade e região "
-                    + "exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro "
-                    + "active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou "
+            description = "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca "
+                    + "qualquer trecho, sem diferenciar maiúsculas nem acentos; cidade e região exigem o nome "
+                    + "completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou "
                     + "createdAt. Padrão: 20 por página (máx. 100), por nome.")
     @ApiResponse(responseCode = "200", description = "Página de lojas")
     @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
@@ -87,6 +87,8 @@ public class StoreController {
                             {"errors":[{"field":"sort",\
                             "message":"ordenação permitida somente por: [name, city, state, region, createdAt]"}]}""")))
     public PagedModel<StoreResponse> list(
+            @Parameter(description = "Trecho do nome", example = "mercado")
+            @RequestParam(required = false) @Size(max = 120) @NoControlCharacters String name,
             @Parameter(description = "Nome completo da cidade", example = "São Paulo")
             @RequestParam(required = false) @Size(max = 100) @NoControlCharacters String city,
             @Parameter(description = "Nome completo da região", example = "Centro")
@@ -98,7 +100,7 @@ public class StoreController {
             Pageable pageable,
             @Parameter(hidden = true) Authentication authentication) {
         return new PagedModel<>(storeService.findAll(
-                new StoreFilter(city, region, active), canViewInactive(authentication), pageable));
+                new StoreFilter(name, city, region, active), canViewInactive(authentication), pageable));
     }
 
     @GetMapping("/{id}")
