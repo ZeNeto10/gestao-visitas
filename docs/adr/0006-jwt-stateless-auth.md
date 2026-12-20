@@ -47,7 +47,7 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 - A chave pública pode ser distribuída sem dar poder de emissão.
 
 **Negativas**
-- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão. O mesmo vale para um token roubado.
+- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão. O mesmo vale para um token roubado. Como ninguém pode mudar o próprio perfil nem reativar a si mesmo, um ADMIN desativado não consegue se restaurar com o token restante, mas mantém as demais permissões até ele expirar, inclusive a de criar usuários.
 - Sem refresh token, o usuário precisa fazer login de novo a cada expiração.
 - Trocar a chave invalida todos os tokens emitidos, porque não há suporte a mais de uma chave ativa.
 - O conteúdo do JWT é legível por quem o possui. Nenhum dado sensível além do e-mail deve entrar nas claims.
