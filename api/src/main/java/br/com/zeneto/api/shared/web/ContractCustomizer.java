@@ -100,12 +100,13 @@ class ContractCustomizer implements OpenApiCustomizer, GlobalOperationCustomizer
                 .addProperty("timestamp", string("Horário em UTC (ISO-8601)").format("date-time"))
                 .addProperty("errors", new JsonSchema().types(Set.of("array"))
                         .items(new JsonSchema().$ref(REF_PREFIX + "FieldViolation"))
-                        .description("Campos inválidos; presente só em erros de validação"))
+                        .description("Campos que causaram o erro; presente só em erros de validação e em "
+                                + "recusas causadas por um campo"))
                 .required(List.of("type", "title", "status", "detail", "instance", "timestamp"));
     }
 
     private static Schema<?> fieldViolation() {
-        return object("Campo inválido")
+        return object("Campo inválido ou recusado")
                 .addProperty("field", string("Caminho do campo na requisição").example("checklist[0]"))
                 .addProperty("message", string("Motivo, em português"))
                 .required(List.of("field", "message"));

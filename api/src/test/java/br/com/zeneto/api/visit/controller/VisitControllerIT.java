@@ -127,10 +127,8 @@ class VisitControllerIT {
     void shouldRejectSecondVisitOnSameDayWhenFirstIsStillValid(String status) {
         existingVisitWithStatus(status);
 
-        assertThat(schedule(supervisor, json(store.getId(), promoter.getId(), DATE.toString())))
-                .hasStatus(HttpStatus.CONFLICT)
-                .bodyJson().extractingPath("$.detail")
-                .isEqualTo("Este promotor já tem uma visita a esta loja nesta data.");
+        assertRefusal(json(store.getId(), promoter.getId(), DATE.toString()), HttpStatus.CONFLICT, "scheduledDate",
+                "Este promotor já tem uma visita a esta loja nesta data.");
     }
 
     @ParameterizedTest
@@ -168,23 +166,26 @@ class VisitControllerIT {
     @Test
     void shouldReturnUnprocessableWhenSchedulingRuleIsViolated() {
         assertBusinessRule(json(store.getId(), promoter.getId(), LocalDate.now().minusDays(2).toString()),
-                "A visita não pode ser agendada para uma data passada.");
+                "scheduledDate", "A visita não pode ser agendada para uma data passada.");
         assertBusinessRule(json(store.getId(), supervisor.getId(), DATE.toString()),
-                "A visita só pode ser agendada para um usuário ativo com perfil de promotor.");
+                "promoterId", "A visita só pode ser agendada para um usuário ativo com perfil de promotor.");
+        User inactive = saveUser("Elisa", Role.PROMOTER);
+        inactive.deactivate();
+        userRepository.saveAndFlush(inactive);
+        assertBusinessRule(json(store.getId(), inactive.getId(), DATE.toString()),
+                "promoterId", "A visita só pode ser agendada para um usuário ativo com perfil de promotor.");
         store.deactivate();
         storeRepository.saveAndFlush(store);
         assertBusinessRule(json(store.getId(), promoter.getId(), DATE.toString()),
-                "A loja está inativa e não pode receber visitas.");
+                "storeId", "A loja está inativa e não pode receber visitas.");
     }
 
     @Test
     void shouldReturnNotFoundWhenStoreOrPromoterDoesNotExist() {
-        assertThat(schedule(supervisor, json(UUID.randomUUID(), promoter.getId(), DATE.toString())))
-                .hasStatus(HttpStatus.NOT_FOUND)
-                .bodyJson().extractingPath("$.detail").isEqualTo("Loja não encontrada.");
-        assertThat(schedule(supervisor, json(store.getId(), UUID.randomUUID(), DATE.toString())))
-                .hasStatus(HttpStatus.NOT_FOUND)
-                .bodyJson().extractingPath("$.detail").isEqualTo("Promotor não encontrado.");
+        assertRefusal(json(UUID.randomUUID(), promoter.getId(), DATE.toString()), HttpStatus.NOT_FOUND, "storeId",
+                "Loja não encontrada.");
+        assertRefusal(json(store.getId(), UUID.randomUUID(), DATE.toString()), HttpStatus.NOT_FOUND, "promoterId",
+                "Promotor não encontrado.");
     }
 
     @ParameterizedTest
@@ -220,10 +221,10 @@ class VisitControllerIT {
     void shouldReturnUnprocessableWhenDateIsValidButBeyondOneYearOrInDistantPast() {
         for (String date : List.of("9999-12-31", LocalDate.now().plusYears(1).plusDays(2).toString())) {
             assertBusinessRule(json(store.getId(), promoter.getId(), date),
-                    "A visita só pode ser agendada com até 1 ano de antecedência.");
+                    "scheduledDate", "A visita só pode ser agendada com até 1 ano de antecedência.");
         }
         assertBusinessRule(json(store.getId(), promoter.getId(), "0001-01-01"),
-                "A visita não pode ser agendada para uma data passada.");
+                "scheduledDate", "A visita não pode ser agendada para uma data passada.");
     }
 
     @Test
@@ -294,9 +295,13 @@ class VisitControllerIT {
         return mvc.get().uri(VISITS + "/" + id).header(HttpHeaders.AUTHORIZATION, bearer(actor)).exchange();
     }
 
-    private void assertBusinessRule(String json, String detail) {
-        assertThat(schedule(supervisor, json)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
-                .bodyJson().extractingPath("$.detail").isEqualTo(detail);
+    private void assertBusinessRule(String json, String field, String detail) {
+        assertRefusal(json, HttpStatus.UNPROCESSABLE_CONTENT, field, detail);
+    }
+
+    private void assertRefusal(String json, HttpStatus status, String field, String detail) {
+        assertThat(schedule(supervisor, json)).hasStatus(status).bodyJson().isLenientlyEqualTo("""
+                {"detail": "%1$s", "errors": [{"field": "%2$s", "message": "%1$s"}]}""".formatted(detail, field));
     }
 
     private static void assertFieldErrors(MvcTestResult result, String... fields) {

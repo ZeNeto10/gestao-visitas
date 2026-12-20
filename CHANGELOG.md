@@ -14,6 +14,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Aviso no painel 5 minutos antes de a sessão expirar.
 - CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
 - Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.
+- Campo que causou a recusa, em `errors`, nos erros `404`, `409` e `422` de `POST /api/v1/visits`. Os status e as mensagens não mudam.
 - Consulta de um promotor pelo id em `GET /api/v1/promoters/{id}`, com nome e se está ativo, para ADMIN e SUPERVISOR.
 - Consulta do raio de check-in padrão e dos limites do raio próprio em `GET /api/v1/settings/check-in`, para ADMIN e SUPERVISOR.
 - Raio de check-in que vale para a loja, próprio ou padrão, em `effectiveCheckInRadiusMeters` nas respostas de loja.

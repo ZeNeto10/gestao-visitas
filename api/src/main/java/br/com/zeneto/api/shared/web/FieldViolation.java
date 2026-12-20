@@ -1,7 +1,7 @@
 package br.com.zeneto.api.shared.web;
 
 /**
- * Campo inválido listado na propriedade {@code errors} de um ProblemDetail de validação.
+ * Campo inválido ou recusado, listado na propriedade {@code errors} de um ProblemDetail.
  */
 public record FieldViolation(String field, String message) {
 }
