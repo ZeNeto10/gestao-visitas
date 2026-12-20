@@ -213,6 +213,10 @@ Ajustes encontrados na revisão completa do projeto:
 - **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
 - **S8.4.1** API: `GET /api/v1/promoters/{id}`, para SUPERVISOR e ADMIN, com id, nome e se está ativo; quem não é promotor responde `404`. No painel, o filtro de visitas mostra o nome do promotor e da loja ao recarregar ou abrir um link, e ganha a opção de incluir lojas inativas.
 - **S8.5** Agendamento com loja, promotor, data, observações e checklist, com as mensagens de erro da API.
+- **S8.5.1** API: as recusas do agendamento informam em `errors` o campo que as causou, sem mudar status nem mensagens, para o painel mostrar cada erro junto do campo.
+  - `scheduledDate`: data passada ou a mais de 1 ano (`422`) e visita já existente na data (`409`).
+  - `storeId`: loja inativa (`422`) ou inexistente (`404`).
+  - `promoterId`: promotor inativo ou usuário que não é promotor (`422`) e promotor inexistente (`404`).
 - **S8.6** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
   - Autor do cancelamento e da não realização: "Você", "Outro supervisor" ou "Sistema", no cancelamento automático. O ADMIN vê "Um supervisor" no lugar dos dois primeiros. Registros anteriores à v1.1.0 aparecem como "Não informado".
 - O ADMIN só consulta lojas e visitas: as ações aparecem apenas para o SUPERVISOR.

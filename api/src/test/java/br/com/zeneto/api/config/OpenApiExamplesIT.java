@@ -12,6 +12,7 @@ import java.io.UnsupportedEncodingException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,10 @@ import tools.jackson.databind.node.ObjectNode;
 class OpenApiExamplesIT {
 
     private static final JsonMapper JSON = new JsonMapper();
+
+    /** Recusas causadas por um campo da requisição, que também trazem {@code errors}. */
+    private static final Set<String> SCHEDULING_REFUSALS =
+            Set.of("post /api/v1/visits 404", "post /api/v1/visits 409", "post /api/v1/visits 422");
 
     @Autowired
     private MockMvcTester mvc;
@@ -83,7 +88,8 @@ class OpenApiExamplesIT {
                     softly.assertThat(example.path("detail").asString("")).as(name).isNotBlank();
                     softly.assertThat(example.path("instance").asString("")).as(name)
                             .matches(path.replaceAll("\\{\\w+}", "[0-9a-f-]{36}"));
-                    softly.assertThat(example.path("errors").isEmpty()).as(name).isEqualTo(!"400".equals(status));
+                    softly.assertThat(example.path("errors").isEmpty()).as(name).isEqualTo(
+                            !"400".equals(status) && !SCHEDULING_REFUSALS.contains(name));
                     checked.add(name);
                 })));
         softly.assertAll();
@@ -128,6 +134,7 @@ class OpenApiExamplesIT {
             PATCH | /api/v1/stores/{id}                      | 404 | SUPERVISOR | -       | {}
             PATCH | /api/v1/stores/{id}/deactivate           | 404 | SUPERVISOR | -       | -
             PATCH | /api/v1/stores/{id}/activate             | 404 | SUPERVISOR | -       | -
+            POST  | /api/v1/visits                           | 404 | SUPERVISOR | -       | {"storeId":"019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d99","promoterId":"019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d99","scheduledDate":"2026-12-21"}
             GET   | /api/v1/visits                           | 400 | SUPERVISOR | ?from=2026-12-21&to=2026-12-20 | -
             GET   | /api/v1/visits/me/today                  | 400 | PROMOTER   | ?sort=x | -
             GET   | /api/v1/visits/me/week                   | 400 | PROMOTER   | ?sort=x | -

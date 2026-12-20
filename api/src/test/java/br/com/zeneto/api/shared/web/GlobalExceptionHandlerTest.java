@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -255,6 +257,17 @@ class GlobalExceptionHandlerTest {
                 "Regra de negócio violada", "Transição de status inválida: COMPLETED -> SCHEDULED");
     }
 
+    @ParameterizedTest
+    @CsvSource({"not-found, 404", "conflict, 409", "business-rule, 422"})
+    void shouldListFieldOnlyWhenItCausedTheRefusal(String path, int status) {
+        MvcTestResult withField = mvc.get().uri("/fake/" + path + "/field").exchange();
+        MvcTestResult withoutField = mvc.get().uri("/fake/" + path).exchange();
+
+        assertThat(withField).hasStatus(status).bodyJson().isLenientlyEqualTo("""
+                {"detail": "Motivo", "errors": [{"field": "storeId", "message": "Motivo"}]}""");
+        assertThat(withoutField).hasStatus(status).bodyJson().doesNotHavePath("$.errors");
+    }
+
     // ---------------------------------------------------------------- 500 e classe base
 
     @Test
@@ -459,6 +472,21 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/business-rule")
         void businessRule() {
             throw new BusinessRuleException("Transição de status inválida: COMPLETED -> SCHEDULED");
+        }
+
+        @GetMapping("/not-found/field")
+        void notFoundField() {
+            throw new ResourceNotFoundException("storeId", "Motivo");
+        }
+
+        @GetMapping("/conflict/field")
+        void conflictField() {
+            throw new ConflictException("storeId", "Motivo");
+        }
+
+        @GetMapping("/business-rule/field")
+        void businessRuleField() {
+            throw new BusinessRuleException("storeId", "Motivo");
         }
 
         @GetMapping("/unexpected")

@@ -332,7 +332,7 @@ export interface paths {
         put?: never;
         /**
          * Agenda uma visita
-         * @description Somente SUPERVISOR. Exige loja ativa, promotor ativo e data entre hoje e 1 ano à frente, no fuso da operação. O checklist inicial é opcional.
+         * @description Somente SUPERVISOR. Exige loja ativa, promotor ativo e data entre hoje e 1 ano à frente, no fuso da operação. O checklist inicial é opcional. Nas recusas 404, 409 e 422, errors indica o campo que causou a recusa.
          */
         post: operations["visitSchedule"];
         delete?: never;
@@ -728,7 +728,7 @@ export interface components {
              */
             canceledVisits: number;
         };
-        /** @description Campo inválido */
+        /** @description Campo inválido ou recusado */
         FieldViolation: {
             /**
              * @description Caminho do campo na requisição
@@ -817,7 +817,7 @@ export interface components {
         ProblemDetail: {
             /** @description Mensagem para o usuário, em português */
             detail: string;
-            /** @description Campos inválidos; presente só em erros de validação */
+            /** @description Campos que causaram o erro; presente só em erros de validação e em recusas causadas por um campo */
             errors?: components["schemas"]["FieldViolation"][];
             /**
              * Format: uri-reference
@@ -3314,6 +3314,12 @@ export interface operations {
                     /**
                      * @example {
                      *       "detail": "Loja não encontrada.",
+                     *       "errors": [
+                     *         {
+                     *           "field": "storeId",
+                     *           "message": "Loja não encontrada."
+                     *         }
+                     *       ],
                      *       "instance": "/api/v1/visits",
                      *       "status": 404,
                      *       "timestamp": "2026-12-19T15:00:00Z",
@@ -3333,6 +3339,12 @@ export interface operations {
                     /**
                      * @example {
                      *       "detail": "Este promotor já tem uma visita a esta loja nesta data.",
+                     *       "errors": [
+                     *         {
+                     *           "field": "scheduledDate",
+                     *           "message": "Este promotor já tem uma visita a esta loja nesta data."
+                     *         }
+                     *       ],
                      *       "instance": "/api/v1/visits",
                      *       "status": 409,
                      *       "timestamp": "2026-12-19T15:00:00Z",
@@ -3352,6 +3364,12 @@ export interface operations {
                     /**
                      * @example {
                      *       "detail": "A visita não pode ser agendada para uma data passada.",
+                     *       "errors": [
+                     *         {
+                     *           "field": "scheduledDate",
+                     *           "message": "A visita não pode ser agendada para uma data passada."
+                     *         }
+                     *       ],
                      *       "instance": "/api/v1/visits",
                      *       "status": 422,
                      *       "timestamp": "2026-12-19T15:00:00Z",
