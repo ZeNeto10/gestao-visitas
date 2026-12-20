@@ -27,6 +27,7 @@ public class VisitMapper {
                 toCheckOut(visit),
                 visit.isClosedBySupervisor(),
                 toClosure(visit),
+                toDismissal(visit),
                 visit.isCompletedWithPendingItems(),
                 visit.getPendingItemsCount(),
                 visit.getCreatedAt());
@@ -60,6 +61,11 @@ public class VisitMapper {
     private static VisitResponse.Closure toClosure(Visit visit) {
         return visit.isClosedBySupervisor()
                 ? new VisitResponse.Closure(visit.getClosedAt(), toReference(visit.getClosedBy())) : null;
+    }
+
+    private static VisitResponse.Dismissal toDismissal(Visit visit) {
+        return visit.getDismissedAt() == null ? null
+                : new VisitResponse.Dismissal(visit.getDismissedAt(), visit.getDismissedById());
     }
 
     private static VisitResponse.StoreReference toStore(Store store) {

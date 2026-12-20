@@ -232,11 +232,12 @@ class OpenApiExamplesIT {
         assertThat(visit.path("checkIn").isObject()).isEqualTo(completed || "IN_PROGRESS".equals(status));
         assertThat(visit.path("checkOut").isObject()).isEqualTo(completed && !closed);
         assertThat(visit.path("closure").isObject()).isEqualTo(closed);
+        assertThat(visit.path("dismissal").isObject()).isEqualTo("CANCELED".equals(status) || "MISSED".equals(status));
         assertThat(visit.path("statusReason").isString())
                 .isEqualTo(closed || "CANCELED".equals(status) || "MISSED".equals(status));
         assertThat(visit.path("completedWithPendingItems").isBoolean()).isEqualTo(completed);
         // Campos sem valor aparecem como nulos, assim como na API
-        assertThat(visit.propertyNames()).contains("checkIn", "checkOut", "closure", "statusReason",
+        assertThat(visit.propertyNames()).contains("checkIn", "checkOut", "closure", "dismissal", "statusReason",
                 "completedWithPendingItems", "pendingItemsCount");
     }
 

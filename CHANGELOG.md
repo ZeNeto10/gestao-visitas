@@ -5,6 +5,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- Horário e id do autor do cancelamento e da não realização, em `dismissal`, no detalhe da visita. O cancelamento automático fica sem autor, e as visitas anteriores a esta versão ficam sem os dois.
 - Endereço, cidade e UF da loja nas respostas de visita.
 - Busca de lojas por trecho do nome, sem diferenciar maiúsculas nem acentos, com o filtro `name` em `GET /api/v1/stores`.
 - Lista de promotores em `GET /api/v1/promoters`, só com id e nome e com a mesma busca, para ADMIN e SUPERVISOR.

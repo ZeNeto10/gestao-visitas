@@ -6,6 +6,8 @@ import br.com.zeneto.api.user.service.PromoterVisitCanceler;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.repository.VisitRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -25,10 +27,12 @@ public class FutureVisitCanceler implements StoreVisitCanceler, PromoterVisitCan
 
     private final VisitRepository visitRepository;
     private final OperationCalendar calendar;
+    private final Clock clock;
 
-    public FutureVisitCanceler(VisitRepository visitRepository, OperationCalendar calendar) {
+    public FutureVisitCanceler(VisitRepository visitRepository, OperationCalendar calendar, Clock clock) {
         this.visitRepository = visitRepository;
         this.calendar = calendar;
+        this.clock = clock;
     }
 
     @Override
@@ -43,8 +47,9 @@ public class FutureVisitCanceler implements StoreVisitCanceler, PromoterVisitCan
                 promoterId, VisitStatus.SCHEDULED, calendar.today()), PROMOTER_DEACTIVATED);
     }
 
-    private static int cancel(List<Visit> visits, String reason) {
-        visits.forEach(visit -> visit.cancel(reason));
+    private int cancel(List<Visit> visits, String reason) {
+        Instant now = Instant.now(clock);
+        visits.forEach(visit -> visit.cancelAutomatically(reason, now));
         return visits.size();
     }
 }

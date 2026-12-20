@@ -48,6 +48,10 @@ public record VisitResponse(
         @Schema(description = "Nulo se a visita não foi encerrada pelo supervisor", nullable = true)
         Closure closure,
 
+        @Schema(description = "Nulo se a visita não foi cancelada nem marcada como não realizada, ou se isso aconteceu "
+                + "antes da versão 1.1.0", nullable = true)
+        Dismissal dismissal,
+
         @Schema(description = "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
                 example = "true", nullable = true)
         Boolean completedWithPendingItems,
@@ -95,6 +99,14 @@ public record VisitResponse(
     public record Closure(
             @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-22T11:00:00Z") Instant at,
             Reference by) {
+    }
+
+    @Schema(name = "VisitDismissal", description = "Cancelamento ou registro de visita não realizada")
+    public record Dismissal(
+            @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-21T12:00:00Z") Instant at,
+            @Schema(description = "Id de quem cancelou ou marcou; nulo no cancelamento automático",
+                    example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94", nullable = true)
+            UUID byId) {
     }
 
     @Schema(name = "ChecklistItem", description = "Item do checklist")

@@ -33,8 +33,9 @@ class FutureVisitCancelerTest {
                 id, VisitStatus.SCHEDULED, today)).thenReturn(List.of(mock(Visit.class), mock(Visit.class)));
         when(visitRepository.findByPromoterIdAndStatusAndScheduledDateGreaterThanEqualOrderById(
                 id, VisitStatus.SCHEDULED, today)).thenReturn(List.of(mock(Visit.class)));
+        Clock clock = Clock.fixed(now, ZoneOffset.UTC);
         FutureVisitCanceler canceler = new FutureVisitCanceler(visitRepository,
-                new OperationCalendar(Clock.fixed(now, ZoneOffset.UTC), ZoneId.of("America/Sao_Paulo")));
+                new OperationCalendar(clock, ZoneId.of("America/Sao_Paulo")), clock);
 
         assertThat(canceler.cancelFutureVisitsOfStore(id)).isEqualTo(2);
         assertThat(canceler.cancelFutureVisitsOfPromoter(id)).isEqualTo(1);

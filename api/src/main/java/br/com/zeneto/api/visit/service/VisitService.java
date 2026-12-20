@@ -133,17 +133,17 @@ public class VisitService {
     }
 
     @Transactional
-    public VisitResponse cancel(UUID id, String reason) {
+    public VisitResponse cancel(UUID id, UUID supervisorId, String reason) {
         Visit visit = getVisit(id);
-        visit.cancel(reason);
+        visit.cancel(reason, supervisorId, Instant.now(clock));
         return visitMapper.toResponse(visit);
     }
 
     /** @param reason opcional */
     @Transactional
-    public VisitResponse miss(UUID id, String reason) {
+    public VisitResponse miss(UUID id, UUID supervisorId, String reason) {
         Visit visit = getVisit(id);
-        visit.miss(reason, calendar.today());
+        visit.miss(reason, supervisorId, calendar.today(), Instant.now(clock));
         return visitMapper.toResponse(visit);
     }
 

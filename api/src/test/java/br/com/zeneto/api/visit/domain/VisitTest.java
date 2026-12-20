@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class VisitTest {
 
     private static final Instant NOW = Instant.parse("2026-12-19T15:00:00Z");
+    private static final UUID AUTHOR_ID = UUID.randomUUID();
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 19);
     private static final CheckInLocation AT_STORE = new CheckInLocation(-23.5, -46.6, null);
 
@@ -234,10 +235,21 @@ class VisitTest {
     void shouldCancelScheduledVisitKeepingReason() {
         Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
 
-        visit.cancel(" Loja em reforma ");
+        visit.cancel(" Loja em reforma ", AUTHOR_ID, NOW);
 
         assertThat(visit.getStatus()).isEqualTo(VisitStatus.CANCELED);
         assertThat(visit.getStatusReason()).isEqualTo("Loja em reforma");
+        assertThat(visit).extracting(Visit::getDismissedAt, Visit::getDismissedById).containsExactly(NOW, AUTHOR_ID);
+    }
+
+    @Test
+    void shouldCancelAutomaticallyWithoutAuthor() {
+        Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
+
+        visit.cancelAutomatically("Loja desativada", NOW);
+
+        assertThat(visit).extracting(Visit::getStatus, Visit::getStatusReason, Visit::getDismissedAt,
+                Visit::getDismissedById).containsExactly(VisitStatus.CANCELED, "Loja desativada", NOW, null);
     }
 
     @Test
@@ -245,19 +257,21 @@ class VisitTest {
         Visit today = schedule(promoter, TODAY, List.of());
         Visit past = schedule(promoter, TODAY, List.of());
 
-        today.miss(null, TODAY);
-        past.miss(" Promotor ausente ", TODAY.plusDays(10));
+        today.miss(null, AUTHOR_ID, TODAY, NOW);
+        past.miss(" Promotor ausente ", AUTHOR_ID, TODAY.plusDays(10), NOW);
 
         assertThat(List.of(today, past)).extracting(Visit::getStatus).containsOnly(VisitStatus.MISSED);
         assertThat(List.of(today, past)).extracting(Visit::getStatusReason)
                 .containsExactly(null, "Promotor ausente");
+        assertThat(List.of(today, past)).allSatisfy(visit -> assertThat(visit)
+                .extracting(Visit::getDismissedAt, Visit::getDismissedById).containsExactly(NOW, AUTHOR_ID));
     }
 
     @Test
     void shouldRejectMissingVisitBeforeScheduledDate() {
         Visit visit = schedule(promoter, TODAY.plusDays(1), List.of());
 
-        assertThatThrownBy(() -> visit.miss(null, TODAY))
+        assertThatThrownBy(() -> visit.miss(null, AUTHOR_ID, TODAY, NOW))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.MISSED_TOO_EARLY);
         assertThat(visit.getStatus()).isEqualTo(VisitStatus.SCHEDULED);
     }
@@ -270,12 +284,13 @@ class VisitTest {
 
         assertThatThrownBy(() -> visit.checkIn(AT_STORE, 100, TODAY.plusDays(1), NOW))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CHECK_IN);
-        assertThatThrownBy(() -> visit.cancel("Motivo"))
+        assertThatThrownBy(() -> visit.cancel("Motivo", AUTHOR_ID, NOW))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CANCEL);
-        assertThatThrownBy(() -> visit.miss("Motivo", TODAY))
+        assertThatThrownBy(() -> visit.miss("Motivo", AUTHOR_ID, TODAY, NOW))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_MISS);
         assertThat(visit.getStatus()).isEqualTo(status);
         assertThat(visit.getStatusReason()).isNull();
+        assertThat(visit.getDismissedAt()).isNull();
     }
 
     @Test
