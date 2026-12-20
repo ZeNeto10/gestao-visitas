@@ -63,3 +63,7 @@ Para desenvolver a API com o Maven, suba só o banco com `docker compose up -d` 
 - [API](api/README.md): endpoints, regras de negócio, configuração e testes.
 - [Decisões de arquitetura](docs/adr/): o contexto e os motivos de cada escolha.
 - [Backlog](docs/BACKLOG.md): planejamento por sprint.
+
+## Licença
+
+[MIT](LICENSE). As coordenadas das lojas de teste vêm do OpenStreetMap e seguem a [licença ODbL](api/README.md#lojas-de-teste).
