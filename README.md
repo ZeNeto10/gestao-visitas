@@ -4,6 +4,14 @@ API REST para agendar visitas de promotores a lojas e acompanhar a execução, c
 
 > Em desenvolvimento. O planejamento está em [docs/BACKLOG.md](docs/BACKLOG.md) e as decisões de arquitetura em [docs/adr/](docs/adr/).
 
+## A API no Swagger
+
+![Lista de endpoints da API no Swagger](docs/images/swagger-endpoints.png)
+
+Check-in recusado porque o promotor está longe da loja:
+
+![Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja](docs/images/swagger-check-in.png)
+
 ## Como rodar em desenvolvimento
 
 Pré-requisitos: Java 25 e Docker.
@@ -76,7 +84,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 
 ### Check-in
 
-O promotor precisa estar a até 100 m da loja. O padrão muda em `CHECK_IN_DEFAULT_RADIUS_METERS`, e cada loja pode ter o próprio raio em `checkInRadiusMeters`; os dois vão de 50 a 1000 m.
+O promotor precisa estar a até 100 m da loja. O padrão muda em `CHECK_IN_DEFAULT_RADIUS_METERS`, e cada loja pode ter o próprio raio em `checkInRadiusMeters`; os dois vão de 50 a 1000 m. O cálculo e os limites dessa validação estão no [ADR 0007](docs/adr/0007-haversine-geolocation.md).
 
 ## Testes
 
@@ -87,7 +95,7 @@ Em `api/`:
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-Ao fim da Sprint 3, são **390 testes** (129 unitários e 261 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+Ao fim da Sprint 4, são **511 testes** (176 unitários e 335 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
