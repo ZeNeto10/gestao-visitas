@@ -8,7 +8,7 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 2. O **promotor** faz check-in na loja, com a distância validada pela localização, preenche o checklist e faz check-out.
 3. O **supervisor** acompanha a execução: visitas concluídas, pendentes, canceladas e não realizadas.
 
-> **A API está na versão 1.1.0** e cobre todo o ciclo da visita. O painel web está em construção, e o serviço de ML vem depois.
+> **A API está na versão 1.2.0** e cobre todo o ciclo da visita. O painel web está em construção, e o serviço de ML vem depois.
 
 **Stack da API:** Java 25, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, PostgreSQL 16, Flyway, Testcontainers, Docker e GitHub Actions.
 
