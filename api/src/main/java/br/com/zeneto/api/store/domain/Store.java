@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
@@ -99,6 +100,11 @@ public class Store {
     /** @param newRadiusMeters nulo volta ao padrão da aplicação */
     public void changeCheckInRadius(Integer newRadiusMeters) {
         this.checkInRadiusMeters = newRadiusMeters;
+    }
+
+    /** Raio que vale no check-in: o próprio da loja ou, sem ele, o padrão da aplicação. */
+    public int effectiveCheckInRadiusMeters(int defaultRadiusMeters) {
+        return Objects.requireNonNullElse(checkInRadiusMeters, defaultRadiusMeters);
     }
 
     public void activate() {

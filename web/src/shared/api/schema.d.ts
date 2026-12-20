@@ -127,7 +127,7 @@ export interface paths {
         head?: never;
         /**
          * Altera os dados de uma loja
-         * @description Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas.
+         * @description Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas. Para a loja voltar ao raio de check-in padrão, envie useDefaultCheckInRadius como true, sem checkInRadiusMeters.
          */
         patch: operations["storeUpdate"];
         trace?: never;
@@ -842,7 +842,7 @@ export interface components {
             address: string;
             /**
              * Format: int32
-             * @description Raio de check-in em metros; nulo usa o padrão (100)
+             * @description Raio próprio da loja, em metros; nulo se ela usa o padrão
              * @example 200
              */
             checkInRadiusMeters: number | null;
@@ -854,6 +854,12 @@ export interface components {
              * @example 2026-12-19T15:00:00Z
              */
             createdAt: string;
+            /**
+             * Format: int32
+             * @description Raio que vale no check-in, em metros: o próprio da loja ou, sem ele, o padrão
+             * @example 200
+             */
+            effectiveCheckInRadiusMeters: number;
             /**
              * Format: uuid
              * @example 019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90
@@ -925,6 +931,11 @@ export interface components {
              * @enum {string}
              */
             state?: "AC" | "AL" | "AP" | "AM" | "BA" | "CE" | "DF" | "ES" | "GO" | "MA" | "MT" | "MS" | "MG" | "PA" | "PB" | "PR" | "PE" | "PI" | "RJ" | "RN" | "RS" | "RO" | "RR" | "SC" | "SP" | "SE" | "TO";
+            /**
+             * @description true remove o raio próprio, e a loja volta ao padrão; não pode vir junto com checkInRadiusMeters
+             * @example false
+             */
+            useDefaultCheckInRadius?: boolean | null;
         };
         /** @description Alteração parcial de usuário: campos ausentes ou nulos não são alterados */
         UpdateUserRequest: {

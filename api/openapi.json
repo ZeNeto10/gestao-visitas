@@ -579,7 +579,7 @@
             "type" : "string"
           },
           "checkInRadiusMeters" : {
-            "description" : "Raio de check-in em metros; nulo usa o padrão (100)",
+            "description" : "Raio próprio da loja, em metros; nulo se ela usa o padrão",
             "example" : 200,
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -593,6 +593,12 @@
             "example" : "2026-12-19T15:00:00Z",
             "format" : "date-time",
             "type" : "string"
+          },
+          "effectiveCheckInRadiusMeters" : {
+            "description" : "Raio que vale no check-in, em metros: o próprio da loja ou, sem ele, o padrão",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
           },
           "id" : {
             "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
@@ -623,7 +629,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "active", "address", "checkInRadiusMeters", "city", "createdAt", "id", "latitude", "longitude", "name", "region", "state" ],
+        "required" : [ "active", "address", "checkInRadiusMeters", "city", "createdAt", "effectiveCheckInRadiusMeters", "id", "latitude", "longitude", "name", "region", "state" ],
         "type" : "object"
       },
       "UpdateStoreRequest" : {
@@ -690,6 +696,11 @@
             "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
             "example" : "SP",
             "type" : "string"
+          },
+          "useDefaultCheckInRadius" : {
+            "description" : "true remove o raio próprio, e a loja volta ao padrão; não pode vir junto com checkInRadiusMeters",
+            "example" : false,
+            "type" : [ "boolean", "null" ]
           }
         },
         "type" : "object"
@@ -1807,7 +1818,7 @@
         "tags" : [ "Lojas" ]
       },
       "patch" : {
-        "description" : "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas.",
+        "description" : "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas. Para a loja voltar ao raio de check-in padrão, envie useDefaultCheckInRadius como true, sem checkInRadiusMeters.",
         "operationId" : "storeUpdate",
         "parameters" : [ {
           "in" : "path",

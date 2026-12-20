@@ -6,6 +6,7 @@ import br.com.zeneto.api.shared.validation.NullOrNotBlank;
 import br.com.zeneto.api.shared.validation.OptionalCoordinates;
 import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.store.domain.Store;
+import br.com.zeneto.api.store.validation.SingleCheckInRadius;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Alteração parcial de loja: campos ausentes ou nulos não são alterados. "
         + "Latitude e longitude devem ser enviadas juntas.")
 @CompleteCoordinates
+@SingleCheckInRadius
 public record UpdateStoreRequest(
 
         @Schema(description = "Nome da loja", example = "Mercado Paulista", maxLength = 120)
@@ -60,5 +62,9 @@ public record UpdateStoreRequest(
                 nullable = true)
         @Min(Store.MIN_CHECK_IN_RADIUS_METERS)
         @Max(Store.MAX_CHECK_IN_RADIUS_METERS)
-        Integer checkInRadiusMeters) implements OptionalCoordinates {
+        Integer checkInRadiusMeters,
+
+        @Schema(description = "true remove o raio próprio, e a loja volta ao padrão; não pode vir junto com "
+                + "checkInRadiusMeters", example = "false", nullable = true)
+        Boolean useDefaultCheckInRadius) implements OptionalCoordinates {
 }
