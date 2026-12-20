@@ -127,7 +127,7 @@
             "example" : "Promotor esqueceu o check-out",
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : [ "string", "null" ]
           }
         },
@@ -333,7 +333,7 @@
             "example" : "Promotor não compareceu",
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : [ "string", "null" ]
           }
         },
@@ -577,7 +577,7 @@
             "example" : "Avenida Paulista, 1578",
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : "string"
           },
           "checkInRadiusMeters" : {
@@ -593,7 +593,7 @@
             "example" : "São Paulo",
             "maxLength" : 100,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : "string"
           },
           "latitude" : {
@@ -617,7 +617,7 @@
             "example" : "Mercado Paulista",
             "maxLength" : 120,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : "string"
           },
           "region" : {
@@ -625,7 +625,7 @@
             "example" : "Centro",
             "maxLength" : 60,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : "string"
           },
           "state" : {
@@ -645,7 +645,7 @@
             "example" : "Maria Souza Lima",
             "maxLength" : 120,
             "minLength" : 0,
-            "pattern" : "(?s).*\\S.*",
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
             "type" : "string"
           },
           "role" : {
