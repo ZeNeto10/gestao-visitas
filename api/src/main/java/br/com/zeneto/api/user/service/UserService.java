@@ -2,6 +2,7 @@ package br.com.zeneto.api.user.service;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
+import br.com.zeneto.api.shared.exception.ForbiddenActionException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.shared.persistence.ConstraintViolations;
 import br.com.zeneto.api.shared.persistence.StableOrder;
@@ -16,6 +17,8 @@ import br.com.zeneto.api.user.repository.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +26,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Gestão de usuários.
+ *
+ * <p>Toda alteração confere no banco se quem a faz ainda é um ADMIN ativo: o token continua válido por um tempo
+ * depois da desativação (ADR 0006).
+ */
 @Service
 @Transactional(readOnly = true)
 public class UserService {
@@ -30,11 +39,13 @@ public class UserService {
     static final String EMAIL_ALREADY_REGISTERED = "Já existe um usuário cadastrado com este e-mail.";
     static final String USER_NOT_FOUND = "Usuário não encontrado.";
 
+    static final String NOT_ACTIVE_ADMIN = "Seu usuário não está mais ativo como administrador.";
     static final String CANNOT_CHANGE_OWN_ROLE = "Você não pode alterar o próprio perfil de acesso.";
     static final String CANNOT_DEACTIVATE_SELF = "Você não pode desativar o próprio usuário.";
     static final String CANNOT_ACTIVATE_SELF = "Você não pode reativar o próprio usuário.";
 
     private static final String EMAIL_CONSTRAINT = "uk_users_email";
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -51,6 +62,15 @@ public class UserService {
         this.clock = clock;
     }
 
+    @Transactional
+    public UserResponse create(CreateUserRequest request, UUID currentUserId) {
+        requireActiveAdmin(currentUserId);
+        UserResponse created = create(request);
+        logChange("Usuário cadastrado", currentUserId, created.id());
+        return created;
+    }
+
+    /** Sem autor: só para o primeiro ADMIN, criado na inicialização. */
     @Transactional
     public UserResponse create(CreateUserRequest request) {
         if (userRepository.existsByEmail(User.normalizeEmail(request.email()))) {
@@ -87,6 +107,7 @@ public class UserService {
      */
     @Transactional
     public UpdatedUserResponse update(UUID id, UpdateUserRequest request, UUID currentUserId) {
+        requireActiveAdmin(currentUserId);
         User user = getUserForUpdate(id);
         int canceledVisits = 0;
         if (request.role() != null && request.role() != user.getRole()) {
@@ -100,6 +121,7 @@ public class UserService {
         if (request.name() != null) {
             user.rename(request.name());
         }
+        logChange("Usuário alterado", currentUserId, id);
         return userMapper.toUpdatedResponse(user, canceledVisits);
     }
 
@@ -110,19 +132,36 @@ public class UserService {
      */
     @Transactional
     public int deactivate(UUID id, UUID currentUserId) {
+        requireActiveAdmin(currentUserId);
         rejectSelf(id, currentUserId, CANNOT_DEACTIVATE_SELF);
         getUserForUpdate(id).deactivate();
-        return visitCanceler.cancelFutureVisitsOfPromoter(id);
+        int canceledVisits = visitCanceler.cancelFutureVisitsOfPromoter(id);
+        logChange("Usuário desativado", currentUserId, id);
+        return canceledVisits;
     }
 
-    /**
-     * A restrição impede que um ADMIN desativado se reative com um token ainda não expirado. Não restaura as visitas
-     * canceladas pela desativação.
-     */
+    /** Não restaura as visitas canceladas pela desativação. */
     @Transactional
     public void activate(UUID id, UUID currentUserId) {
+        requireActiveAdmin(currentUserId);
         rejectSelf(id, currentUserId, CANNOT_ACTIVATE_SELF);
         getUser(id).activate();
+        logChange("Usuário reativado", currentUserId, id);
+    }
+
+    private void requireActiveAdmin(UUID userId) {
+        userRepository.findById(userId)
+                .filter(User::isActive)
+                .filter(user -> user.getRole() == Role.ADMIN)
+                .orElseThrow(() -> {
+                    log.atWarn().addKeyValue("userId", userId).log("Gestão de usuários recusada: ADMIN inativo");
+                    return new ForbiddenActionException(NOT_ACTIVE_ADMIN);
+                });
+    }
+
+    /** Só os ids: nome e e-mail são dados pessoais. */
+    private static void logChange(String message, UUID currentUserId, UUID changedUserId) {
+        log.atInfo().addKeyValue("userId", currentUserId).addKeyValue("changedUserId", changedUserId).log(message);
     }
 
     private User getUser(UUID id) {

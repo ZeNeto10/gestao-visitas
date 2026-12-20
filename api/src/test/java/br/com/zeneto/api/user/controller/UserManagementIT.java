@@ -11,10 +11,13 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -30,6 +33,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class UserManagementIT {
 
     private static final String USERS = "/api/v1/users/";
@@ -125,17 +129,27 @@ class UserManagementIT {
     }
 
     @Test
-    void shouldKeepIssuedTokenValidAfterDeactivationButRejectSelfActivation() {
+    void shouldOnlyAllowReadingWithTokenIssuedBeforeDeactivation(CapturedOutput output) {
         User otherAdmin = save("Bia", "bia@example.com", Role.ADMIN);
         String issuedToken = tokenService.issue(otherAdmin).accessToken();
         action(admin, otherAdmin.getId(), "deactivate");
 
-        // Trade-off aceito no ADR 0006: o token vale até expirar
+        // Trade-off aceito no ADR 0006: para leitura, o token vale até expirar
         assertThat(mvc.get().uri("/api/v1/users").header(HttpHeaders.AUTHORIZATION, "Bearer " + issuedToken))
                 .hasStatusOk();
-        assertBusinessRule(action(otherAdmin, otherAdmin.getId(), "activate"),
-                "Você não pode reativar o próprio usuário.");
+        assertNotActiveAdmin(action(otherAdmin, otherAdmin.getId(), "activate"));
+        assertNotActiveAdmin(action(otherAdmin, promoter.getId(), "deactivate"));
+        assertNotActiveAdmin(patch(otherAdmin, promoter.getId(), "{\"role\": \"ADMIN\"}"));
+        assertNotActiveAdmin(create(otherAdmin, "novo@example.com"));
         assertThat(reload(otherAdmin).isActive()).isFalse();
+        assertThat(reload(promoter)).extracting(User::getRole, User::isActive).containsExactly(Role.PROMOTER, true);
+        assertThat(userRepository.existsByEmail("novo@example.com")).isFalse();
+        assertThat(output).contains("Gestão de usuários recusada: ADMIN inativo");
+    }
+
+    @Test
+    void shouldRejectAdminActivatingSelf() {
+        assertBusinessRule(action(admin, admin.getId(), "activate"), "Você não pode reativar o próprio usuário.");
     }
 
     @Test
@@ -177,6 +191,13 @@ class UserManagementIT {
         return mvc.patch().uri(USERS + id + "/" + action).header(HttpHeaders.AUTHORIZATION, bearer(actor)).exchange();
     }
 
+    private MvcTestResult create(User actor, String email) {
+        return mvc.post().uri("/api/v1/users").header(HttpHeaders.AUTHORIZATION, bearer(actor))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Novo", "email": "%s", "password": "%s", "role": "ADMIN"}""".formatted(email, PASSWORD))
+                .exchange();
+    }
+
     private MvcTestResult login(User user) {
         return mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(user.getEmail(), PASSWORD))
@@ -186,6 +207,12 @@ class UserManagementIT {
     private static void assertFieldError(MvcTestResult result, String field) {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly(field);
+    }
+
+    private static void assertNotActiveAdmin(MvcTestResult result) {
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("Seu usuário não está mais ativo como administrador.");
     }
 
     private static void assertBusinessRule(MvcTestResult result, String detail) {
