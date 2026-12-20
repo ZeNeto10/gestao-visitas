@@ -1,5 +1,6 @@
 package br.com.zeneto.api.user.controller;
 
+import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.service.UserService;
@@ -81,12 +82,14 @@ public class UserController {
 
     @GetMapping
     @Operation(summary = "Lista usuários com paginação",
-            description = "Parâmetros page (base 0), size (máx. 100) e sort (ex.: sort=name,asc). Padrão: 20 por página, ordenado por nome.")
+            description = "Parâmetros page (base 0), size (máx. 100) e sort (ex.: sort=name,asc), "
+                    + "por name, email, role, active ou createdAt. Padrão: 20 por página, ordenado por nome.")
     @ApiResponse(responseCode = "200", description = "Página de usuários")
     @ApiResponse(responseCode = "400", description = "Parâmetro de paginação ou ordenação inválido",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     public PagedModel<UserResponse> list(
-            @ParameterObject @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
+            @ParameterObject @SortableBy({"name", "email", "role", "active", "createdAt"})
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
             Pageable pageable) {
         return new PagedModel<>(userService.findAll(pageable));
     }

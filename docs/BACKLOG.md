@@ -75,6 +75,10 @@
   - Credenciais inválidas retornam `401` sem revelar se o erro foi no e-mail ou na senha.
 - **S1.3** Configurar Spring Security stateless com JWT e RBAC conforme a matriz de permissões. Sem token: `401`. Sem permissão: `403`.
 - **S1.4** Seed de dados idempotente exclusivo do perfil `dev` (`@Profile("dev")`): 1 admin, 2 supervisores e 5 promotores. Criar `docs/adr/0006-jwt-stateless-auth.md` (documentando o trade-off de não ter refresh token no MVP).
+- **S1.5** Correções da revisão: conflito de e-mail só para a constraint `uk_users_email`, rejeição de caracteres de controle, lista de campos permitidos para ordenação (`@SortableBy`, obrigatória em toda listagem), mensagem com os valores aceitos em enums inválidos, `400` para URLs malformadas e cobertura do `GlobalExceptionHandler`.
+- **S1.6** Como ADMIN, quero editar (nome e perfil) e desativar usuários.
+  - Um ADMIN não pode desativar a si mesmo.
+  - Usuário desativado não consegue fazer login. O token já emitido segue a regra do ADR 0006.
 
 ### Sprint 2 — Lojas
 - **S2.1** Como SUPERVISOR, quero cadastrar uma loja (já protegido por RBAC).
@@ -105,6 +109,7 @@
 - **S5.3** Criar `Dockerfile` multi-stage enxuto em `api/` e adicionar o serviço da API ao `docker-compose.yml` da raiz.
 - **S5.4** Configurar CI no GitHub Actions (`.github/workflows/api-ci.yml`) disparando apenas em mudanças em `api/**`, executando `./mvnw verify` com Testcontainers.
 - **S5.5** Escrever `api/README.md` com visão geral, diagrama de arquitetura em Mermaid, stack, como rodar (local e Docker), credenciais de teste, link do Swagger, links para as ADRs e seção "Ideias futuras".
+- **S5.6** Limitar tentativas de login, para conter ataques de força bruta (segurança).
 
 ---
 
@@ -119,4 +124,5 @@
 
 ## 6. Tarefas Futuras (pós-MVP)
 - **Primeiro ADMIN em produção (antes do deploy):** criar a partir de variáveis de ambiente, somente quando não existir nenhum ADMIN. Hoje não há como criá-lo, porque `/api/v1/users` exige um ADMIN e o seed é exclusivo do perfil `dev`.
+- **CORS configurável por ambiente (no início do painel React):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio.
 - **Perfil `demo` para o deploy do portfólio:** Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. O Swagger é público somente no perfil `dev` (S1.3) e o seed é exclusivo dele (S1.4).

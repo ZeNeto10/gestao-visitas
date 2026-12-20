@@ -5,7 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.validation.SortableBy;
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -13,6 +18,10 @@ import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -28,8 +37,14 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.data.core.TypeInformation;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -42,6 +57,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.ServletWebRequest;
 
 @ExtendWith(OutputCaptureExtension.class)
 class GlobalExceptionHandlerTest {
@@ -54,6 +70,7 @@ class GlobalExceptionHandlerTest {
             .standaloneSetup(new FakeController())
             .setControllerAdvice(handlerWithMessages())
             .setValidator(springValidator())
+            .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
             .build());
 
     @AfterAll
@@ -156,6 +173,54 @@ class GlobalExceptionHandlerTest {
                 GlobalExceptionHandler.MALFORMED_BODY_DETAIL);
     }
 
+    @Test
+    void shouldReportFieldPathAndAcceptedValuesWhenJsonValueCannotBeConverted() {
+        assertConversionError("{\"items\": [{\"unit\": \"BOX\"}, {\"unit\": \"CHEFE\"}]}", "items[1].unit",
+                "valor inválido; valores aceitos: BOX, PIECE");
+        assertConversionError("{\"quantity\": \"dez\"}", "quantity", "valor com formato inválido");
+    }
+
+    @Test
+    void shouldReturnMalformedRequestWhenJsonRootHasWrongType() {
+        MvcTestResult result = postBody("[]");
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "malformed-request", "Requisição malformada",
+                GlobalExceptionHandler.MALFORMED_BODY_DETAIL);
+    }
+
+    @Test
+    void shouldListFieldAndSortErrorsWhenBodyAndPageableAreValidatedTogether() {
+        MvcTestResult result = mvc.post().uri("/fake/mixed").param("sort", "secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"\", \"quantity\": 1}")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("name", "sort");
+        assertThat(result).bodyJson().extractingPath("$.errors[1].message")
+                .isEqualTo("ordenação permitida somente por: [name]");
+    }
+
+    @Test
+    void shouldReportObjectNameWhenConstraintAppliesToWholeObject() {
+        MvcTestResult result = mvc.post().uri("/fake/period")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"start\": 2, \"end\": 1}")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("fakePeriod");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo("O período é inválido");
+    }
+
+    @Test
+    void shouldKeepPropertyPathWhenBeanViolationIsThrownOutsideMethodValidation() {
+        MvcTestResult result = mvc.get().uri("/fake/bean-violation").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("name");
+    }
+
     // ---------------------------------------------------------------- 404 / 409 / 422
 
     @Test
@@ -221,7 +286,39 @@ class GlobalExceptionHandlerTest {
         assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("/fake/not-found");
     }
 
+    @Test
+    void shouldNotWriteBodyWhenResponseIsAlreadyCommitted() {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        response.setCommitted(true);
+
+        assertThat(handlerWithMessages().handleExceptionInternal(new IllegalStateException(), null,
+                new HttpHeaders(), HttpStatus.BAD_REQUEST,
+                new ServletWebRequest(new MockHttpServletRequest(), response))).isNull();
+    }
+
+    @Test
+    void shouldLeaveBodyUntouchedWhenItIsNotAProblemDetail() {
+        ResponseEntity<Object> response = handlerWithMessages().handleExceptionInternal(new IllegalStateException(),
+                "corpo", new HttpHeaders(), HttpStatus.BAD_REQUEST,
+                new ServletWebRequest(new MockHttpServletRequest(), new MockHttpServletResponse()));
+
+        assertThat(response.getBody()).isEqualTo("corpo");
+    }
+
     // ---------------------------------------------------------------- apoio
+
+    private MvcTestResult postBody(String json) {
+        return mvc.post().uri("/fake/body").contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+    }
+
+    private void assertConversionError(String json, String field, String message) {
+        MvcTestResult result = postBody(json);
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "validation-error", "Dados inválidos",
+                GlobalExceptionHandler.VALIDATION_DETAIL);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo(field);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo(message);
+    }
 
     private static void assertProblem(MvcTestResult result, HttpStatus status, String type, String title,
             String detail) {
@@ -252,7 +349,40 @@ class GlobalExceptionHandlerTest {
 
     record FakePayload(
             @NotBlank(message = "O nome é obrigatório") String name,
-            @NotNull @Min(value = 1, message = "A quantidade deve ser no mínimo 1") Integer quantity) {
+            @NotNull @Min(value = 1, message = "A quantidade deve ser no mínimo 1") Integer quantity,
+            List<FakeItem> items) {
+    }
+
+    record FakeItem(FakeUnit unit) {
+    }
+
+    enum FakeUnit {
+        BOX,
+        PIECE
+    }
+
+    @ValidPeriod
+    record FakePeriod(int start, int end) {
+    }
+
+    @Constraint(validatedBy = ValidPeriodValidator.class)
+    @Target(ElementType.TYPE)
+    @Retention(RetentionPolicy.RUNTIME)
+    @interface ValidPeriod {
+
+        String message() default "O período é inválido";
+
+        Class<?>[] groups() default {};
+
+        Class<? extends Payload>[] payload() default {};
+    }
+
+    public static class ValidPeriodValidator implements ConstraintValidator<ValidPeriod, FakePeriod> {
+
+        @Override
+        public boolean isValid(FakePeriod period, ConstraintValidatorContext context) {
+            return period.start() <= period.end();
+        }
     }
 
     static class FakeService {
@@ -269,6 +399,22 @@ class GlobalExceptionHandlerTest {
         @PostMapping("/body")
         void body(@Valid @RequestBody FakePayload payload) {
             // corpo validado pelo framework
+        }
+
+        @PostMapping("/mixed")
+        void mixed(@Valid @RequestBody FakePayload payload, @SortableBy("name") Pageable pageable) {
+            // corpo e ordenação validados pelo framework
+        }
+
+        @PostMapping("/period")
+        void period(@Valid @RequestBody FakePeriod period) {
+            // corpo validado pelo framework
+        }
+
+        @GetMapping("/bean-violation")
+        void beanViolation() {
+            throw new ConstraintViolationException(
+                    VALIDATOR_FACTORY.getValidator().validate(new FakePayload("", 1, List.of())));
         }
 
         @GetMapping("/param")

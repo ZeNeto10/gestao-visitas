@@ -12,14 +12,18 @@ import jakarta.validation.Path;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.MethodParameter;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -29,7 +33,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -37,6 +43,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
  * Tradução global de exceções para respostas RFC 7807 ({@link ProblemDetail}).
@@ -55,6 +62,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     static final String MALFORMED_BODY_DETAIL = "O corpo da requisição está ausente ou malformado.";
     static final String UNAUTHENTICATED_DETAIL = "Token de acesso ausente, inválido ou expirado.";
     static final String ACCESS_DENIED_DETAIL = "Você não tem permissão para acessar este recurso.";
+    static final String REJECTED_URL_DETAIL = "A URL da requisição é inválida.";
     static final String OPTIMISTIC_LOCK_DETAIL =
             "O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente.";
     static final String INTERNAL_ERROR_DETAIL =
@@ -89,11 +97,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Stream<FieldViolation> violations = ex.getParameterValidationResults().stream()
                 .flatMap(result -> result.getResolvableErrors().stream()
-                        .map(error -> new FieldViolation(
-                                error instanceof FieldError fieldError
-                                        ? fieldError.getField()
-                                        : result.getMethodParameter().getParameterName(),
-                                error.getDefaultMessage())));
+                        .map(error -> new FieldViolation(fieldName(result, error), error.getDefaultMessage())));
         ProblemDetail body = validationProblem(violations);
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
@@ -104,7 +108,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(violation -> new FieldViolation(fieldName(violation), violation.getMessage()))), request);
     }
 
-    /** Ordenação por propriedade inexistente (ex.: {@code sort=foo}) é erro do cliente, não 500. */
+    /** Rede de segurança para ordenação por propriedade inexistente; a regra principal é {@code @SortableBy}. */
     @ExceptionHandler(PropertyReferenceException.class)
     ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex, HttpServletRequest request) {
         return withInstance(validationProblem(Stream.of(new FieldViolation("sort",
@@ -114,9 +118,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "malformed-request",
-                "Requisição malformada", MALFORMED_BODY_DETAIL);
+        ProblemDetail body = ex.getCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()
+                ? validationProblem(Stream.of(new FieldViolation(fieldName(mismatch), conversionMessage(mismatch))))
+                : problem(HttpStatus.BAD_REQUEST, "malformed-request", "Requisição malformada", MALFORMED_BODY_DETAIL);
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** URL recusada pelo firewall do Spring Security (ex.: barra dupla); chega aqui pela cadeia de segurança. */
+    @ExceptionHandler(RequestRejectedException.class)
+    ProblemDetail handleRequestRejected(RequestRejectedException ex, HttpServletRequest request) {
+        return withInstance(problem(HttpStatus.BAD_REQUEST, "malformed-request", "Requisição malformada",
+                REJECTED_URL_DETAIL), request);
     }
 
     // ---------------------------------------------------------------- 401 / 403 / 404 / 409 / 422
@@ -192,12 +204,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
         if (response != null && response.getBody() instanceof ProblemDetail problemDetail) {
-            if (problemDetail.getProperties() == null || !problemDetail.getProperties().containsKey("timestamp")) {
-                problemDetail.setProperty("timestamp", now());
-            }
-            if (problemDetail.getInstance() == null && request instanceof ServletWebRequest servletRequest) {
-                withInstance(problemDetail, servletRequest.getRequest());
-            }
+            problemDetail.setProperty("timestamp", now());
+            withInstance(problemDetail, ((ServletWebRequest) request).getRequest());
         }
         return response;
     }
@@ -227,14 +235,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return Instant.now(clock);
     }
 
+    /** Um {@code Pageable} só é validado quanto à ordenação, e o cliente conhece esse parâmetro como {@code sort}. */
+    private static String fieldName(ParameterValidationResult result, MessageSourceResolvable error) {
+        if (error instanceof FieldError fieldError) {
+            return fieldError.getField();
+        }
+        MethodParameter parameter = result.getMethodParameter();
+        return Pageable.class.isAssignableFrom(parameter.getParameterType()) ? "sort" : parameter.getParameterName();
+    }
+
     /** Caminho da propriedade sem o nó do método (ex.: {@code schedule.date} vira {@code date}). */
     private static String fieldName(ConstraintViolation<?> violation) {
         Path path = violation.getPropertyPath();
-        String field = StreamSupport.stream(path.spliterator(), false)
-                .filter(node -> node.getKind() != ElementKind.METHOD && node.getKind() != ElementKind.CONSTRUCTOR)
-                .map(Path.Node::getName)
-                .filter(name -> name != null && !name.isBlank())
-                .collect(Collectors.joining("."));
-        return field.isEmpty() ? path.toString() : field;
+        boolean methodViolation = path.iterator().next().getKind() == ElementKind.METHOD;
+        return methodViolation ? path.toString().substring(path.toString().indexOf('.') + 1) : path.toString();
+    }
+
+    /** Caminho do campo no JSON (ex.: {@code items[0].done}). */
+    private static String fieldName(MismatchedInputException ex) {
+        return ex.getPath().stream()
+                .map(node -> node.getPropertyName() == null ? "[" + node.getIndex() + "]" : "." + node.getPropertyName())
+                .collect(Collectors.joining())
+                .replaceFirst("^\\.", "");
+    }
+
+    /** Não repete o valor recebido; para enums, informa os valores aceitos. */
+    private static String conversionMessage(MismatchedInputException ex) {
+        return Optional.<Class<?>>ofNullable(ex.getTargetType())
+                .map(type -> (Object[]) type.getEnumConstants())
+                .map(constants -> "valor inválido; valores aceitos: "
+                        + Arrays.stream(constants).map(Object::toString).collect(Collectors.joining(", ")))
+                .orElse("valor com formato inválido");
     }
 }

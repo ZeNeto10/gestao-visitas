@@ -2,6 +2,7 @@ package br.com.zeneto.api.user.service;
 
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.persistence.ConstraintViolations;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UserResponse;
@@ -23,6 +24,8 @@ public class UserService {
 
     static final String EMAIL_ALREADY_REGISTERED = "Já existe um usuário cadastrado com este e-mail.";
     static final String USER_NOT_FOUND = "Usuário não encontrado.";
+
+    private static final String EMAIL_CONSTRAINT = "uk_users_email";
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -51,8 +54,11 @@ public class UserService {
         try {
             return userMapper.toResponse(userRepository.saveAndFlush(user));
         } catch (DataIntegrityViolationException ex) {
-            // Corrida entre requisições simultâneas com o mesmo e-mail: a constraint uk_users_email decide.
-            throw new ConflictException(EMAIL_ALREADY_REGISTERED);
+            // Corrida entre requisições simultâneas com o mesmo e-mail: a constraint única decide.
+            if (ConstraintViolations.isViolationOf(ex, EMAIL_CONSTRAINT)) {
+                throw new ConflictException(EMAIL_ALREADY_REGISTERED);
+            }
+            throw ex;
         }
     }
 

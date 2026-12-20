@@ -1,6 +1,7 @@
 package br.com.zeneto.api.user.dto;
 
 import br.com.zeneto.api.shared.validation.MaxUtf8Bytes;
+import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import br.com.zeneto.api.user.domain.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -14,6 +15,7 @@ public record CreateUserRequest(
         @Schema(description = "Nome completo", example = "Maria Souza", maxLength = 120)
         @NotBlank
         @Size(max = 120)
+        @NoControlCharacters
         String name,
 
         @Schema(description = "E-mail (único, sem diferenciar maiúsculas)", example = "maria.souza@example.com",

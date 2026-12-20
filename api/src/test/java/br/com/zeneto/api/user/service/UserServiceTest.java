@@ -15,12 +15,14 @@ import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -87,11 +89,20 @@ class UserServiceTest {
         when(userRepository.existsByEmail("maria.souza@example.com")).thenReturn(false);
         when(passwordEncoder.encode("S3nh@Forte")).thenReturn("{bcrypt}hash");
         when(userRepository.saveAndFlush(any(User.class)))
-                .thenThrow(new DataIntegrityViolationException("uk_users_email"));
+                .thenThrow(violationOf("uk_users_email"));
 
         assertThatThrownBy(() -> userService.create(REQUEST))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage(UserService.EMAIL_ALREADY_REGISTERED);
+    }
+
+    @Test
+    void shouldNotReportDuplicateEmailWhenAnotherConstraintIsViolated() {
+        DataIntegrityViolationException otherViolation = violationOf("ck_users_role");
+        when(passwordEncoder.encode("S3nh@Forte")).thenReturn("{bcrypt}hash");
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(otherViolation);
+
+        assertThatThrownBy(() -> userService.create(REQUEST)).isSameAs(otherViolation);
     }
 
     @Test
@@ -123,5 +134,10 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.findById(id))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage(UserService.USER_NOT_FOUND);
+    }
+
+    private static DataIntegrityViolationException violationOf(String constraint) {
+        return new DataIntegrityViolationException("erro",
+                new ConstraintViolationException("erro", new SQLException(), constraint));
     }
 }

@@ -54,6 +54,10 @@ spring:
 
   jackson:
     time-zone: UTC
+    datatype:
+      enum:
+        # Sem isso, "role": 0 seria aceito como o primeiro valor do enum (ADMIN)
+        fail-on-numbers-for-enums: true
 
 server:
   shutdown: graceful
