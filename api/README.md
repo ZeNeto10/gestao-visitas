@@ -167,7 +167,7 @@ Principais variáveis opcionais, além das do banco:
 | `CHECK_IN_DEFAULT_RADIUS_METERS` | Raio de check-in das lojas sem raio próprio, de 50 a 1000 m | `100` |
 | `APP_TIME_ZONE_ID` | Fuso da operação | `America/Sao_Paulo` |
 
-Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites.
+Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites. Para voltar ao padrão, envie `useDefaultCheckInRadius: true` na edição. As respostas trazem em `effectiveCheckInRadiusMeters` o raio que vale de fato.
 
 ### Autenticação
 
@@ -219,7 +219,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **734 testes** (234 unitários e 500 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **741 testes** (236 unitários e 505 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -244,5 +244,4 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
 - Tempo limite para esperar um bloqueio no banco, para que uma transação lenta não segure as demais.
-- Voltar uma loja com raio próprio ao raio padrão. Hoje, na edição, um campo nulo significa "não alterar"; a alternativa é informar o valor do padrão.
 - Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.

@@ -15,7 +15,7 @@ A própria API calcula a distância em linha reta com a **fórmula de Haversine*
 
 **Raio**
 - O check-in é aceito se a distância for menor ou igual ao raio da loja (`checkInRadiusMeters`, opcional, de 50 a 1000 m).
-- Sem raio próprio, vale o padrão de 100 m, configurável em `CHECK_IN_DEFAULT_RADIUS_METERS`. Um shopping ou um hipermercado pode precisar de mais.
+- Sem raio próprio, vale o padrão de 100 m, configurável em `CHECK_IN_DEFAULT_RADIUS_METERS`. Um shopping ou um hipermercado pode precisar de mais. Uma loja com raio próprio pode voltar ao padrão, e a API sempre informa o raio que vale de fato (`effectiveCheckInRadiusMeters`).
 - Fora do raio, a resposta é 422 e informa a distância, arredondada para cima.
 
 **Precisão do GPS**

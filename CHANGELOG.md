@@ -9,6 +9,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Cliente da API no painel, com tipos gerados do contrato OpenAPI e mensagens de erro em português.
 - Login no painel, com sessão, saída, menu e tela inicial de cada perfil. As outras telas ainda não existem.
 - CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
+- Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.
+- Raio de check-in que vale para a loja, próprio ou padrão, em `effectiveCheckInRadiusMeters` nas respostas de loja.
 
 ## [1.1.0] - 2026-12-20
 

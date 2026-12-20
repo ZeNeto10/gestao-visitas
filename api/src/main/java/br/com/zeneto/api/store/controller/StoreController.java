@@ -117,7 +117,8 @@ public class StoreController {
     @PatchMapping("/{id}")
     @Operation(summary = "Altera os dados de uma loja",
             description = "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. "
-                    + "Latitude e longitude devem ser enviadas juntas.")
+                    + "Latitude e longitude devem ser enviadas juntas. Para a loja voltar ao raio de check-in padrão, "
+                    + "envie useDefaultCheckInRadius como true, sem checkInRadiusMeters.")
     @ApiResponse(responseCode = "200", description = "Loja atualizada")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),

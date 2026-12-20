@@ -92,6 +92,8 @@ class StoreControllerIT {
         assertThat(result).hasStatus(HttpStatus.CREATED);
         assertThat(result).bodyJson().extractingPath("$.checkInRadiusMeters")
                 .isEqualTo("null".equals(radius) ? null : Integer.valueOf(radius));
+        assertThat(result).bodyJson().extractingPath("$.effectiveCheckInRadiusMeters")
+                .isEqualTo("null".equals(radius) ? 100 : Integer.valueOf(radius));
     }
 
     @ParameterizedTest

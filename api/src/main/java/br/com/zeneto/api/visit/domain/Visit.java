@@ -24,7 +24,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -200,7 +199,7 @@ public class Visit {
         if (!scheduledDate.equals(today)) {
             throw new BusinessRuleException(CHECK_IN_ON_ANOTHER_DATE);
         }
-        int radius = Objects.requireNonNullElse(store.getCheckInRadiusMeters(), defaultRadiusMeters);
+        int radius = store.effectiveCheckInRadiusMeters(defaultRadiusMeters);
         double distance = location.distanceInMetersTo(store.getLatitude(), store.getLongitude());
         if (distance > radius) {
             // Arredonda para cima: 100,2 m com raio de 100 m não pode aparecer como "100 m"

@@ -32,9 +32,13 @@ public record StoreResponse(
         @Schema(example = "-46.655881")
         double longitude,
 
-        @Schema(description = "Raio de check-in em metros; nulo usa o padrão (100)", example = "200",
+        @Schema(description = "Raio próprio da loja, em metros; nulo se ela usa o padrão", example = "200",
                 nullable = true)
         Integer checkInRadiusMeters,
+
+        @Schema(description = "Raio que vale no check-in, em metros: o próprio da loja ou, sem ele, o padrão",
+                example = "200")
+        int effectiveCheckInRadiusMeters,
 
         @Schema(example = "true")
         boolean active,

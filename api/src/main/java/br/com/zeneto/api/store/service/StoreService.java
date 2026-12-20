@@ -97,7 +97,9 @@ public class StoreService {
         if (request.latitude() != null) {
             store.relocate(request.latitude(), request.longitude());
         }
-        if (request.checkInRadiusMeters() != null) {
+        if (Boolean.TRUE.equals(request.useDefaultCheckInRadius())) {
+            store.changeCheckInRadius(null);
+        } else if (request.checkInRadiusMeters() != null) {
             store.changeCheckInRadius(request.checkInRadiusMeters());
         }
         return storeMapper.toResponse(store);
