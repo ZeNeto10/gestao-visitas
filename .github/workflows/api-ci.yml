@@ -2,15 +2,17 @@ name: API CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths: ["api/**", ".github/workflows/api-ci.yml"]
   pull_request:
     paths: ["api/**", ".github/workflows/api-ci.yml"]
+  # Disparo manual, para mudanças fora dos caminhos acima (ex.: docker-compose.yml)
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# Um push novo no mesmo pull request cancela a execução anterior; na main, todas terminam
+# Um push novo no mesmo pull request cancela a execução anterior; na main e na develop, todas terminam
 concurrency:
   group: api-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
