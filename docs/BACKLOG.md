@@ -91,13 +91,18 @@
   - PROMOTER vê apenas lojas ativas, na listagem e na consulta por id, mesmo que envie `active=false`.
 - **S2.3** Como SUPERVISOR, quero atualizar, desativar (soft delete) e reativar uma loja. Loja inexistente retorna `404`.
   - Alteração parcial; latitude e longitude só podem ser alteradas juntas (`400` se vier apenas uma).
-- **S2.4** Expandir o seed do perfil `dev` com 10 lojas contendo coordenadas reais de São Paulo.
+- **S2.4** Expandir o seed do perfil `dev` com 10 lojas (9 ativas e 1 inativa) contendo coordenadas reais de São Paulo, conferidas no OpenStreetMap.
 
 ### Sprint 3 — Visitas
 - **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1 e 2). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
 - **S3.2** Como SUPERVISOR, quero listar visitas com paginação e filtros por data, promotor, loja e status usando `JpaSpecificationExecutor` e `@EntityGraph`.
 - **S3.3** Como PROMOTER, quero listar apenas minhas visitas do dia e da semana.
 - **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
+- **S3.5** Como SUPERVISOR, quero que desativar uma loja cancele automaticamente as visitas futuras dela.
+  - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo "loja desativada" registrado.
+  - Visitas em andamento ou concluídas não são afetadas.
+  - A resposta da desativação informa quantas visitas foram canceladas (deixa de ser `204` sem corpo).
+  - `store` continua sem depender de `visit` (ADR 0002 e S5.2): a integração usa uma interface definida em `store` e implementada em `visit`.
 
 ### Sprint 4 — Execução da Visita
 - **S4.1** Como PROMOTER, quero fazer check-in na loja enviando latitude e longitude (regras 3, 4, 5 e 6).
