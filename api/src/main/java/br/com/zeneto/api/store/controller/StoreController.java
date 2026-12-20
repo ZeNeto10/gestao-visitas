@@ -5,6 +5,7 @@ import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
 import br.com.zeneto.api.store.dto.StoreFilter;
 import br.com.zeneto.api.store.dto.StoreResponse;
+import br.com.zeneto.api.store.dto.UpdateStoreRequest;
 import br.com.zeneto.api.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,16 +24,19 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -115,6 +119,51 @@ public class StoreController {
                             "timestamp":"2026-12-19T15:00:00Z"}""")))
     public StoreResponse findById(@PathVariable UUID id, @Parameter(hidden = true) Authentication authentication) {
         return storeService.findById(id, canViewInactive(authentication));
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Altera os dados de uma loja",
+            description = "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. "
+                    + "Latitude e longitude devem ser enviadas juntas.")
+    @ApiResponse(responseCode = "200", description = "Loja atualizada")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
+                            "status":400,"detail":"Um ou mais campos são inválidos.",\
+                            "instance":"/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
+                            "timestamp":"2026-12-19T15:00:00Z","errors":[{"field":"longitude",\
+                            "message":"latitude e longitude devem ser informadas juntas"}]}""")))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Loja não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public StoreResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateStoreRequest request) {
+        return storeService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Desativa uma loja", description = "Somente SUPERVISOR. Sem efeito se já estiver inativa.")
+    @ApiResponse(responseCode = "204", description = "Loja inativa")
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Loja não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public void deactivate(@PathVariable UUID id) {
+        storeService.deactivate(id);
+    }
+
+    @PatchMapping("/{id}/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Reativa uma loja", description = "Somente SUPERVISOR. Sem efeito se já estiver ativa.")
+    @ApiResponse(responseCode = "204", description = "Loja ativa")
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Loja não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public void activate(@PathVariable UUID id) {
+        storeService.activate(id);
     }
 
     /** Lista de quem pode, e não de quem não pode: um perfil novo nasce sem acesso às inativas. */

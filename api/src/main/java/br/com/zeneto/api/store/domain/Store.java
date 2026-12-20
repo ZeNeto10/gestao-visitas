@@ -9,10 +9,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
 
-/** Loja visitada pelos promotores. Nunca é excluída fisicamente, apenas desativada. */
+/**
+ * Loja visitada pelos promotores. Nunca é excluída fisicamente, apenas desativada.
+ *
+ * <p>{@code @DynamicUpdate} grava só as colunas alteradas: sem isso, editar uma loja poderia desfazer uma
+ * desativação simultânea.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "stores")
 public class Store {
 
@@ -53,15 +60,7 @@ public class Store {
         // exigido pelo JPA
     }
 
-    private Store(String name, String address, String city, BrazilianState state, String region,
-            double latitude, double longitude, Instant createdAt) {
-        this.name = name.trim();
-        this.address = address.trim();
-        this.city = city.trim();
-        this.state = state;
-        this.region = region.trim();
-        this.latitude = latitude;
-        this.longitude = longitude;
+    private Store(Instant createdAt) {
         this.active = true;
         this.createdAt = createdAt;
     }
@@ -69,7 +68,33 @@ public class Store {
     /** Cria uma loja ativa. Coordenadas em graus decimais (WGS 84). */
     public static Store create(String name, String address, String city, BrazilianState state, String region,
             double latitude, double longitude, Instant createdAt) {
-        return new Store(name, address, city, state, region, latitude, longitude, createdAt);
+        Store store = new Store(createdAt);
+        store.updateDetails(name, address, city, state, region);
+        store.relocate(latitude, longitude);
+        return store;
+    }
+
+    public void updateDetails(String newName, String newAddress, String newCity, BrazilianState newState,
+            String newRegion) {
+        this.name = newName.trim();
+        this.address = newAddress.trim();
+        this.city = newCity.trim();
+        this.state = newState;
+        this.region = newRegion.trim();
+    }
+
+    /** Altera as duas coordenadas de uma vez, para a loja nunca ficar em um ponto misto. */
+    public void relocate(double newLatitude, double newLongitude) {
+        this.latitude = newLatitude;
+        this.longitude = newLongitude;
+    }
+
+    public void activate() {
+        this.active = true;
+    }
+
+    public void deactivate() {
+        this.active = false;
     }
 
     public UUID getId() {

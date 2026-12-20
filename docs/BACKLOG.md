@@ -90,6 +90,7 @@
   - Sem o filtro `active`, retorna só lojas ativas; com `active=false`, só as inativas.
   - PROMOTER vê apenas lojas ativas, na listagem e na consulta por id, mesmo que envie `active=false`.
 - **S2.3** Como SUPERVISOR, quero atualizar, desativar (soft delete) e reativar uma loja. Loja inexistente retorna `404`.
+  - Alteração parcial; latitude e longitude só podem ser alteradas juntas (`400` se vier apenas uma).
 - **S2.4** Expandir o seed do perfil `dev` com 10 lojas contendo coordenadas reais de São Paulo.
 
 ### Sprint 3 — Visitas

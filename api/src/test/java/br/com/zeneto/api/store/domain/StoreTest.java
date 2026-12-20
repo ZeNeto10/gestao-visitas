@@ -30,4 +30,20 @@ class StoreTest {
     void shouldCoverAllFederativeUnits() {
         assertThat(BrazilianState.values()).hasSize(27);
     }
+
+    @Test
+    void shouldUpdateDetailsRelocateAndToggleActive() {
+        Store store = Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", -23.5, -46.6, NOW);
+
+        store.updateDetails(" Empório ", " Rua B, 2 ", " Niterói ", BrazilianState.RJ, " Leste ");
+        store.relocate(-22.9, -43.1);
+        store.deactivate();
+
+        assertThat(store).extracting(Store::getName, Store::getAddress, Store::getCity, Store::getState,
+                        Store::getRegion, Store::getLatitude, Store::getLongitude, Store::isActive)
+                .containsExactly("Empório", "Rua B, 2", "Niterói", BrazilianState.RJ, "Leste", -22.9, -43.1, false);
+
+        store.activate();
+        assertThat(store.isActive()).isTrue();
+    }
 }
