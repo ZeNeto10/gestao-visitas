@@ -1,19 +1,19 @@
 import { useLocation, useNavigate } from 'react-router'
-import { BackToStores } from '@/features/stores/BackToStores'
 import { StoreForm } from '@/features/stores/StoreForm'
 import { emptyValues } from '@/features/stores/storeFields'
-import { readLinkState, type StoreLinkState } from '@/features/stores/storeLinkState'
+import { readLinkState, type LinkState } from '@/shared/linkState'
 import { useCreateStore } from '@/features/stores/useStore'
+import { BackLink } from '@/shared/ui/BackLink'
 import { PageHeader } from '@/shared/ui/PageHeader'
 
 export function CreateStorePage() {
-  const { backTo } = readLinkState(useLocation().state)
+  const { backTo } = readLinkState(useLocation().state, '/lojas')
   const navigate = useNavigate()
   const create = useCreateStore()
 
   return (
     <>
-      <PageHeader title="Nova loja" action={<BackToStores to={backTo} />} />
+      <PageHeader title="Nova loja" action={<BackLink to={backTo}>Voltar às lojas</BackLink>} />
       <StoreForm
         values={emptyValues}
         submitLabel="Cadastrar loja"
@@ -22,7 +22,7 @@ export function CreateStorePage() {
         onSubmit={(data) => {
           create.mutate(data, {
             onSuccess: ({ id }) => {
-              const state: StoreLinkState = { backTo, notice: 'Loja cadastrada.' }
+              const state: LinkState = { backTo, notice: 'Loja cadastrada.' }
               void navigate(`/lojas/${id}`, { replace: true, state })
             },
           })

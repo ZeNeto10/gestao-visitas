@@ -11,6 +11,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Consulta de lojas no painel, com filtros e paginação, para ADMIN e SUPERVISOR.
 - Cadastro, edição, desativação e reativação de lojas no painel, para o SUPERVISOR, com a posição e o raio de check-in no mapa.
 - Consulta de visitas no painel, com filtros por período, promotor, loja e situação, inclusive promotores e lojas inativos, para ADMIN e SUPERVISOR.
+- Agendamento de visitas no painel, com loja, promotor, data, observações e checklist, para o SUPERVISOR.
 - Aviso no painel 5 minutos antes de a sessão expirar.
 - CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
 - Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.

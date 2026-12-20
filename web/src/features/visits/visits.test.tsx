@@ -7,30 +7,7 @@ import { pageOf } from '@/test/page'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
-import { store } from '@/test/stores'
-
-const MARIA = { id: '019b0a7e-0000-7000-8000-000000000001', name: 'Maria Souza' }
-const PEDRO = { id: '019b0a7e-0000-7000-8000-000000000002', name: 'Pedro Antigo' }
-const MERCADO = store('Mercado Aurora', { id: '019b0a7e-0000-7000-8000-000000000003' })
-const CLOSED = store('Empório Fechado', { active: false })
-
-function visit(changes: Partial<VisitSummary> = {}): VisitSummary {
-  const { id, name, address, city, state } = MERCADO
-  return {
-    id: crypto.randomUUID(),
-    store: { id, name, address, city, state },
-    promoter: MARIA,
-    supervisor: { id: '2', name: 'Bruno Barbosa' },
-    scheduledDate: '2026-12-21',
-    status: 'SCHEDULED',
-    notes: null,
-    completedWithPendingItems: null,
-    pendingItemsCount: null,
-    closedBySupervisor: false,
-    createdAt: '2026-12-19T15:00:00Z',
-    ...changes,
-  }
-}
+import { CLOSED, MARIA, MERCADO, PEDRO, visit } from '@/test/visits'
 
 /** Responde às visitas e guarda os filtros recebidos. */
 function serveVisits(visits: VisitSummary[], total = visits.length) {

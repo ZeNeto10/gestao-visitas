@@ -9,6 +9,8 @@ export interface FieldProps {
   /** Orientação de preenchimento, sempre visível. */
   hint?: string
   error?: string | undefined
+  /** Só para leitores de tela, quando o visual já diz o que é o campo. */
+  hideLabel?: boolean
 }
 
 interface ControlProps {
@@ -23,6 +25,7 @@ export function Field({
   label,
   hint,
   error,
+  hideLabel = false,
   children,
 }: FieldProps & { children: (control: ControlProps) => ReactNode }) {
   const id = useId()
@@ -32,7 +35,7 @@ export function Field({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-medium">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 block font-medium'}>
         {label}
       </label>
       {children({
