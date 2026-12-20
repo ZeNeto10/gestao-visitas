@@ -211,6 +211,7 @@ Ajustes encontrados na revisão completa do projeto:
 - **S8.3** Lojas, cadastro e edição: raio próprio ou padrão, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização e a atribuição do OpenStreetMap; a tela funciona sem ele.
 - **S8.3.1** API: `GET /api/v1/settings/check-in`, para SUPERVISOR e ADMIN, com o raio de check-in padrão e os limites do raio por loja. O painel passa a usar esses valores no mapa e na validação.
 - **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
+- **S8.4.1** API: `GET /api/v1/promoters/{id}`, para SUPERVISOR e ADMIN, com id, nome e se está ativo; quem não é promotor responde `404`. No painel, o filtro de visitas mostra o nome do promotor e da loja ao recarregar ou abrir um link, e ganha a opção de incluir lojas inativas.
 - **S8.5** Agendamento com loja, promotor, data, observações e checklist, com as mensagens de erro da API.
 - **S8.6** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
   - Autor do cancelamento e da não realização: "Você", "Outro supervisor" ou "Sistema", no cancelamento automático. O ADMIN vê "Um supervisor" no lugar dos dois primeiros. Registros anteriores à v1.1.0 aparecem como "Não informado".

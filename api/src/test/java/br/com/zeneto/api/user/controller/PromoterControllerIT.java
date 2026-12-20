@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,12 +69,9 @@ class PromoterControllerIT {
 
     @Test
     void shouldReturnOnlyIdAndName() {
-        User joao = userRepository.findAll().stream().filter(user -> user.getName().equals("João Lima")).findFirst()
-                .orElseThrow();
-
         assertThat(list("SUPERVISOR", "?name=lima")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 {"content": [{"id": "%s", "name": "João Lima"}],
-                 "page": {"size": 20, "number": 0, "totalElements": 1, "totalPages": 1}}""".formatted(joao.getId()));
+                 "page": {"size": 20, "number": 0, "totalElements": 1, "totalPages": 1}}""".formatted(idOf("João Lima")));
     }
 
     @ParameterizedTest
@@ -138,6 +136,48 @@ class PromoterControllerIT {
     void shouldForbidPromoterAndRequireToken() {
         assertThat(list("PROMOTER", "")).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.get().uri(PROMOTERS)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ADMIN, Maria Souza, true", "SUPERVISOR, Maria Souza, true", "SUPERVISOR, Pedro Souza, false"})
+    void shouldFindPromoterByIdEvenWhenInactive(String role, String name, boolean active) {
+        UUID id = idOf(name);
+
+        assertThat(find(role, id)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+                {"id": "%s", "name": "%s", "active": %s}""".formatted(id, name, active));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Sônia Supervisora", "Alice Administradora"})
+    void shouldReturnNotFoundWhenUserIsNotPromoter(String name) {
+        assertPromoterNotFound(idOf(name));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenPromoterDoesNotExist() {
+        assertPromoterNotFound(UUID.randomUUID());
+    }
+
+    @Test
+    void shouldForbidPromoterAndRequireTokenToFindById() {
+        UUID id = idOf("Maria Souza");
+
+        assertThat(find("PROMOTER", id)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.get().uri(PROMOTERS + "/{id}", id)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private void assertPromoterNotFound(UUID id) {
+        assertThat(find("SUPERVISOR", id)).hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.detail").isEqualTo("Promotor não encontrado.");
+    }
+
+    private MvcTestResult find(String role, UUID id) {
+        return mvc.get().uri(PROMOTERS + "/{id}", id).with(user("ana").roles(role)).exchange();
+    }
+
+    private UUID idOf(String name) {
+        return userRepository.findAll().stream().filter(user -> user.getName().equals(name)).findFirst().orElseThrow()
+                .getId();
     }
 
     private void assertInvalid(String parameter, String value) {

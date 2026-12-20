@@ -515,6 +515,27 @@
         "required" : [ "detail", "instance", "status", "timestamp", "title", "type" ],
         "type" : "object"
       },
+      "PromoterDetailsResponse" : {
+        "description" : "Promotor consultado pelo id",
+        "properties" : {
+          "active" : {
+            "description" : "Se o promotor está ativo",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "id", "name" ],
+        "type" : "object"
+      },
       "PromoterResponse" : {
         "description" : "Promotor, só com o necessário para escolher um",
         "properties" : {
@@ -1552,6 +1573,89 @@
           }
         },
         "summary" : "Lista promotores com paginação e busca por nome",
+        "tags" : [ "Promotores" ]
+      }
+    },
+    "/api/v1/promoters/{id}" : {
+      "get" : {
+        "description" : "Somente ADMIN e SUPERVISOR. Traz também os inativos. Um usuário que não é promotor responde 404.",
+        "operationId" : "promoterFindById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PromoterDetailsResponse"
+                }
+              }
+            },
+            "description" : "Promotor encontrado"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Promotor não encontrado.",
+                  "instance" : "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Promotor não encontrado"
+          }
+        },
+        "summary" : "Consulta um promotor pelo id",
         "tags" : [ "Promotores" ]
       }
     },
