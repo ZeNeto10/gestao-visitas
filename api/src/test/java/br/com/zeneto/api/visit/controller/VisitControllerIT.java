@@ -197,6 +197,35 @@ class VisitControllerIT {
         assertFieldErrors(schedule(supervisor, json), fields.split(","));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "\"99999-01-01\"", "\"+99999-01-01\"", "\"+999999999-12-31\"", "\"-0001-01-01\"", "\"0000-01-01\"",
+        "\"2026-02-30\"", "\"2026-13-01\"", "\"21/12/2026\"", "\"2026-12-21T02:00:00Z\"", "\"amanhã\"", "\"\"", "\" \"",
+        "20808", "1.5", "true", "{}", "[2026, 13, 45]", "[99999, 1, 1]"
+    })
+    void shouldReturnBadRequestWhenScheduledDateIsExtremeOrMalformed(String date) {
+        String json = json(store.getId(), promoter.getId(), "DATE").replace("\"DATE\"", date);
+
+        assertFieldErrors(schedule(supervisor, json), "scheduledDate");
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenScheduledDateIsNumberBeyondLongRange() {
+        String json = json(store.getId(), promoter.getId(), "DATE").replace("\"DATE\"", "99999999999999999999");
+
+        assertThat(schedule(supervisor, json)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void shouldReturnUnprocessableWhenDateIsValidButBeyondOneYearOrInDistantPast() {
+        for (String date : List.of("9999-12-31", LocalDate.now().plusYears(1).plusDays(2).toString())) {
+            assertBusinessRule(json(store.getId(), promoter.getId(), date),
+                    "A visita só pode ser agendada com até 1 ano de antecedência.");
+        }
+        assertBusinessRule(json(store.getId(), promoter.getId(), "0001-01-01"),
+                "A visita não pode ser agendada para uma data passada.");
+    }
+
     @Test
     void shouldReturnBadRequestPointingToInvalidChecklistItemAndNotes() {
         String base = json(store.getId(), promoter.getId(), DATE.toString()).replace("}", "");

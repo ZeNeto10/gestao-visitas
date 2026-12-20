@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.core.MethodParameter;
 import org.springframework.data.core.PropertyReferenceException;
@@ -85,7 +86,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Stream<FieldViolation> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage()));
+                .map(error -> new FieldViolation(error.getField(), message(error)));
         Stream<FieldViolation> globalErrors = ex.getBindingResult().getGlobalErrors().stream()
                 .map(error -> new FieldViolation(error.getObjectName(), error.getDefaultMessage()));
         ProblemDetail body = validationProblem(Stream.concat(fieldErrors, globalErrors));
@@ -119,7 +120,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail body = ex.getCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()
-                ? validationProblem(Stream.of(new FieldViolation(fieldName(mismatch), conversionMessage(mismatch))))
+                ? validationProblem(Stream.of(new FieldViolation(fieldName(mismatch), conversionMessage(mismatch.getTargetType()))))
                 : problem(HttpStatus.BAD_REQUEST, "malformed-request", "Requisição malformada", MALFORMED_BODY_DETAIL);
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
@@ -259,9 +260,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .replaceFirst("^\\.", "");
     }
 
+    /** A mensagem padrão do Spring para erro de conversão é em inglês e expõe classes internas. */
+    private static String message(FieldError error) {
+        return error.contains(TypeMismatchException.class)
+                ? conversionMessage(error.unwrap(TypeMismatchException.class).getRequiredType())
+                : error.getDefaultMessage();
+    }
+
     /** Não repete o valor recebido; para enums, informa os valores aceitos. */
-    private static String conversionMessage(MismatchedInputException ex) {
-        return Optional.<Class<?>>ofNullable(ex.getTargetType())
+    private static String conversionMessage(Class<?> targetType) {
+        return Optional.<Class<?>>ofNullable(targetType)
                 .map(type -> (Object[]) type.getEnumConstants())
                 .map(constants -> "valor inválido; valores aceitos: "
                         + Arrays.stream(constants).map(Object::toString).collect(Collectors.joining(", ")))

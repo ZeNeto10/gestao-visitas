@@ -3,6 +3,7 @@ package br.com.zeneto.api.visit.service;
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.shared.persistence.ConstraintViolations;
+import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.shared.time.OperationCalendar;
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.store.repository.StoreRepository;
@@ -11,13 +12,19 @@ import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
+import br.com.zeneto.api.visit.dto.VisitFilter;
 import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
 import br.com.zeneto.api.visit.mapper.VisitMapper;
 import br.com.zeneto.api.visit.repository.VisitRepository;
+import br.com.zeneto.api.visit.repository.VisitSpecifications;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,6 +79,21 @@ public class VisitService {
             }
             throw ex;
         }
+    }
+
+    /**
+     * Lista visitas, sem o checklist.
+     *
+     * @param canViewAll se {@code false}, só as visitas do próprio usuário, qualquer que seja o filtro de promotor
+     */
+    public Page<VisitSummaryResponse> findAll(VisitFilter filter, UUID currentUserId, boolean canViewAll,
+            Pageable pageable) {
+        Specification<Visit> specification = Specification.allOf(
+                VisitSpecifications.promoterIs(canViewAll ? filter.promoterId() : currentUserId),
+                VisitSpecifications.scheduledBetween(filter.from(), filter.to()),
+                VisitSpecifications.storeIs(filter.storeId()),
+                VisitSpecifications.statusIs(filter.status()));
+        return visitRepository.findAll(specification, StableOrder.of(pageable)).map(visitMapper::toSummary);
     }
 
     /**

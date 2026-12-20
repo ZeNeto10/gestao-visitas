@@ -54,6 +54,14 @@ class VisitTest {
     }
 
     @Test
+    void shouldLimitSchedulingToOneYearInAdvance() {
+        assertThat(schedule(promoter, TODAY.plusYears(1), List.of()).getScheduledDate())
+                .isEqualTo(LocalDate.of(2027, 12, 19));
+        assertRejected(promoter, TODAY.plusYears(1).plusDays(1), Visit.DATE_TOO_FAR);
+        assertRejected(promoter, LocalDate.MAX, Visit.DATE_TOO_FAR);
+    }
+
+    @Test
     void shouldRejectInactiveStore() {
         store.deactivate();
 

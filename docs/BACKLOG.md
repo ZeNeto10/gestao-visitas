@@ -44,6 +44,7 @@
 8. Lojas com visitas vinculadas não podem ser excluídas fisicamente: usar desativação (soft delete via `active = false`).
 9. Um promotor não pode ter duas visitas à mesma loja no mesmo dia (`409`). Só contam visitas `SCHEDULED`, `IN_PROGRESS` ou `COMPLETED`: `CANCELED` e `MISSED` permitem reagendar no mesmo dia.
 10. Toda regra de "dia" (hoje, semana, mesmo dia, visitas futuras) usa o fuso da operação (`America/Sao_Paulo` por padrão), nunca UTC. "Visitas futuras" incluem as de hoje ainda não iniciadas.
+11. Uma visita só pode ser agendada com até 1 ano de antecedência, contado a partir de hoje (`422`).
 
 ---
 
@@ -96,8 +97,11 @@
 - **S2.4** Expandir o seed do perfil `dev` com 10 lojas (9 ativas e 1 inativa) contendo coordenadas reais de São Paulo, conferidas no OpenStreetMap.
 
 ### Sprint 3 — Visitas
-- **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1, 2, 9 e 10), e consultar uma visita pelo id (PROMOTER só as próprias). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
+- **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1, 2, 9, 10 e 11), e consultar uma visita pelo id (PROMOTER só as próprias). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
 - **S3.2** Como SUPERVISOR, quero listar visitas com paginação e filtros por data, promotor, loja e status usando `JpaSpecificationExecutor` e `@EntityGraph`.
+  - Período por `from` e `to`, opcionais e inclusivos (regra 10); `from` maior que `to` retorna `400`.
+  - PROMOTER vê apenas as próprias visitas; o filtro por outro promotor é ignorado, sem erro.
+  - Datas extremas ou mal formatadas retornam `400` ou `422`, nunca `500`, na listagem e no agendamento.
 - **S3.3** Como PROMOTER, quero listar apenas minhas visitas do dia e da semana.
 - **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
 - **S3.5** Como SUPERVISOR ou ADMIN, quero que desativar uma loja ou um promotor cancele automaticamente as visitas futuras correspondentes.

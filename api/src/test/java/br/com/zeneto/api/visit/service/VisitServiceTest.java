@@ -87,6 +87,17 @@ class VisitServiceTest {
     }
 
     @Test
+    void shouldMoveOneYearLimitOnlyAtMidnightInSaoPaulo() {
+        LocalDate dec20NextYear = LocalDate.of(2027, 12, 20);
+
+        // Em UTC já é dia 20, mas o limite ainda é contado a partir do dia 19
+        assertThatThrownBy(() -> serviceAt(ONE_SECOND_BEFORE_MIDNIGHT).schedule(request(dec20NextYear), SUPERVISOR_ID))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThat(serviceAt(MIDNIGHT).schedule(request(dec20NextYear), SUPERVISOR_ID).scheduledDate())
+                .isEqualTo(dec20NextYear);
+    }
+
+    @Test
     void shouldRejectWhenBlockingVisitExistsOnSameDay() {
         when(visitRepository.existsByPromoterIdAndStoreIdAndScheduledDateAndStatusIn(eq(PROMOTER_ID), eq(STORE_ID),
                 eq(DEC_19), eq(VisitStatus.BLOCKING_NEW_VISIT))).thenReturn(true);

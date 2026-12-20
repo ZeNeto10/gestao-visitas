@@ -1,8 +1,10 @@
 package br.com.zeneto.api.visit.mapper;
 
+import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -11,7 +13,7 @@ public class VisitMapper {
     public VisitResponse toResponse(Visit visit) {
         return new VisitResponse(
                 visit.getId(),
-                new VisitResponse.Reference(visit.getStore().getId(), visit.getStore().getName()),
+                toReference(visit.getStore()),
                 toReference(visit.getPromoter()),
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
@@ -21,6 +23,22 @@ public class VisitMapper {
                         .map(item -> new VisitResponse.Item(item.getId(), item.getDescription(), item.isDone()))
                         .toList(),
                 visit.getCreatedAt());
+    }
+
+    public VisitSummaryResponse toSummary(Visit visit) {
+        return new VisitSummaryResponse(
+                visit.getId(),
+                toReference(visit.getStore()),
+                toReference(visit.getPromoter()),
+                toReference(visit.getSupervisor()),
+                visit.getScheduledDate(),
+                visit.getStatus(),
+                visit.getNotes(),
+                visit.getCreatedAt());
+    }
+
+    private static VisitResponse.Reference toReference(Store store) {
+        return new VisitResponse.Reference(store.getId(), store.getName());
     }
 
     private static VisitResponse.Reference toReference(User user) {

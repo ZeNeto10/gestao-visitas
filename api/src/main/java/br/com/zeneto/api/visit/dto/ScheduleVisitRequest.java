@@ -1,5 +1,6 @@
 package br.com.zeneto.api.visit.dto;
 
+import br.com.zeneto.api.shared.validation.FourDigitYear;
 import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -21,8 +22,9 @@ public record ScheduleVisitRequest(
         @NotNull
         UUID promoterId,
 
-        @Schema(description = "Data da visita no fuso da operação; hoje ou futura", example = "2026-12-21")
+        @Schema(description = "Data da visita no fuso da operação; de hoje até 1 ano à frente", example = "2026-12-21")
         @NotNull
+        @FourDigitYear
         LocalDate scheduledDate,
 
         @Schema(description = "Observações; aceita quebras de linha", example = "Conferir a gôndola de bebidas",
