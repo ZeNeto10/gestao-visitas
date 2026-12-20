@@ -118,4 +118,5 @@
 ---
 
 ## 6. Tarefas Futuras (pós-MVP)
+- **Primeiro ADMIN em produção (antes do deploy):** criar a partir de variáveis de ambiente, somente quando não existir nenhum ADMIN. Hoje não há como criá-lo, porque `/api/v1/users` exige um ADMIN e o seed é exclusivo do perfil `dev`.
 - **Perfil `demo` para o deploy do portfólio:** Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. O Swagger é público somente no perfil `dev` (S1.3) e o seed é exclusivo dele (S1.4).

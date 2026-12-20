@@ -25,13 +25,27 @@ cd api
 
 Se mudar `DB_PORT` ou as credenciais no `.env`, exporte também `DB_PORT`, `DB_USERNAME` e `DB_PASSWORD` no terminal da API: ela não lê o `.env`.
 
+### Credenciais de teste
+
+> **Apenas para desenvolvimento.** Os usuários são fictícios e só são criados no perfil `dev`. Nunca use essa senha em outro ambiente.
+
+A senha de todos é `Dev@12345`.
+
+| Perfil de acesso | E-mails |
+|---|---|
+| ADMIN | `admin@example.com` |
+| SUPERVISOR | `supervisor1@example.com`, `supervisor2@example.com` |
+| PROMOTER | `promoter1@example.com` a `promoter5@example.com` |
+
+O seed roda a cada inicialização, cria só quem falta e não altera usuários existentes.
+
 ### Perfis
 
 **Não há perfil padrão.** Sem um perfil ativo, a aplicação falha na inicialização, para nunca subir por engano com configuração de desenvolvimento.
 
 | Perfil | Uso | Configuração |
 |---|---|---|
-| `dev` | Máquina local | Banco do `docker-compose.yml` e Swagger público |
+| `dev` | Máquina local | Banco do `docker-compose.yml`, Swagger público e usuários de teste |
 | `test` | Testes automatizados | Banco via Testcontainers |
 | `prod` | Produção | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_PRIVATE_KEY` obrigatórias; Swagger desabilitado |
 
@@ -66,4 +80,5 @@ Em `api/`:
 ## Ideias futuras
 
 - Refresh token e revogação de JWT.
+- Criação do primeiro ADMIN em produção por variáveis de ambiente.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
