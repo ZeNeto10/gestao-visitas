@@ -1,0 +1,49 @@
+package br.com.zeneto.api.visit.dto;
+
+import br.com.zeneto.api.visit.domain.VisitStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@Schema(description = "Visita com seu checklist")
+public record VisitResponse(
+
+        @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92")
+        UUID id,
+
+        Reference store,
+
+        Reference promoter,
+
+        @Schema(description = "Quem agendou")
+        Reference supervisor,
+
+        @Schema(description = "Data no fuso da operação", example = "2026-12-21")
+        LocalDate scheduledDate,
+
+        @Schema(example = "SCHEDULED")
+        VisitStatus status,
+
+        @Schema(example = "Conferir a gôndola de bebidas", nullable = true)
+        String notes,
+
+        List<Item> checklist,
+
+        @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
+        Instant createdAt) {
+
+    @Schema(name = "VisitReference", description = "Identificação resumida")
+    public record Reference(
+            @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90") UUID id,
+            @Schema(example = "Mercado Aurora") String name) {
+    }
+
+    @Schema(name = "ChecklistItem", description = "Item do checklist")
+    public record Item(
+            @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93") UUID id,
+            @Schema(example = "Fotografar a gôndola") String description,
+            @Schema(example = "false") boolean done) {
+    }
+}

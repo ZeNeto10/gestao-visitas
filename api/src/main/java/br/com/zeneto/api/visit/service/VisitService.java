@@ -1,0 +1,91 @@
+package br.com.zeneto.api.visit.service;
+
+import br.com.zeneto.api.shared.exception.ConflictException;
+import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.persistence.ConstraintViolations;
+import br.com.zeneto.api.shared.time.OperationCalendar;
+import br.com.zeneto.api.store.domain.Store;
+import br.com.zeneto.api.store.repository.StoreRepository;
+import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.user.repository.UserRepository;
+import br.com.zeneto.api.visit.domain.Visit;
+import br.com.zeneto.api.visit.domain.VisitStatus;
+import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
+import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.mapper.VisitMapper;
+import br.com.zeneto.api.visit.repository.VisitRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class VisitService {
+
+    static final String VISIT_NOT_FOUND = "Visita não encontrada.";
+    static final String STORE_NOT_FOUND = "Loja não encontrada.";
+    static final String PROMOTER_NOT_FOUND = "Promotor não encontrado.";
+    static final String SUPERVISOR_NOT_FOUND = "Supervisor não encontrado.";
+    static final String VISIT_ALREADY_SCHEDULED = "Este promotor já tem uma visita a esta loja nesta data.";
+
+    private static final String UNIQUE_VISIT_CONSTRAINT = "uk_visits_promoter_store_date";
+
+    private final VisitRepository visitRepository;
+    private final StoreRepository storeRepository;
+    private final UserRepository userRepository;
+    private final VisitMapper visitMapper;
+    private final OperationCalendar calendar;
+    private final Clock clock;
+
+    public VisitService(VisitRepository visitRepository, StoreRepository storeRepository,
+            UserRepository userRepository, VisitMapper visitMapper, OperationCalendar calendar, Clock clock) {
+        this.visitRepository = visitRepository;
+        this.storeRepository = storeRepository;
+        this.userRepository = userRepository;
+        this.visitMapper = visitMapper;
+        this.calendar = calendar;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public VisitResponse schedule(ScheduleVisitRequest request, UUID supervisorId) {
+        Store store = storeRepository.findById(request.storeId())
+                .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
+        User promoter = getUser(request.promoterId(), PROMOTER_NOT_FOUND);
+        User supervisor = getUser(supervisorId, SUPERVISOR_NOT_FOUND);
+        Visit visit = Visit.schedule(store, promoter, supervisor, request.scheduledDate(), request.notes(),
+                request.checklist(), calendar.today(), Instant.now(clock));
+
+        if (visitRepository.existsByPromoterIdAndStoreIdAndScheduledDateAndStatusIn(request.promoterId(),
+                request.storeId(), request.scheduledDate(), VisitStatus.BLOCKING_NEW_VISIT)) {
+            throw new ConflictException(VISIT_ALREADY_SCHEDULED);
+        }
+        try {
+            return visitMapper.toResponse(visitRepository.saveAndFlush(visit));
+        } catch (DataIntegrityViolationException ex) {
+            // Agendamentos simultâneos passam pela consulta acima: o índice único decide.
+            if (ConstraintViolations.isViolationOf(ex, UNIQUE_VISIT_CONSTRAINT)) {
+                throw new ConflictException(VISIT_ALREADY_SCHEDULED);
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * Consulta uma visita. Para quem só vê as próprias, a visita de outro promotor é indistinguível de uma
+     * inexistente.
+     */
+    public VisitResponse findById(UUID id, UUID currentUserId, boolean canViewAll) {
+        return visitRepository.findWithDetailsById(id)
+                .filter(visit -> canViewAll || visit.belongsTo(currentUserId))
+                .map(visitMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException(VISIT_NOT_FOUND));
+    }
+
+    private User getUser(UUID id, String notFoundMessage) {
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
+    }
+}

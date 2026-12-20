@@ -1,5 +1,6 @@
 package br.com.zeneto.api.store.controller;
 
+import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
@@ -17,7 +18,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
-import java.util.Set;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -28,7 +28,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,8 +48,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class StoreController {
 
     static final String PROBLEM_JSON = "application/problem+json";
-
-    private static final Set<String> ROLES_THAT_VIEW_INACTIVE = Set.of("ROLE_ADMIN", "ROLE_SUPERVISOR");
 
     private final StoreService storeService;
 
@@ -166,10 +163,7 @@ public class StoreController {
         storeService.activate(id);
     }
 
-    /** Lista de quem pode, e não de quem não pode: um perfil novo nasce sem acesso às inativas. */
     private static boolean canViewInactive(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(ROLES_THAT_VIEW_INACTIVE::contains);
+        return Roles.hasAny(authentication, "ADMIN", "SUPERVISOR");
     }
 }
