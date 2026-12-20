@@ -79,6 +79,8 @@ flowchart TB
 | [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
 | [0010](../docs/adr/0010-login-rate-limiting.md) | Limite de tentativas de login |
 
+As decisões do painel, dos ADRs 0011 a 0013, estão no [README dele](../web/README.md#decisões-de-arquitetura-adrs).
+
 ## Endpoints
 
 Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exemplos estão no Swagger.
