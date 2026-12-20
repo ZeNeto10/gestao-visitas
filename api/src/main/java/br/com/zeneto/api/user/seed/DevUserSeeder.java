@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Usuários fictícios para desenvolvimento local (credenciais documentadas no README).
+ * Usuários fictícios para desenvolvimento local (credenciais documentadas em api/README.md).
  *
  * <p>Idempotente: cria só os e-mails que ainda não existem e nunca altera usuários existentes.
  */
