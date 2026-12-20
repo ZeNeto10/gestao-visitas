@@ -1,0 +1,5012 @@
+{
+  "components" : {
+    "schemas" : {
+      "CancelVisitRequest" : {
+        "description" : "Cancelamento de visita",
+        "properties" : {
+          "reason" : {
+            "description" : "Motivo do cancelamento",
+            "example" : "Loja em reforma",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ChangePasswordRequest" : {
+        "description" : "Troca da própria senha",
+        "properties" : {
+          "currentPassword" : {
+            "description" : "Senha atual",
+            "example" : "S3nh@Forte",
+            "minLength" : 1,
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "newPassword" : {
+            "description" : "Nova senha, diferente da atual, com no mínimo 8 caracteres e no máximo 72 bytes",
+            "example" : "N0va@Senha",
+            "maxLength" : 2147483647,
+            "minLength" : 8,
+            "type" : "string",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "CheckInRequest" : {
+        "description" : "Localização do promotor no check-in",
+        "properties" : {
+          "accuracy" : {
+            "description" : "Precisão do GPS em metros; opcional, guardada só para auditoria",
+            "example" : 12.5,
+            "format" : "double",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "latitude" : {
+            "description" : "Latitude em graus decimais",
+            "example" : -23.561414,
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "description" : "Longitude em graus decimais",
+            "example" : -46.655881,
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          }
+        },
+        "required" : [ "latitude", "longitude" ],
+        "type" : "object"
+      },
+      "CheckOutRequest" : {
+        "description" : "Localização do promotor no check-out; opcional, guardada só para auditoria",
+        "properties" : {
+          "accuracy" : {
+            "description" : "Precisão do GPS em metros",
+            "example" : 12.5,
+            "format" : "double",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "latitude" : {
+            "description" : "Latitude em graus decimais; enviar junto com a longitude",
+            "example" : -23.561414,
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "description" : "Longitude em graus decimais; enviar junto com a latitude",
+            "example" : -46.655881,
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : [ "number", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "ChecklistItem" : {
+        "description" : "Item do checklist",
+        "properties" : {
+          "description" : {
+            "example" : "Fotografar a gôndola",
+            "type" : "string"
+          },
+          "done" : {
+            "example" : false,
+            "type" : "boolean"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "done", "id" ],
+        "type" : "object"
+      },
+      "CloseVisitRequest" : {
+        "description" : "Encerramento de visita pelo supervisor",
+        "properties" : {
+          "reason" : {
+            "description" : "Motivo, opcional",
+            "example" : "Promotor esqueceu o check-out",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CreateStoreRequest" : {
+        "description" : "Dados para cadastro de loja",
+        "properties" : {
+          "address" : {
+            "description" : "Endereço",
+            "example" : "Avenida Paulista, 1578",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "checkInRadiusMeters" : {
+            "description" : "Raio de check-in em metros, de 50 a 1000; ausente usa o padrão (100)",
+            "example" : 200,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 50,
+            "type" : [ "integer", "null" ]
+          },
+          "city" : {
+            "description" : "Cidade",
+            "example" : "São Paulo",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "latitude" : {
+            "description" : "Latitude em graus decimais",
+            "example" : -23.561414,
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "description" : "Longitude em graus decimais",
+            "example" : -46.655881,
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
+          "name" : {
+            "description" : "Nome da loja",
+            "example" : "Mercado Paulista",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "region" : {
+            "description" : "Região de atendimento, definida pela operação",
+            "example" : "Centro",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Sigla da UF",
+            "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
+            "example" : "SP",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "city", "latitude", "longitude", "name", "region", "state" ],
+        "type" : "object"
+      },
+      "CreateUserRequest" : {
+        "description" : "Dados para cadastro de usuário",
+        "properties" : {
+          "email" : {
+            "description" : "E-mail (único, sem diferenciar maiúsculas)",
+            "example" : "maria.souza@example.com",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Nome completo",
+            "example" : "Maria Souza",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "password" : {
+            "description" : "Senha com no mínimo 8 caracteres e no máximo 72 bytes",
+            "example" : "S3nh@Forte",
+            "maxLength" : 2147483647,
+            "minLength" : 8,
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "role" : {
+            "description" : "Perfil de acesso",
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "PROMOTER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "password", "role" ],
+        "type" : "object"
+      },
+      "CurrentUserResponse" : {
+        "description" : "Usuário logado",
+        "properties" : {
+          "email" : {
+            "example" : "maria.souza@example.com",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "Perfil atual; pode ser diferente do que está no token, se mudou depois do login",
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "SUPERVISOR",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "name", "role" ],
+        "type" : "object"
+      },
+      "DeactivationResponse" : {
+        "description" : "Resultado da desativação",
+        "properties" : {
+          "canceledVisits" : {
+            "description" : "Visitas agendadas, de hoje em diante, canceladas automaticamente",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "canceledVisits" ],
+        "type" : "object"
+      },
+      "FieldViolation" : {
+        "description" : "Campo inválido",
+        "properties" : {
+          "field" : {
+            "description" : "Caminho do campo na requisição",
+            "example" : "checklist[0]",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "Motivo, em português",
+            "type" : "string"
+          }
+        },
+        "required" : [ "field", "message" ],
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "description" : "Credenciais de acesso",
+        "properties" : {
+          "email" : {
+            "description" : "E-mail cadastrado",
+            "example" : "maria.souza@example.com",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "description" : "Senha",
+            "example" : "S3nh@Forte",
+            "minLength" : 1,
+            "type" : "string",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "LoginResponse" : {
+        "description" : "Token de acesso emitido",
+        "properties" : {
+          "accessToken" : {
+            "description" : "JWT assinado com RS256",
+            "example" : "eyJhbGciOiJSUzI1NiJ9...",
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "description" : "Validade do token em segundos",
+            "example" : 3600,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tokenType" : {
+            "description" : "Tipo do token",
+            "example" : "Bearer",
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessToken", "expiresIn", "tokenType" ],
+        "type" : "object"
+      },
+      "MarkChecklistItemRequest" : {
+        "description" : "Situação do item do checklist",
+        "properties" : {
+          "done" : {
+            "description" : "true marca o item como feito; false desmarca",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "done" ],
+        "type" : "object"
+      },
+      "MissVisitRequest" : {
+        "description" : "Registro de visita não realizada",
+        "properties" : {
+          "reason" : {
+            "description" : "Motivo, opcional",
+            "example" : "Promotor não compareceu",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PageMetadata" : {
+        "properties" : {
+          "number" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "number", "size", "totalElements", "totalPages" ],
+        "type" : "object"
+      },
+      "PagedModelPromoterResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PromoterResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PagedModelStoreResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoreResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PagedModelUserResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UserResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PagedModelVisitSummaryResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VisitSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "ProblemDetail" : {
+        "description" : "Erro no formato RFC 7807/9457",
+        "properties" : {
+          "detail" : {
+            "description" : "Mensagem para o usuário, em português",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Campos inválidos; presente só em erros de validação",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldViolation"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "description" : "Caminho da requisição",
+            "format" : "uri-reference",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Status HTTP",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "Horário em UTC (ISO-8601)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "Resumo do tipo de erro",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "Identificador estável do tipo de erro",
+            "example" : "urn:gestao-visitas:problem:validation-error",
+            "format" : "uri",
+            "type" : "string"
+          }
+        },
+        "required" : [ "detail", "instance", "status", "timestamp", "title", "type" ],
+        "type" : "object"
+      },
+      "PromoterResponse" : {
+        "description" : "Promotor, só com o necessário para escolher um",
+        "properties" : {
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "ResetPasswordRequest" : {
+        "description" : "Redefinição da senha de outro usuário",
+        "properties" : {
+          "newPassword" : {
+            "description" : "Nova senha com no mínimo 8 caracteres e no máximo 72 bytes",
+            "example" : "N0va@Senha",
+            "maxLength" : 2147483647,
+            "minLength" : 8,
+            "type" : "string",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "newPassword" ],
+        "type" : "object"
+      },
+      "ScheduleVisitRequest" : {
+        "description" : "Dados para agendamento de visita",
+        "properties" : {
+          "checklist" : {
+            "description" : "Itens iniciais do checklist, na ordem de exibição; opcional",
+            "example" : [ "Fotografar a gôndola", "Repor o estoque" ],
+            "items" : {
+              "maxLength" : 200,
+              "minLength" : 0,
+              "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "notes" : {
+            "description" : "Observações; aceita quebras de linha",
+            "example" : "Conferir a gôndola de bebidas",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "[[\\P{Cc}\\r\\n\\t]&&[^\\p{Cs}]]*",
+            "type" : "string"
+          },
+          "promoterId" : {
+            "description" : "Usuário ativo com perfil PROMOTER",
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "scheduledDate" : {
+            "description" : "Data da visita no fuso da operação; de hoje até 1 ano à frente",
+            "example" : "2026-12-21",
+            "format" : "date",
+            "type" : "string"
+          },
+          "storeId" : {
+            "description" : "Loja ativa a visitar",
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "promoterId", "scheduledDate", "storeId" ],
+        "type" : "object"
+      },
+      "StoreResponse" : {
+        "description" : "Loja cadastrada",
+        "properties" : {
+          "active" : {
+            "example" : true,
+            "type" : "boolean"
+          },
+          "address" : {
+            "example" : "Avenida Paulista, 1578",
+            "type" : "string"
+          },
+          "checkInRadiusMeters" : {
+            "description" : "Raio de check-in em metros; nulo usa o padrão (100)",
+            "example" : 200,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "city" : {
+            "example" : "São Paulo",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "description" : "Data de criação em UTC (ISO-8601)",
+            "example" : "2026-12-19T15:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "latitude" : {
+            "example" : -23.561414,
+            "format" : "double",
+            "type" : "number"
+          },
+          "longitude" : {
+            "example" : -46.655881,
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "example" : "Mercado Paulista",
+            "type" : "string"
+          },
+          "region" : {
+            "example" : "Centro",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
+            "example" : "SP",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "address", "checkInRadiusMeters", "city", "createdAt", "id", "latitude", "longitude", "name", "region", "state" ],
+        "type" : "object"
+      },
+      "UpdateStoreRequest" : {
+        "description" : "Alteração parcial de loja: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas.",
+        "properties" : {
+          "address" : {
+            "description" : "Endereço",
+            "example" : "Avenida Paulista, 1578",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "checkInRadiusMeters" : {
+            "description" : "Raio de check-in em metros, de 50 a 1000",
+            "example" : 200,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 50,
+            "type" : [ "integer", "null" ]
+          },
+          "city" : {
+            "description" : "Cidade",
+            "example" : "São Paulo",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "latitude" : {
+            "description" : "Latitude em graus decimais",
+            "example" : -23.561414,
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "description" : "Longitude em graus decimais",
+            "example" : -46.655881,
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
+          "name" : {
+            "description" : "Nome da loja",
+            "example" : "Mercado Paulista",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "region" : {
+            "description" : "Região de atendimento, definida pela operação",
+            "example" : "Centro",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Sigla da UF",
+            "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
+            "example" : "SP",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateUserRequest" : {
+        "description" : "Alteração parcial de usuário: campos ausentes ou nulos não são alterados",
+        "properties" : {
+          "name" : {
+            "description" : "Nome completo",
+            "example" : "Maria Souza Lima",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "Perfil de acesso",
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "SUPERVISOR",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdatedUserResponse" : {
+        "description" : "Usuário após a alteração",
+        "properties" : {
+          "active" : {
+            "example" : true,
+            "type" : "boolean"
+          },
+          "canceledVisits" : {
+            "description" : "Visitas canceladas automaticamente porque o usuário deixou de ser promotor",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "description" : "Data de criação em UTC (ISO-8601)",
+            "example" : "2026-12-09T15:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "example" : "maria.souza@example.com",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "SUPERVISOR",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "canceledVisits", "createdAt", "email", "id", "name", "role" ],
+        "type" : "object"
+      },
+      "UserResponse" : {
+        "description" : "Usuário cadastrado (a senha nunca é retornada)",
+        "properties" : {
+          "active" : {
+            "example" : true,
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "description" : "Data de criação em UTC (ISO-8601)",
+            "example" : "2026-12-09T15:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "example" : "maria.souza@example.com",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Maria Souza",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "ADMIN", "SUPERVISOR", "PROMOTER" ],
+            "example" : "PROMOTER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "createdAt", "email", "id", "name", "role" ],
+        "type" : "object"
+      },
+      "VisitCheckIn" : {
+        "description" : "Horário e localização do check-in",
+        "properties" : {
+          "accuracy" : {
+            "description" : "Precisão do GPS em metros, se informada",
+            "example" : 12.5,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "at" : {
+            "description" : "Horário em UTC (ISO-8601)",
+            "example" : "2026-12-21T13:05:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "latitude" : {
+            "example" : -23.561414,
+            "format" : "double",
+            "type" : "number"
+          },
+          "longitude" : {
+            "example" : -46.655881,
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "accuracy", "at", "latitude", "longitude" ],
+        "type" : "object"
+      },
+      "VisitCheckOut" : {
+        "description" : "Horário do check-out e localização, se informada",
+        "properties" : {
+          "accuracy" : {
+            "description" : "Precisão do GPS em metros",
+            "example" : 12.5,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "at" : {
+            "description" : "Horário em UTC (ISO-8601)",
+            "example" : "2026-12-21T14:20:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "latitude" : {
+            "example" : -23.561414,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "example" : -46.655881,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "accuracy", "at", "latitude", "longitude" ],
+        "type" : "object"
+      },
+      "VisitClosure" : {
+        "description" : "Encerramento pelo supervisor",
+        "properties" : {
+          "at" : {
+            "description" : "Horário em UTC (ISO-8601)",
+            "example" : "2026-12-22T11:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "$ref" : "#/components/schemas/VisitReference"
+          }
+        },
+        "required" : [ "at", "by" ],
+        "type" : "object"
+      },
+      "VisitDismissal" : {
+        "description" : "Cancelamento ou registro de visita não realizada",
+        "properties" : {
+          "at" : {
+            "description" : "Horário em UTC (ISO-8601)",
+            "example" : "2026-12-21T12:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "byId" : {
+            "description" : "Id de quem cancelou ou marcou; nulo no cancelamento automático",
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "at", "byId" ],
+        "type" : "object"
+      },
+      "VisitReference" : {
+        "description" : "Identificação resumida",
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "VisitResponse" : {
+        "description" : "Visita com seu checklist",
+        "properties" : {
+          "checkIn" : {
+            "description" : "Nulo enquanto a visita não for iniciada",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VisitCheckIn"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "checkOut" : {
+            "description" : "Nulo enquanto o promotor não fizer o check-out",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VisitCheckOut"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "checklist" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChecklistItem"
+            },
+            "type" : "array"
+          },
+          "closedBySupervisor" : {
+            "description" : "Se o supervisor encerrou a visita no lugar do check-out",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "closure" : {
+            "description" : "Nulo se a visita não foi encerrada pelo supervisor",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VisitClosure"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "completedWithPendingItems" : {
+            "description" : "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
+          },
+          "createdAt" : {
+            "description" : "Data de criação em UTC (ISO-8601)",
+            "example" : "2026-12-19T15:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dismissal" : {
+            "description" : "Nulo se a visita não foi cancelada nem marcada como não realizada, ou se isso aconteceu antes da versão 1.1.0",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VisitDismissal"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "example" : "Conferir a gôndola de bebidas",
+            "type" : [ "string", "null" ]
+          },
+          "pendingItemsCount" : {
+            "description" : "Itens pendentes no encerramento; nulo enquanto a visita não for concluída",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "promoter" : {
+            "$ref" : "#/components/schemas/VisitReference"
+          },
+          "scheduledDate" : {
+            "description" : "Data no fuso da operação",
+            "example" : "2026-12-21",
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "SCHEDULED", "IN_PROGRESS", "COMPLETED", "MISSED", "CANCELED" ],
+            "example" : "SCHEDULED",
+            "type" : "string"
+          },
+          "statusReason" : {
+            "description" : "Motivo do cancelamento, da não realização ou do encerramento pelo supervisor",
+            "example" : "Loja em reforma",
+            "type" : [ "string", "null" ]
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/VisitStore"
+          },
+          "supervisor" : {
+            "$ref" : "#/components/schemas/VisitReference",
+            "description" : "Quem agendou"
+          }
+        },
+        "required" : [ "checkIn", "checkOut", "checklist", "closedBySupervisor", "closure", "completedWithPendingItems", "createdAt", "dismissal", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "statusReason", "store", "supervisor" ],
+        "type" : "object"
+      },
+      "VisitStore" : {
+        "description" : "Loja da visita, com os dados atuais do cadastro",
+        "properties" : {
+          "address" : {
+            "example" : "Avenida Paulista, 1578",
+            "type" : "string"
+          },
+          "city" : {
+            "example" : "São Paulo",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Mercado Aurora",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Sigla da UF",
+            "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
+            "example" : "SP",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "city", "id", "name", "state" ],
+        "type" : "object"
+      },
+      "VisitSummaryResponse" : {
+        "description" : "Visita na listagem, sem o checklist",
+        "properties" : {
+          "closedBySupervisor" : {
+            "description" : "Se o supervisor encerrou a visita no lugar do check-out",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "completedWithPendingItems" : {
+            "description" : "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
+          },
+          "createdAt" : {
+            "description" : "Data de criação em UTC (ISO-8601)",
+            "example" : "2026-12-19T15:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "example" : "Conferir a gôndola de bebidas",
+            "type" : [ "string", "null" ]
+          },
+          "pendingItemsCount" : {
+            "description" : "Itens pendentes no encerramento; nulo enquanto a visita não for concluída",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "promoter" : {
+            "$ref" : "#/components/schemas/VisitReference"
+          },
+          "scheduledDate" : {
+            "description" : "Data no fuso da operação",
+            "example" : "2026-12-21",
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "SCHEDULED", "IN_PROGRESS", "COMPLETED", "MISSED", "CANCELED" ],
+            "example" : "SCHEDULED",
+            "type" : "string"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/VisitStore"
+          },
+          "supervisor" : {
+            "$ref" : "#/components/schemas/VisitReference",
+            "description" : "Quem agendou"
+          }
+        },
+        "required" : [ "closedBySupervisor", "completedWithPendingItems", "createdAt", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "store", "supervisor" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "Cole apenas o accessToken obtido em POST /api/v1/auth/login, sem o prefixo Bearer.",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "API REST para agendamento e execução de visitas de promotores a lojas, com check-in geolocalizado, checklist e check-out.",
+    "title" : "Gestão de Visitas API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/auth/login" : {
+      "post" : {
+        "description" : "Retorna um JWT para o header Authorization: Bearer <token>. Falhas seguidas bloqueiam novas tentativas por alguns minutos.",
+        "operationId" : "authLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description" : "Token emitido"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "email",
+                    "message" : "deve ser um endereço de e-mail bem formado"
+                  } ],
+                  "instance" : "/api/v1/auth/login",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "E-mail ou senha inválidos.",
+                  "instance" : "/api/v1/auth/login",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Credenciais inválidas",
+                  "type" : "urn:gestao-visitas:problem:invalid-credentials"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "E-mail inexistente, senha incorreta ou usuário inativo"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Muitas tentativas. Aguarde e tente novamente.",
+                  "instance" : "/api/v1/auth/login",
+                  "status" : 429,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Muitas requisições",
+                  "type" : "urn:gestao-visitas:problem:too-many-requests"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Muitas senhas incorretas em pouco tempo, no login ou na troca de senha",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos até poder tentar de novo",
+                "schema" : {
+                  "example" : 840,
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Autentica com e-mail e senha",
+        "tags" : [ "Autenticação" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "description" : "Para qualquer perfil. Os dados vêm do banco: se o perfil for diferente do que está no token, ele mudou depois do login, e as permissões novas só valem em um novo login.",
+        "operationId" : "authMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            },
+            "description" : "Dados do usuário logado"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/auth/me",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo.",
+                  "instance" : "/api/v1/auth/me",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário desativado depois da emissão do token"
+          }
+        },
+        "summary" : "Consulta o usuário logado",
+        "tags" : [ "Autenticação" ]
+      }
+    },
+    "/api/v1/auth/password" : {
+      "patch" : {
+        "description" : "Para qualquer perfil. Os tokens já emitidos continuam válidos até expirar. Senhas atuais incorretas contam no mesmo limite de tentativas do login.",
+        "operationId" : "authChangePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Senha trocada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "newPassword",
+                    "message" : "deve ter no mínimo 8 caracteres"
+                  } ],
+                  "instance" : "/api/v1/auth/password",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/auth/password",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo.",
+                  "instance" : "/api/v1/auth/password",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário desativado depois da emissão do token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "A senha atual está incorreta.",
+                  "instance" : "/api/v1/auth/password",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Senha atual incorreta, ou nova senha igual à atual"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Muitas tentativas. Aguarde e tente novamente.",
+                  "instance" : "/api/v1/auth/password",
+                  "status" : 429,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Muitas requisições",
+                  "type" : "urn:gestao-visitas:problem:too-many-requests"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Muitas senhas incorretas em pouco tempo, na troca ou no login",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos até poder tentar de novo",
+                "schema" : {
+                  "example" : 840,
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "summary" : "Troca a própria senha",
+        "tags" : [ "Autenticação" ]
+      }
+    },
+    "/api/v1/promoters" : {
+      "get" : {
+        "description" : "Somente ADMIN e SUPERVISOR. Traz só id e nome. Por padrão, somente os ativos. A busca encontra qualquer trecho do nome, sem diferenciar maiúsculas nem acentos. Ordenação por name. Padrão: 20 por página (máx. 100), por nome.",
+        "operationId" : "promoterList",
+        "parameters" : [ {
+          "description" : "Trecho do nome",
+          "example" : "souza",
+          "in" : "query",
+          "name" : "name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        }, {
+          "description" : "false para listar somente os inativos",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "name,ASC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelPromoterResponse"
+                }
+              }
+            },
+            "description" : "Página de promotores"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "sort",
+                    "message" : "ordenação permitida somente por: [name]"
+                  } ],
+                  "instance" : "/api/v1/promoters",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Filtro, paginação ou ordenação inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/promoters",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/promoters",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou SUPERVISOR"
+          }
+        },
+        "summary" : "Lista promotores com paginação e busca por nome",
+        "tags" : [ "Promotores" ]
+      }
+    },
+    "/api/v1/stores" : {
+      "get" : {
+        "description" : "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca qualquer trecho, sem diferenciar maiúsculas nem acentos; cidade e região exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página (máx. 100), por nome.",
+        "operationId" : "storeList",
+        "parameters" : [ {
+          "description" : "Trecho do nome",
+          "example" : "mercado",
+          "in" : "query",
+          "name" : "name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Nome completo da cidade",
+          "example" : "São Paulo",
+          "in" : "query",
+          "name" : "city",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Nome completo da região",
+          "example" : "Centro",
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[^\\p{Cc}\\p{Cs}]*",
+            "type" : "string"
+          }
+        }, {
+          "description" : "false para listar somente as inativas",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "name,ASC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelStoreResponse"
+                }
+              }
+            },
+            "description" : "Página de lojas"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "sort",
+                    "message" : "ordenação permitida somente por: [name, city, state, region, createdAt]"
+                  } ],
+                  "instance" : "/api/v1/stores",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Filtro, paginação ou ordenação inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          }
+        },
+        "summary" : "Lista lojas com paginação e filtros",
+        "tags" : [ "Lojas" ]
+      },
+      "post" : {
+        "description" : "Somente SUPERVISOR. A loja é criada ativa.",
+        "operationId" : "storeCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateStoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "Loja criada; header Location aponta para o recurso"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "latitude",
+                    "message" : "deve ser menor que ou igual a 90"
+                  } ],
+                  "instance" : "/api/v1/stores",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/stores",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          }
+        },
+        "summary" : "Cadastra uma loja",
+        "tags" : [ "Lojas" ]
+      }
+    },
+    "/api/v1/stores/{id}" : {
+      "get" : {
+        "description" : "Para PROMOTER, uma loja inativa responde 404.",
+        "operationId" : "storeFindById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "Loja encontrada"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Loja não encontrada.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Loja não encontrada"
+          }
+        },
+        "summary" : "Consulta uma loja pelo id",
+        "tags" : [ "Lojas" ]
+      },
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. Latitude e longitude devem ser enviadas juntas.",
+        "operationId" : "storeUpdate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "Loja atualizada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "longitude",
+                    "message" : "latitude e longitude devem ser informadas juntas"
+                  } ],
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Loja não encontrada.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Loja não encontrada"
+          }
+        },
+        "summary" : "Altera os dados de uma loja",
+        "tags" : [ "Lojas" ]
+      }
+    },
+    "/api/v1/stores/{id}/activate" : {
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Sem efeito se já estiver ativa; não restaura visitas canceladas.",
+        "operationId" : "storeActivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Loja ativa"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Loja não encontrada.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Loja não encontrada"
+          }
+        },
+        "summary" : "Reativa uma loja",
+        "tags" : [ "Lojas" ]
+      }
+    },
+    "/api/v1/stores/{id}/deactivate" : {
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Cancela as visitas SCHEDULED de hoje em diante e informa quantas foram. Reativar a loja não restaura essas visitas.",
+        "operationId" : "storeDeactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeactivationResponse"
+                }
+              }
+            },
+            "description" : "Loja inativa"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Loja não encontrada.",
+                  "instance" : "/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Loja não encontrada"
+          }
+        },
+        "summary" : "Desativa uma loja",
+        "tags" : [ "Lojas" ]
+      }
+    },
+    "/api/v1/users" : {
+      "get" : {
+        "description" : "Parâmetros page (base 0), size (máx. 100) e sort (ex.: sort=name,asc), por name, email, role, active ou createdAt. Padrão: 20 por página, ordenado por nome.",
+        "operationId" : "userList",
+        "parameters" : [ {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "name,ASC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelUserResponse"
+                }
+              }
+            },
+            "description" : "Página de usuários"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "sort",
+                    "message" : "ordenação permitida somente por: [name, email, role, active, createdAt]"
+                  } ],
+                  "instance" : "/api/v1/users",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Parâmetro de paginação ou ordenação inválido"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/users",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN"
+          }
+        },
+        "summary" : "Lista usuários com paginação",
+        "tags" : [ "Usuários" ]
+      },
+      "post" : {
+        "description" : "O e-mail é normalizado para minúsculas e deve ser único.",
+        "operationId" : "userCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Usuário criado; header Location aponta para o recurso"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "email",
+                    "message" : "deve ser um endereço de e-mail bem formado"
+                  } ],
+                  "instance" : "/api/v1/users",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como administrador.",
+                  "instance" : "/api/v1/users",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou desativado"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Já existe um usuário cadastrado com este e-mail.",
+                  "instance" : "/api/v1/users",
+                  "status" : 409,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Conflito",
+                  "type" : "urn:gestao-visitas:problem:conflict"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "E-mail já cadastrado"
+          }
+        },
+        "summary" : "Cadastra um usuário",
+        "tags" : [ "Usuários" ]
+      }
+    },
+    "/api/v1/users/{id}" : {
+      "get" : {
+        "operationId" : "userFindById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Usuário encontrado"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Usuário não encontrado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário não encontrado"
+          }
+        },
+        "summary" : "Consulta um usuário pelo id",
+        "tags" : [ "Usuários" ]
+      },
+      "patch" : {
+        "description" : "Alteração parcial: campos ausentes ou nulos não são alterados. Um ADMIN não pode alterar o próprio perfil. Se um promotor mudar de perfil, as visitas SCHEDULED dele de hoje em diante são canceladas e contadas em canceledVisits.",
+        "operationId" : "userUpdate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdatedUserResponse"
+                }
+              }
+            },
+            "description" : "Usuário atualizado"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "role",
+                    "message" : "valor inválido; valores aceitos: ADMIN, SUPERVISOR, PROMOTER"
+                  } ],
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como administrador.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Usuário não encontrado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário não encontrado"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não pode alterar o próprio perfil de acesso.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Tentativa de alterar o próprio perfil"
+          }
+        },
+        "summary" : "Altera nome e perfil de um usuário",
+        "tags" : [ "Usuários" ]
+      }
+    },
+    "/api/v1/users/{id}/activate" : {
+      "patch" : {
+        "description" : "Sem efeito se já estiver ativo; não restaura visitas canceladas.",
+        "operationId" : "userActivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Usuário ativo"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como administrador.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Usuário não encontrado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário não encontrado"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não pode reativar o próprio usuário.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/activate",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Tentativa de reativar o próprio usuário"
+          }
+        },
+        "summary" : "Reativa um usuário",
+        "tags" : [ "Usuários" ]
+      }
+    },
+    "/api/v1/users/{id}/deactivate" : {
+      "patch" : {
+        "description" : "Impede novos logins; um token já emitido vale até expirar. Cancela as visitas SCHEDULED do promotor de hoje em diante e informa quantas foram. Reativar não restaura essas visitas.",
+        "operationId" : "userDeactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeactivationResponse"
+                }
+              }
+            },
+            "description" : "Usuário inativo"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como administrador.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Usuário não encontrado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário não encontrado"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não pode desativar o próprio usuário.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/deactivate",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Tentativa de desativar o próprio usuário"
+          }
+        },
+        "summary" : "Desativa um usuário",
+        "tags" : [ "Usuários" ]
+      }
+    },
+    "/api/v1/users/{id}/password" : {
+      "patch" : {
+        "description" : "Para quem esqueceu a senha. Os tokens já emitidos continuam válidos até expirar. A própria senha é trocada em PATCH /api/v1/auth/password, que exige a atual.",
+        "operationId" : "userResetPassword",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Senha redefinida"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "newPassword",
+                    "message" : "deve ter no mínimo 8 caracteres"
+                  } ],
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/password",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/password",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como administrador.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/password",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil ADMIN ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Usuário não encontrado.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/password",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário não encontrado"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Para trocar a própria senha, use PATCH /api/v1/auth/password e informe a senha atual.",
+                  "instance" : "/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/password",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Tentativa de redefinir a própria senha"
+          }
+        },
+        "summary" : "Redefine a senha de outro usuário",
+        "tags" : [ "Usuários" ]
+      }
+    },
+    "/api/v1/visits" : {
+      "get" : {
+        "description" : "Filtros opcionais e combináveis; from e to são inclusivos. PROMOTER vê apenas as próprias visitas, e o filtro promoterId é ignorado. Não traz o checklist: consulte a visita pelo id. Ordenação por scheduledDate, status ou createdAt. Padrão: 20 por página (máx. 100), da data mais distante para a mais antiga.",
+        "operationId" : "visitList",
+        "parameters" : [ {
+          "description" : "Data inicial, inclusiva (AAAA-MM-DD), no fuso da operação",
+          "example" : "2026-12-21",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Data final, inclusiva (AAAA-MM-DD), no fuso da operação",
+          "example" : "2026-12-27",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Promotor da visita; ignorado para PROMOTER, que só vê as próprias",
+          "in" : "query",
+          "name" : "promoterId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Loja visitada",
+          "in" : "query",
+          "name" : "storeId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Situação da visita",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "SCHEDULED", "IN_PROGRESS", "COMPLETED", "MISSED", "CANCELED" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "scheduledDate,DESC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "content" : [ {
+                    "closedBySupervisor" : false,
+                    "completedWithPendingItems" : null,
+                    "createdAt" : "2026-12-19T15:00:00Z",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d95",
+                    "notes" : "Conferir a gôndola de bebidas",
+                    "pendingItemsCount" : null,
+                    "promoter" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                      "name" : "Diego Dias"
+                    },
+                    "scheduledDate" : "2026-12-22",
+                    "status" : "SCHEDULED",
+                    "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
+                    },
+                    "supervisor" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  }, {
+                    "closedBySupervisor" : false,
+                    "completedWithPendingItems" : true,
+                    "createdAt" : "2026-12-19T15:00:00Z",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                    "notes" : "Conferir a gôndola de bebidas",
+                    "pendingItemsCount" : 1,
+                    "promoter" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                      "name" : "Diego Dias"
+                    },
+                    "scheduledDate" : "2026-12-21",
+                    "status" : "COMPLETED",
+                    "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
+                    },
+                    "supervisor" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  } ],
+                  "page" : {
+                    "number" : 0,
+                    "size" : 20,
+                    "totalElements" : 2,
+                    "totalPages" : 1
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelVisitSummaryResponse"
+                }
+              }
+            },
+            "description" : "Página de visitas"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "from",
+                    "message" : "a data inicial não pode ser posterior à data final (to)"
+                  } ],
+                  "instance" : "/api/v1/visits",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Filtro, paginação ou ordenação inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          }
+        },
+        "summary" : "Lista visitas com paginação e filtros",
+        "tags" : [ "Visitas" ]
+      },
+      "post" : {
+        "description" : "Somente SUPERVISOR. Exige loja ativa, promotor ativo e data entre hoje e 1 ano à frente, no fuso da operação. O checklist inicial é opcional.",
+        "operationId" : "visitSchedule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleVisitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : null,
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : null,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : null,
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : null,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "SCHEDULED",
+                  "statusReason" : null,
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita agendada; header Location aponta para o recurso"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "storeId",
+                    "message" : "não deve ser nulo"
+                  } ],
+                  "instance" : "/api/v1/visits",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Dados inválidos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Loja não encontrada.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Loja ou promotor inexistente"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Este promotor já tem uma visita a esta loja nesta data.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 409,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Conflito",
+                  "type" : "urn:gestao-visitas:problem:conflict"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "O promotor já tem visita a esta loja nesta data (visitas canceladas ou não realizadas não contam)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "A visita não pode ser agendada para uma data passada.",
+                  "instance" : "/api/v1/visits",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Data passada ou a mais de 1 ano, loja inativa ou usuário que não é promotor ativo"
+          }
+        },
+        "summary" : "Agenda uma visita",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/me/today" : {
+      "get" : {
+        "description" : "Somente PROMOTER. O dia é o do servidor, no fuso da operação. Inclui todas as situações e não traz o checklist. Ordenação por scheduledDate, status ou createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.",
+        "operationId" : "visitListToday",
+        "parameters" : [ {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "scheduledDate,ASC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "content" : [ {
+                    "closedBySupervisor" : false,
+                    "completedWithPendingItems" : null,
+                    "createdAt" : "2026-12-19T15:00:00Z",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                    "notes" : "Conferir a gôndola de bebidas",
+                    "pendingItemsCount" : null,
+                    "promoter" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                      "name" : "Diego Dias"
+                    },
+                    "scheduledDate" : "2026-12-21",
+                    "status" : "IN_PROGRESS",
+                    "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
+                    },
+                    "supervisor" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  } ],
+                  "page" : {
+                    "number" : 0,
+                    "size" : 20,
+                    "totalElements" : 1,
+                    "totalPages" : 1
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelVisitSummaryResponse"
+                }
+              }
+            },
+            "description" : "Página de visitas"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "sort",
+                    "message" : "ordenação permitida somente por: [scheduledDate, status, createdAt]"
+                  } ],
+                  "instance" : "/api/v1/visits/me/today",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Paginação ou ordenação inválidas"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/me/today",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits/me/today",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil PROMOTER"
+          }
+        },
+        "summary" : "Lista as visitas de hoje do promotor autenticado",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/me/week" : {
+      "get" : {
+        "description" : "Somente PROMOTER. Semana atual, de segunda a domingo, no fuso da operação. Inclui todas as situações e não traz o checklist. Ordenação por scheduledDate, status ou createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.",
+        "operationId" : "visitListCurrentWeek",
+        "parameters" : [ {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : [ "scheduledDate,ASC" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "content" : [ {
+                    "closedBySupervisor" : false,
+                    "completedWithPendingItems" : true,
+                    "createdAt" : "2026-12-19T15:00:00Z",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                    "notes" : "Conferir a gôndola de bebidas",
+                    "pendingItemsCount" : 1,
+                    "promoter" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                      "name" : "Diego Dias"
+                    },
+                    "scheduledDate" : "2026-12-21",
+                    "status" : "COMPLETED",
+                    "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
+                    },
+                    "supervisor" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  }, {
+                    "closedBySupervisor" : false,
+                    "completedWithPendingItems" : null,
+                    "createdAt" : "2026-12-19T15:00:00Z",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d95",
+                    "notes" : "Conferir a gôndola de bebidas",
+                    "pendingItemsCount" : null,
+                    "promoter" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                      "name" : "Diego Dias"
+                    },
+                    "scheduledDate" : "2026-12-22",
+                    "status" : "SCHEDULED",
+                    "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
+                    },
+                    "supervisor" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  } ],
+                  "page" : {
+                    "number" : 0,
+                    "size" : 20,
+                    "totalElements" : 2,
+                    "totalPages" : 1
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelVisitSummaryResponse"
+                }
+              }
+            },
+            "description" : "Página de visitas"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "sort",
+                    "message" : "ordenação permitida somente por: [scheduledDate, status, createdAt]"
+                  } ],
+                  "instance" : "/api/v1/visits/me/week",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Paginação ou ordenação inválidas"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/me/week",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits/me/week",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil PROMOTER"
+          }
+        },
+        "summary" : "Lista as visitas da semana do promotor autenticado",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}" : {
+      "get" : {
+        "description" : "PROMOTER só consulta as próprias visitas; as demais respondem 404.",
+        "operationId" : "visitFindById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "Agendada" : {
+                    "value" : {
+                      "checkIn" : null,
+                      "checkOut" : null,
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : false,
+                      "closure" : null,
+                      "completedWithPendingItems" : null,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : null,
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : null,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "SCHEDULED",
+                      "statusReason" : null,
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  },
+                  "Cancelada" : {
+                    "value" : {
+                      "checkIn" : null,
+                      "checkOut" : null,
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : false,
+                      "closure" : null,
+                      "completedWithPendingItems" : null,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : {
+                        "at" : "2026-12-21T12:00:00Z",
+                        "byId" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94"
+                      },
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : null,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "CANCELED",
+                      "statusReason" : "Loja em reforma",
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  },
+                  "Concluída com item pendente" : {
+                    "value" : {
+                      "checkIn" : {
+                        "accuracy" : 12.5,
+                        "at" : "2026-12-21T13:05:00Z",
+                        "latitude" : -23.561414,
+                        "longitude" : -46.655881
+                      },
+                      "checkOut" : {
+                        "accuracy" : 12.5,
+                        "at" : "2026-12-21T14:20:00Z",
+                        "latitude" : -23.561414,
+                        "longitude" : -46.655881
+                      },
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : true,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : false,
+                      "closure" : null,
+                      "completedWithPendingItems" : true,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : null,
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : 1,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "COMPLETED",
+                      "statusReason" : null,
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  },
+                  "Em andamento" : {
+                    "value" : {
+                      "checkIn" : {
+                        "accuracy" : 12.5,
+                        "at" : "2026-12-21T13:05:00Z",
+                        "latitude" : -23.561414,
+                        "longitude" : -46.655881
+                      },
+                      "checkOut" : null,
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : true,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : false,
+                      "closure" : null,
+                      "completedWithPendingItems" : null,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : null,
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : null,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "IN_PROGRESS",
+                      "statusReason" : null,
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  },
+                  "Encerrada pelo supervisor" : {
+                    "value" : {
+                      "checkIn" : {
+                        "accuracy" : 12.5,
+                        "at" : "2026-12-21T13:05:00Z",
+                        "latitude" : -23.561414,
+                        "longitude" : -46.655881
+                      },
+                      "checkOut" : null,
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : true,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : true,
+                      "closure" : {
+                        "at" : "2026-12-22T11:00:00Z",
+                        "by" : {
+                          "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                          "name" : "Bruno Barbosa"
+                        }
+                      },
+                      "completedWithPendingItems" : true,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : null,
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : 1,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "COMPLETED",
+                      "statusReason" : "Promotor esqueceu o check-out",
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  },
+                  "Não realizada" : {
+                    "value" : {
+                      "checkIn" : null,
+                      "checkOut" : null,
+                      "checklist" : [ {
+                        "description" : "Fotografar a gôndola",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                      }, {
+                        "description" : "Repor o estoque",
+                        "done" : false,
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                      } ],
+                      "closedBySupervisor" : false,
+                      "closure" : null,
+                      "completedWithPendingItems" : null,
+                      "createdAt" : "2026-12-19T15:00:00Z",
+                      "dismissal" : {
+                        "at" : "2026-12-21T12:00:00Z",
+                        "byId" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94"
+                      },
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                      "notes" : "Conferir a gôndola de bebidas",
+                      "pendingItemsCount" : null,
+                      "promoter" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                        "name" : "Diego Dias"
+                      },
+                      "scheduledDate" : "2026-12-21",
+                      "status" : "MISSED",
+                      "statusReason" : "Promotor não compareceu",
+                      "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
+                      },
+                      "supervisor" : {
+                        "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                        "name" : "Bruno Barbosa"
+                      }
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita encontrada"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada"
+          }
+        },
+        "summary" : "Consulta uma visita pelo id",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/cancel" : {
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Só visitas SCHEDULED; o motivo é obrigatório. O horário e o id de quem cancelou ficam em dismissal.",
+        "operationId" : "visitCancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelVisitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : null,
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : null,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : {
+                    "at" : "2026-12-21T12:00:00Z",
+                    "byId" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94"
+                  },
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : null,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "CANCELED",
+                  "statusReason" : "Loja em reforma",
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita cancelada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "reason",
+                    "message" : "não deve estar em branco"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Motivo ausente ou inválido"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 409,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Conflito de atualização concorrente",
+                  "type" : "urn:gestao-visitas:problem:concurrent-update"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A visita foi alterada por outra requisição ao mesmo tempo"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Só é possível cancelar uma visita agendada e ainda não iniciada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita já iniciada ou encerrada"
+          }
+        },
+        "summary" : "Cancela uma visita",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/check-in" : {
+      "patch" : {
+        "description" : "Somente o PROMOTER da visita, na data agendada e dentro do raio da loja (padrão de 100 m). A visita passa a IN_PROGRESS. A precisão do GPS é guardada só para auditoria.",
+        "operationId" : "visitCheckIn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : {
+                    "accuracy" : 12.5,
+                    "at" : "2026-12-21T13:05:00Z",
+                    "latitude" : -23.561414,
+                    "longitude" : -46.655881
+                  },
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : null,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : null,
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : null,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "IN_PROGRESS",
+                  "statusReason" : null,
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita iniciada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "longitude",
+                    "message" : "não deve ser nulo"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Localização ausente ou inválida"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como promotor.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil PROMOTER ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada ou de outro promotor"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 409,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Conflito de atualização concorrente",
+                  "type" : "urn:gestao-visitas:problem:concurrent-update"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A visita foi alterada por outra requisição ao mesmo tempo"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você está a 500 m da loja. O check-in só é permitido a até 100 m de distância.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Fora do raio, em outra data, visita já iniciada ou encerrada, ou promotor com outra visita em andamento"
+          }
+        },
+        "summary" : "Faz o check-in em uma visita",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/check-out" : {
+      "patch" : {
+        "description" : "Somente o PROMOTER da visita, com ela em andamento, mesmo depois da meia-noite. A visita passa a COMPLETED e registra quantos itens do checklist ficaram pendentes. A localização, assim como o corpo da requisição, é opcional e guardada só para auditoria.",
+        "operationId" : "visitCheckOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckOutRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : {
+                    "accuracy" : 12.5,
+                    "at" : "2026-12-21T13:05:00Z",
+                    "latitude" : -23.561414,
+                    "longitude" : -46.655881
+                  },
+                  "checkOut" : {
+                    "accuracy" : 12.5,
+                    "at" : "2026-12-21T14:20:00Z",
+                    "latitude" : -23.561414,
+                    "longitude" : -46.655881
+                  },
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : true,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : true,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : null,
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : 1,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "COMPLETED",
+                  "statusReason" : null,
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita concluída"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "longitude",
+                    "message" : "latitude e longitude devem ser informadas juntas"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Localização inválida ou incompleta"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como promotor.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil PROMOTER ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada ou de outro promotor"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Só é possível fazer check-out de uma visita em andamento.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita ainda não iniciada ou já encerrada"
+          }
+        },
+        "summary" : "Faz o check-out de uma visita",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/checklist/{itemId}" : {
+      "patch" : {
+        "description" : "Somente o PROMOTER da visita, com ela em andamento. Repetir o mesmo valor não tem efeito.",
+        "operationId" : "visitMarkChecklistItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkChecklistItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : {
+                    "accuracy" : 12.5,
+                    "at" : "2026-12-21T13:05:00Z",
+                    "latitude" : -23.561414,
+                    "longitude" : -46.655881
+                  },
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : true,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : null,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : null,
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : null,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "IN_PROGRESS",
+                  "statusReason" : null,
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita com o checklist atualizado"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "done",
+                    "message" : "não deve ser nulo"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Campo done ausente ou inválido"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Seu usuário não está mais ativo como promotor.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil PROMOTER ou desativado"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Item do checklist não encontrado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada ou de outro promotor, ou item inexistente"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Só é possível alterar o checklist de uma visita em andamento.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita ainda não iniciada ou já encerrada"
+          }
+        },
+        "summary" : "Marca ou desmarca um item do checklist",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/close" : {
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Só visitas IN_PROGRESS, que passam a COMPLETED com closedBySupervisor. O horário fica em closure, e checkOut continua nulo. O motivo é opcional, assim como o corpo da requisição.",
+        "operationId" : "visitClose",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseVisitRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : {
+                    "accuracy" : 12.5,
+                    "at" : "2026-12-21T13:05:00Z",
+                    "latitude" : -23.561414,
+                    "longitude" : -46.655881
+                  },
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : true,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : true,
+                  "closure" : {
+                    "at" : "2026-12-22T11:00:00Z",
+                    "by" : {
+                      "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                      "name" : "Bruno Barbosa"
+                    }
+                  },
+                  "completedWithPendingItems" : true,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : null,
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : 1,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "COMPLETED",
+                  "statusReason" : "Promotor esqueceu o check-out",
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita encerrada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "reason",
+                    "message" : "não deve estar em branco"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Motivo inválido"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Só é possível encerrar uma visita em andamento.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita ainda não iniciada ou já encerrada"
+          }
+        },
+        "summary" : "Encerra uma visita cujo check-out foi esquecido",
+        "tags" : [ "Visitas" ]
+      }
+    },
+    "/api/v1/visits/{id}/miss" : {
+      "patch" : {
+        "description" : "Somente SUPERVISOR. Só visitas SCHEDULED e a partir da data agendada, no fuso da operação. O motivo é opcional, assim como o corpo da requisição. O horário e o id de quem marcou ficam em dismissal.",
+        "operationId" : "visitMiss",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MissVisitRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : {
+                  "checkIn" : null,
+                  "checkOut" : null,
+                  "checklist" : [ {
+                    "description" : "Fotografar a gôndola",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"
+                  }, {
+                    "description" : "Repor o estoque",
+                    "done" : false,
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"
+                  } ],
+                  "closedBySupervisor" : false,
+                  "closure" : null,
+                  "completedWithPendingItems" : null,
+                  "createdAt" : "2026-12-19T15:00:00Z",
+                  "dismissal" : {
+                    "at" : "2026-12-21T12:00:00Z",
+                    "byId" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94"
+                  },
+                  "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                  "notes" : "Conferir a gôndola de bebidas",
+                  "pendingItemsCount" : null,
+                  "promoter" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91",
+                    "name" : "Diego Dias"
+                  },
+                  "scheduledDate" : "2026-12-21",
+                  "status" : "MISSED",
+                  "statusReason" : "Promotor não compareceu",
+                  "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
+                  },
+                  "supervisor" : {
+                    "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
+                    "name" : "Bruno Barbosa"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitResponse"
+                }
+              }
+            },
+            "description" : "Visita marcada como não realizada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "reason",
+                    "message" : "não deve estar em branco"
+                  } ],
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 400,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Dados inválidos",
+                  "type" : "urn:gestao-visitas:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Motivo inválido"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Token de acesso ausente, inválido ou expirado.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 401,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Não autenticado",
+                  "type" : "urn:gestao-visitas:problem:unauthenticated"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Você não tem permissão para acessar este recurso.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 403,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Acesso negado",
+                  "type" : "urn:gestao-visitas:problem:access-denied"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Usuário sem o perfil SUPERVISOR"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Visita não encontrada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 404,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:gestao-visitas:problem:resource-not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita não encontrada"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 409,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Conflito de atualização concorrente",
+                  "type" : "urn:gestao-visitas:problem:concurrent-update"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A visita foi alterada por outra requisição ao mesmo tempo"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "A visita só pode ser marcada como não realizada a partir da data agendada.",
+                  "instance" : "/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",
+                  "status" : 422,
+                  "timestamp" : "2026-12-19T15:00:00Z",
+                  "title" : "Regra de negócio violada",
+                  "type" : "urn:gestao-visitas:problem:business-rule-violation"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Visita já iniciada ou encerrada, ou data agendada ainda não chegou"
+          }
+        },
+        "summary" : "Marca uma visita como não realizada",
+        "tags" : [ "Visitas" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "tags" : [ {
+    "description" : "Login, dados do usuário logado e troca da própria senha",
+    "name" : "Autenticação"
+  }, {
+    "description" : "Gestão de lojas (SUPERVISOR); consulta para todos os perfis",
+    "name" : "Lojas"
+  }, {
+    "description" : "Consulta de promotores para agendar e filtrar visitas (ADMIN e SUPERVISOR)",
+    "name" : "Promotores"
+  }, {
+    "description" : "Gestão de usuários e perfis de acesso (ADMIN)",
+    "name" : "Usuários"
+  }, {
+    "description" : "Agendamento e acompanhamento de visitas",
+    "name" : "Visitas"
+  } ]
+}

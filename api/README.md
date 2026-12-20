@@ -86,12 +86,14 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | Método e caminho | O que faz | Quem pode |
 |---|---|---|
 | `POST /auth/login` | Emite o token de acesso | público |
+| `GET /auth/me` | Consulta o usuário logado | todos |
 | `PATCH /auth/password` | Troca a própria senha | todos |
 | `POST /users` | Cadastra um usuário | ADMIN |
 | `GET /users`, `GET /users/{id}` | Lista e consulta usuários | ADMIN |
 | `PATCH /users/{id}` | Altera nome e perfil | ADMIN |
 | `PATCH /users/{id}/deactivate`, `/activate` | Desativa e reativa | ADMIN |
 | `PATCH /users/{id}/password` | Redefine a senha de outro usuário | ADMIN |
+| `GET /promoters` | Lista promotores (id e nome), com busca por nome | ADMIN e SUPERVISOR |
 | `POST /stores` | Cadastra uma loja | SUPERVISOR |
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
@@ -110,6 +112,16 @@ As listagens têm paginação, ordenação e limite de 100 itens por página. To
 ![Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja](../docs/images/swagger-check-in.png)
 
 **A documentação do Swagger é validada por testes.** O [`OpenApiExamplesIT`](src/test/java/br/com/zeneto/api/config/OpenApiExamplesIT.java) exige um exemplo completo para cada erro documentado, compara boa parte deles com a resposta real da API e confere se os exemplos de visita são coerentes com a situação mostrada.
+
+### Contrato OpenAPI
+
+O arquivo [`openapi.json`](openapi.json) é o contrato da API, usado para gerar o cliente do painel web sem precisar da API rodando. O [`OpenApiContractIT`](src/test/java/br/com/zeneto/api/config/OpenApiContractIT.java) falha se ele ficar diferente do que a API documenta. Depois de mudar um endpoint ou DTO, atualize-o:
+
+```bash
+./mvnw verify -Dit.test=OpenApiContractIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip -Dopenapi.update=true
+```
+
+No contrato, todo campo de resposta é obrigatório: os que podem não ter valor são descritos como nulos, e é assim que a API os envia.
 
 ## Regras de negócio
 
@@ -205,7 +217,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **652 testes** (226 unitários e 426 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **734 testes** (234 unitários e 500 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -217,14 +229,17 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Troca de senha obrigatória no próximo login depois de uma redefinição pelo ADMIN, que conhece a senha definida.
 - Redefinição pelo ADMIN também zera a contagem de tentativas de login do usuário: o caso típico é alguém bloqueado pedindo ajuda.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
-- Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
+- Filtros de cidade e região sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), como já acontece na busca por nome.
+- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, mesmo tendo visitas antigas.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
+- Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
 - Tempo limite para esperar um bloqueio no banco, para que uma transação lenta não segure as demais.
+- Voltar uma loja com raio próprio ao raio padrão. Hoje, na edição, um campo nulo significa "não alterar"; a alternativa é informar o valor do padrão.
 - Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.

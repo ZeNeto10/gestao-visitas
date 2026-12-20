@@ -20,6 +20,12 @@ O domínio é relacional e transacional: visitas referenciam lojas e usuários, 
 - Migração já aplicada é imutável: correções entram em uma nova versão.
 - O Hibernate só valida: `spring.jpa.hibernate.ddl-auto=validate`. Se as entidades divergirem do schema, a aplicação não sobe.
 
+**Busca por nome** (S7.0.4): os nomes são digitados, e quem procura costuma omitir acentos. Por isso, a busca por trecho do nome de lojas e promotores usa as extensões `unaccent` e `pg_trgm`.
+
+- A função `search_text` tira maiúsculas e acentos, do nome e do termo. Ela é declarada `IMMUTABLE`, com o dicionário fixado, porque o PostgreSQL exige isso para indexar e `unaccent` é `STABLE`.
+- Os índices GIN de trigramas atendem à busca no meio do texto, o que um índice comum não faz. Com poucos milhares de registros, a busca é rápida até sem eles.
+- Cidade e região continuam comparadas por inteiro e considerando acentos.
+
 **Testes de integração:** sempre contra o PostgreSQL real, via **Testcontainers 2.0.5** com `@ServiceConnection`. As mesmas migrações Flyway rodam a cada execução.
 
 ## Alternativas consideradas
@@ -41,4 +47,6 @@ O domínio é relacional e transacional: visitas referenciam lojas e usuários, 
 **Negativas**
 - Os testes de integração exigem Docker, no ambiente local e no CI, e são mais lentos que H2 (o primeiro pull da imagem leva cerca de 20 s, e cada contexto Spring sobe um container).
 - Toda mudança de entidade exige uma migração escrita à mão. É mais trabalho do que geração automática.
+- O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`. Ambas são confiáveis (*trusted*): o dono do banco pode criá-las sem ser superusuário.
+- Se uma atualização do PostgreSQL mudar as regras do `unaccent`, os índices da busca precisam ser recriados com `REINDEX`.
 - O SQL nativo do PostgreSQL acopla as migrações ao banco. Trocar de SGBD exigiria reescrevê-las.

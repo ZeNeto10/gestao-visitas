@@ -98,6 +98,34 @@ class StoreQueryIT {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "?name=emporio                 | Empório Carioca",
+        "?name=EMPÓRIO                 | Empório Carioca",
+        "?name=ca                      | Atacado Santana;Empório Carioca;Mercado Paulista",
+        "?name= santana                | Atacado Santana",
+        "?name=merc&city=são paulo     | Mercado Paulista",
+        "?name=fechada&active=false    | Loja Fechada",
+        "?name=                        | Atacado Santana;Empório Carioca;Mercado Paulista"
+    })
+    void shouldSearchAnyPartOfNameIgnoringCaseAndAccents(String query, String expected) {
+        assertThat(names(list("SUPERVISOR", query))).containsExactly(expected.split(";"));
+    }
+
+    @Test
+    void shouldNotRevealInactiveStoreToPromoterWhenSearchingByName() {
+        assertThat(names(list("PROMOTER", "?name=fechada&active=false"))).isEmpty();
+    }
+
+    @Test
+    void shouldTreatWildcardsInNameAsText() {
+        save("Loja 100%_Natural\\SP", "Santos", BrazilianState.SP, "Litoral");
+
+        assertThat(names(search("100%_natural\\sp"))).containsExactly("Loja 100%_Natural\\SP");
+        assertThat(names(search("%"))).containsExactly("Loja 100%_Natural\\SP");
+        assertThat(names(search("merc_do"))).isEmpty();
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"?city=sao paulo", "?city=São", "?city=%", "?region=Sul"})
     void shouldReturnEmptyPageWhenNameIsNotAnExactMatch(String query) {
         MvcTestResult result = list("SUPERVISOR", query);
@@ -130,7 +158,7 @@ class StoreQueryIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"?sort=latitude, sort", "?city=a%00b, city"})
+    @CsvSource({"?sort=latitude, sort", "?city=a%00b, city", "?name=a%00b, name"})
     void shouldReturnBadRequestWhenSortOrFilterIsInvalid(String query, String field) {
         MvcTestResult result = mvc.get().uri(URI.create(STORES + query))
                 .with(user("ana").roles("SUPERVISOR")).exchange();
@@ -193,6 +221,10 @@ class StoreQueryIT {
 
     private MvcTestResult list(String role, String query) {
         return mvc.get().uri(STORES + query).with(user("ana").roles(role)).exchange();
+    }
+
+    private MvcTestResult search(String name) {
+        return mvc.get().uri(STORES).param("name", name).with(user("ana").roles("SUPERVISOR")).exchange();
     }
 
     private MvcTestResult get(String role, UUID id) {

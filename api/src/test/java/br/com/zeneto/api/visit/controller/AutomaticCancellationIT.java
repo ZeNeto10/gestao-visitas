@@ -2,6 +2,7 @@ package br.com.zeneto.api.visit.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import br.com.zeneto.api.DatabaseLocks;
 import br.com.zeneto.api.TestcontainersConfiguration;
@@ -19,6 +20,7 @@ import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.repository.VisitRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -134,6 +136,10 @@ class AutomaticCancellationIT {
 
         for (UUID id : List.of(tomorrow, future)) {
             assertVisit(id, VisitStatus.CANCELED, trigger.reason);
+            assertThat(visitRepository.findById(id).orElseThrow()).satisfies(visit -> {
+                assertThat(visit.getDismissedAt()).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
+                assertThat(visit.getDismissedById()).as("cancelamento automático não tem autor").isNull();
+            });
         }
         assertVisit(overdue, VisitStatus.SCHEDULED, null);
         assertVisit(inProgress, VisitStatus.IN_PROGRESS, null);
@@ -143,6 +149,18 @@ class AutomaticCancellationIT {
         assertVisit(unrelated, VisitStatus.SCHEDULED, null);
         // Repetir não cancela de novo
         assertCanceledVisits(run(trigger), 0);
+    }
+
+    @Test
+    void shouldShowAutomaticCancellationWithTimeButWithoutAuthor() {
+        UUID id = saveVisit(store, promoter, today.plusDays(1), VisitStatus.SCHEDULED);
+        run(Trigger.STORE_DEACTIVATION);
+
+        MvcTestResult result = mvc.get().uri("/api/v1/visits/" + id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)).exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.dismissal.at").isNotNull();
+        assertThat(result).bodyJson().extractingPath("$.dismissal.byId").isNull();
     }
 
     @Test

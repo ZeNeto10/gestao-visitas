@@ -1,6 +1,7 @@
 package br.com.zeneto.api.visit.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import br.com.zeneto.api.DatabaseLocks;
 import br.com.zeneto.api.TestcontainersConfiguration;
@@ -17,6 +18,7 @@ import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.repository.VisitRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -108,6 +110,30 @@ class VisitClosingIT {
         UUID id = saveVisit(calendar.today().minusDays(1));
 
         assertClosed(patch(supervisor, id, "miss", REASON), id, "MISSED", "Loja em reforma");
+    }
+
+    /** Quem cancela pode não ser quem agendou. */
+    @Test
+    void shouldRecordWhoCanceledAndNotWhoScheduled() {
+        UUID id = saveVisit(calendar.today());
+        User other = saveUser(Role.SUPERVISOR);
+
+        MvcTestResult result = patch(other, id, "cancel", REASON);
+
+        assertThat(result).bodyJson().extractingPath("$.dismissal.byId").isEqualTo(other.getId().toString());
+        assertThat(result).bodyJson().extractingPath("$.supervisor.id").isEqualTo(supervisor.getId().toString());
+    }
+
+    /** Visitas canceladas ou não realizadas antes da migration V13. */
+    @ParameterizedTest
+    @EnumSource(value = VisitStatus.class, names = {"CANCELED", "MISSED"})
+    void shouldShowOldVisitWithoutTimeAndAuthor(VisitStatus status) {
+        UUID id = saveVisit(calendar.today());
+        transactionTemplate.executeWithoutResult(_ -> jdbcTemplate.update(
+                "UPDATE visits SET status = ?, status_reason = 'Antiga' WHERE id = ?", status.name(), id));
+
+        assertThat(mvc.get().uri(VISITS + id).header(HttpHeaders.AUTHORIZATION, bearer(promoter))).hasStatusOk()
+                .bodyJson().extractingPath("$.dismissal").isNull();
     }
 
     @ParameterizedTest
@@ -220,6 +246,9 @@ class VisitClosingIT {
             assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(status);
             assertThat(result).bodyJson().extractingPath("$.statusReason").isEqualTo(reason);
             assertThat(result).bodyJson().extractingPath("$.checklist.length()").isEqualTo(1);
+            assertThat(result).bodyJson().extractingPath("$.dismissal.byId").isEqualTo(supervisor.getId().toString());
+            assertThat(result).bodyJson().extractingPath("$.dismissal.at").asString()
+                    .satisfies(at -> assertThat(Instant.parse(at)).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES)));
         }
     }
 

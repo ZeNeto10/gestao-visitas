@@ -1,12 +1,15 @@
 package br.com.zeneto.api.visit.controller;
 
+import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.dto.VisitResponse.CheckIn;
 import br.com.zeneto.api.visit.dto.VisitResponse.CheckOut;
 import br.com.zeneto.api.visit.dto.VisitResponse.Closure;
+import br.com.zeneto.api.visit.dto.VisitResponse.Dismissal;
 import br.com.zeneto.api.visit.dto.VisitResponse.Item;
 import br.com.zeneto.api.visit.dto.VisitResponse.Reference;
+import br.com.zeneto.api.visit.dto.VisitResponse.StoreReference;
 import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -36,7 +39,9 @@ class VisitExampleCustomizer implements OpenApiCustomizer {
 
     private static final String VISITS = "/api/v1/visits";
 
-    private static final Reference STORE = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90", "Mercado Aurora");
+    private static final StoreReference STORE = new StoreReference(
+            UUID.fromString("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90"), "Mercado Aurora", "Avenida Paulista, 1578",
+            "São Paulo", BrazilianState.SP);
     private static final Reference PROMOTER = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91", "Diego Dias");
     private static final Reference SUPERVISOR = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94", "Bruno Barbosa");
 
@@ -44,17 +49,19 @@ class VisitExampleCustomizer implements OpenApiCustomizer {
     private static final CheckIn CHECK_IN = new CheckIn(Instant.parse("2026-12-21T13:05:00Z"), -23.561414, -46.655881, 12.5);
     private static final CheckOut CHECK_OUT = new CheckOut(Instant.parse("2026-12-21T14:20:00Z"), -23.561414, -46.655881, 12.5);
     private static final Closure CLOSURE = new Closure(Instant.parse("2026-12-22T11:00:00Z"), SUPERVISOR);
+    private static final Dismissal DISMISSAL =
+            new Dismissal(Instant.parse("2026-12-21T12:00:00Z"), SUPERVISOR.id());
 
-    private static final VisitResponse SCHEDULED = visit(VisitStatus.SCHEDULED, null, false, null, null, null);
-    private static final VisitResponse STARTED = visit(VisitStatus.IN_PROGRESS, null, false, CHECK_IN, null, null);
-    private static final VisitResponse IN_PROGRESS = visit(VisitStatus.IN_PROGRESS, null, true, CHECK_IN, null, null);
-    private static final VisitResponse COMPLETED = visit(VisitStatus.COMPLETED, null, true, CHECK_IN, CHECK_OUT, null);
+    private static final VisitResponse SCHEDULED = visit(VisitStatus.SCHEDULED, null, false, null, null, null, null);
+    private static final VisitResponse STARTED = visit(VisitStatus.IN_PROGRESS, null, false, CHECK_IN, null, null, null);
+    private static final VisitResponse IN_PROGRESS = visit(VisitStatus.IN_PROGRESS, null, true, CHECK_IN, null, null, null);
+    private static final VisitResponse COMPLETED = visit(VisitStatus.COMPLETED, null, true, CHECK_IN, CHECK_OUT, null, null);
     private static final VisitResponse CLOSED =
-            visit(VisitStatus.COMPLETED, "Promotor esqueceu o check-out", true, CHECK_IN, null, CLOSURE);
+            visit(VisitStatus.COMPLETED, "Promotor esqueceu o check-out", true, CHECK_IN, null, CLOSURE, null);
     private static final VisitResponse CANCELED =
-            visit(VisitStatus.CANCELED, "Loja em reforma", false, null, null, null);
+            visit(VisitStatus.CANCELED, "Loja em reforma", false, null, null, null, DISMISSAL);
     private static final VisitResponse MISSED =
-            visit(VisitStatus.MISSED, "Promotor não compareceu", false, null, null, null);
+            visit(VisitStatus.MISSED, "Promotor não compareceu", false, null, null, null, DISMISSAL);
 
     private final JsonMapper jsonMapper;
 
@@ -105,14 +112,14 @@ class VisitExampleCustomizer implements OpenApiCustomizer {
     }
 
     private static VisitResponse visit(VisitStatus status, String statusReason, boolean firstItemDone,
-            CheckIn checkIn, CheckOut checkOut, Closure closure) {
+            CheckIn checkIn, CheckOut checkOut, Closure closure, Dismissal dismissal) {
         List<Item> checklist = List.of(
                 new Item(UUID.fromString("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93"), "Fotografar a gôndola", firstItemDone),
                 new Item(UUID.fromString("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d96"), "Repor o estoque", false));
         boolean completed = status == VisitStatus.COMPLETED;
         return new VisitResponse(UUID.fromString("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92"), STORE, PROMOTER, SUPERVISOR,
                 MONDAY, status, statusReason, "Conferir a gôndola de bebidas", checklist, checkIn, checkOut,
-                closure != null, closure, completed ? true : null, completed ? 1 : null,
+                closure != null, closure, dismissal, completed ? true : null, completed ? 1 : null,
                 Instant.parse("2026-12-19T15:00:00Z"));
     }
 

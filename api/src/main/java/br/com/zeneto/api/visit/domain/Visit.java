@@ -115,6 +115,14 @@ public class Visit {
     @JoinColumn(name = "closed_by_id")
     private User closedBy;
 
+    /** Horário do cancelamento ou da não realização; nulo também nas visitas anteriores a esse registro. */
+    @Column(name = "dismissed_at")
+    private Instant dismissedAt;
+
+    /** Só o id de quem cancelou ou marcou como não realizada; nulo no cancelamento automático. */
+    @Column(name = "dismissed_by_id")
+    private UUID dismissedById;
+
     /** Nulo enquanto a visita não for concluída. O banco calcula {@code completed_with_pending_items} a partir dele. */
     @Column(name = "pending_items_count")
     private Integer pendingItemsCount;
@@ -265,10 +273,18 @@ public class Visit {
     }
 
     /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */
-    public void cancel(String reason) {
+    public void cancel(String reason, UUID canceledById, Instant now) {
         requireTransitionTo(VisitStatus.CANCELED, CANNOT_CANCEL);
-        this.status = VisitStatus.CANCELED;
-        this.statusReason = reason.trim();
+        dismiss(VisitStatus.CANCELED, reason, canceledById, now);
+    }
+
+    /**
+     * Cancela a visita por causa de outra ação, como a desativação da loja. Fica sem autor.
+     *
+     * @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada
+     */
+    public void cancelAutomatically(String reason, Instant now) {
+        cancel(reason, null, now);
     }
 
     /**
@@ -278,13 +294,19 @@ public class Visit {
      * @param today data atual no fuso da operação
      * @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada, ou se a data ainda não chegou
      */
-    public void miss(String reason, LocalDate today) {
+    public void miss(String reason, UUID missedById, LocalDate today, Instant now) {
         requireTransitionTo(VisitStatus.MISSED, CANNOT_MISS);
         if (scheduledDate.isAfter(today)) {
             throw new BusinessRuleException(MISSED_TOO_EARLY);
         }
-        this.status = VisitStatus.MISSED;
+        dismiss(VisitStatus.MISSED, reason, missedById, now);
+    }
+
+    private void dismiss(VisitStatus target, String reason, UUID dismissedBy, Instant now) {
+        this.status = target;
         this.statusReason = trimOrNull(reason);
+        this.dismissedAt = now;
+        this.dismissedById = dismissedBy;
     }
 
     private void requireTransitionTo(VisitStatus target, String invalidTransitionMessage) {
@@ -363,6 +385,14 @@ public class Visit {
 
     public boolean isClosedBySupervisor() {
         return closedAt != null;
+    }
+
+    public Instant getDismissedAt() {
+        return dismissedAt;
+    }
+
+    public UUID getDismissedById() {
+        return dismissedById;
     }
 
     public Integer getPendingItemsCount() {

@@ -8,7 +8,7 @@
 - Promotores realizarem check-in (com validação geográfica), preencherem checklist e fazerem check-out;
 - Supervisores acompanharem a execução das visitas.
 
-**Contexto do monorepo:** A API (`api/`) integra um produto com painel web (React) e serviço de previsão de risco de visitas (Python/ML). O escopo atual é só a API, com a porta de integração com ML preparada (Sprint 5).
+**Contexto do monorepo:** A API (`api/`) integra um produto com painel web (React) e serviço de previsão de risco de visitas (Python/ML). A API foi construída nas Sprints 0 a 6, com a porta de integração com ML preparada (Sprint 5). O painel é o escopo das Sprints 7 a 11.
 
 **Perfis:**
 - **ADMIN:** gerencia usuários.
@@ -24,7 +24,7 @@
 ### Entidades
 - **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
 - **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `checkInRadiusMeters` (opcional), `active`, `createdAt`.
-- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `closedAt` e `closedBy` (só no encerramento pelo supervisor), `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `closedAt` e `closedBy` (só no encerramento pelo supervisor), `dismissedAt` e `dismissedById` (só no cancelamento e na não realização), `status`, `notes`, `version` (`@Version`), `createdAt`.
 - **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
 
 ### Máquina de Estados (`VisitStatus`)
@@ -56,6 +56,7 @@
 | Recurso | ADMIN | SUPERVISOR | PROMOTER |
 |---|---|---|---|
 | Usuários | gerencia | — | — |
+| Promotores (id e nome) | lê | lê | — |
 | Lojas | lê | gerencia | lê |
 | Visitas | lê | agenda e acompanha todas | lê só as próprias |
 | Check-in, check-out e checklist | — | — | só nas próprias visitas |
@@ -186,8 +187,43 @@ Ajustes encontrados na revisão completa do projeto:
 - **S6.3** Adicionar a licença MIT na raiz e mencioná-la no README e no `pom.xml`.
 - **S6.4** Definir a versão 1.0.0 no `pom.xml` e criar o `CHANGELOG.md`.
 
+### Sprint 7 — Painel web: fundação
+- **S7.0** Ajustes na API para o painel (v1.1.0). Todos só acrescentam dados, sem quebrar o contrato.
+  - **S7.0.1** Contrato OpenAPI fiel às respostas (campos obrigatórios ou nulos, formato real dos erros) e versionado em `api/openapi.json`, com teste que falha se ele estiver desatualizado.
+  - **S7.0.2** `GET /api/v1/auth/me`: id, nome, e-mail e perfil do usuário logado, lidos do banco. Usuário inativo recebe `403`.
+  - **S7.0.3** `GET /api/v1/promoters`, para SUPERVISOR e ADMIN: só id e nome, com paginação e busca por trecho do nome, sem diferenciar maiúsculas nem acentos. Sem o filtro `active`, só os ativos; com `active=false`, só os inativos.
+  - **S7.0.4** Filtro `name` em `GET /api/v1/stores`, por trecho do nome, com o mesmo comportamento da busca de promotores.
+  - **S7.0.5** Endereço, cidade e UF da loja nas respostas de visita.
+  - **S7.0.6** Horário e autor do cancelamento e da não realização, o autor guardado pelo id. O cancelamento automático fica sem autor, e visitas antigas ficam sem esses dados.
+- **S7.1** Projeto em `web/` com a stack, a estrutura de pastas, ESLint, Prettier, Vitest e um layout base.
+- **S7.2** Cliente gerado a partir do OpenAPI, com script para regenerar, proxy do Vite e tratamento central de erros.
+- **S7.3** Login, sessão, logout, rotas protegidas e menu por perfil. Cada perfil cai na sua tela inicial. Se o perfil mudar depois do login, a sessão é encerrada.
+- **S7.4** CI do painel para mudanças em `web/` e em `api/openapi.json`. ADRs da stack, do armazenamento do token e da geração de tipos.
+
+### Sprint 8 — Painel web: lojas e visitas (SUPERVISOR)
+- **S8.1** Lojas: listagem com filtros e paginação, cadastro e edição com raio de check-in, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização.
+- **S8.2** Visitas: listagem com filtros (data, promotor, loja e situação) e paginação.
+- **S8.3** Agendamento com loja, promotor, data e checklist, com as mensagens de erro da API.
+- **S8.4** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
+
+### Sprint 9 — Painel web: promotor no celular
+- **S9.1** Minhas visitas: hoje e semana.
+- **S9.2** Check-in com a geolocalização do navegador, mostrando a distância quando a API recusar. Mensagens claras para permissão negada e GPS indisponível.
+- **S9.3** Checklist durante a visita e check-out, com aviso de itens pendentes.
+
+### Sprint 10 — Painel web: ADMIN e conta
+- **S10.1** Usuários: listagem, cadastro, edição, desativação, reativação e redefinição de senha.
+- **S10.2** Minha conta: troca da própria senha, para todos os perfis.
+- **S10.3** Painel inicial do supervisor com as visitas do dia por situação.
+
+### Sprint 11 — Painel web: entrega
+- **S11.1** Dockerfile do painel (nginx sem root) e painel no docker compose: `--profile app` sobe banco, API e painel.
+- **S11.2** Testes de ponta a ponta com Playwright: login, agendamento, check-in, checklist e check-out.
+- **S11.3** `web/README.md` e atualização do README da raiz.
+
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
+- O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`, criadas pela migration V12 (S7.0.4). Conferir isso antes de escolher a hospedagem.
 
 ---
 
@@ -201,4 +237,4 @@ Ajustes encontrados na revisão completa do projeto:
 ---
 
 ## 6. Tarefas Futuras (pós-MVP)
-- **CORS configurável por ambiente (no início do painel React):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio.
+- **CORS configurável por ambiente (no deploy do painel):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio; em desenvolvimento, o proxy do Vite evita o problema.

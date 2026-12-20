@@ -22,6 +22,7 @@ import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
+import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.mapper.VisitMapper;
 import br.com.zeneto.api.visit.repository.VisitRepository;
 import java.sql.SQLException;
@@ -142,9 +143,11 @@ class VisitServiceTest {
         when(visitRepository.findWithDetailsById(id)).thenReturn(Optional.of(visit));
 
         // Em UTC já é dia 20, mas em São Paulo ainda é dia 19
-        assertThatThrownBy(() -> serviceAt(ONE_SECOND_BEFORE_MIDNIGHT).miss(id, null))
+        assertThatThrownBy(() -> serviceAt(ONE_SECOND_BEFORE_MIDNIGHT).miss(id, SUPERVISOR_ID, null))
                 .isInstanceOf(BusinessRuleException.class);
-        assertThat(serviceAt(MIDNIGHT).miss(id, null).status()).isEqualTo(VisitStatus.MISSED);
+        VisitResponse missed = serviceAt(MIDNIGHT).miss(id, SUPERVISOR_ID, null);
+        assertThat(missed.status()).isEqualTo(VisitStatus.MISSED);
+        assertThat(missed.dismissal()).isEqualTo(new VisitResponse.Dismissal(MIDNIGHT, SUPERVISOR_ID));
     }
 
     private VisitService serviceAt(Instant now) {

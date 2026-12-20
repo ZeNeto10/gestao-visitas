@@ -66,7 +66,7 @@ class OpenApiConfigIT {
         assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/users/{id}/deactivate'].patch.parameters[*].name")
                 .asArray().containsExactly("id");
         assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/stores'].get.parameters[*].name").asArray()
-                .containsExactlyInAnyOrder("city", "region", "active", "page", "size", "sort");
+                .containsExactlyInAnyOrder("name", "city", "region", "active", "page", "size", "sort");
         assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/visits'].get.parameters[*].name").asArray()
                 .containsExactlyInAnyOrder("from", "to", "promoterId", "storeId", "status", "page", "size", "sort");
     }
