@@ -84,8 +84,9 @@
 - **S2.1** Como SUPERVISOR, quero cadastrar uma loja (já protegido por RBAC).
   - Dados válidos em `POST /api/v1/stores` retornam `201`.
   - Latitude fora de `[-90, 90]` ou longitude fora de `[-180, 180]` retornam `400` com campos inválidos.
+  - `state` aceita somente as siglas das 27 UFs; `region` é texto livre, definido por cada operação.
 - **S2.2** Como usuário autenticado, quero listar lojas com paginação e filtros por cidade, região e status (`JpaSpecificationExecutor`).
-- **S2.3** Como SUPERVISOR, quero consultar, atualizar e desativar (soft delete) uma loja. Loja inexistente retorna `404`.
+- **S2.3** Como SUPERVISOR, quero consultar, atualizar, desativar (soft delete) e reativar uma loja. Loja inexistente retorna `404`.
 - **S2.4** Expandir o seed do perfil `dev` com 10 lojas contendo coordenadas reais de São Paulo.
 
 ### Sprint 3 — Visitas
