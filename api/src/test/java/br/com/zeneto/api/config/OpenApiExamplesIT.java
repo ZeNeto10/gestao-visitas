@@ -27,7 +27,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Os exemplos de erro do Swagger precisam ser completos e iguais ao que a API responde. */
+/** Os exemplos do Swagger precisam ser completos, coerentes e iguais ao que a API responde. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -129,23 +129,77 @@ class OpenApiExamplesIT {
         assertThat(returned).isEqualTo(documented);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "post,  /api/v1/visits,                          201, SCHEDULED",
+        "patch, /api/v1/visits/{id}/check-in,            200, IN_PROGRESS",
+        "patch, /api/v1/visits/{id}/checklist/{itemId},  200, IN_PROGRESS",
+        "patch, /api/v1/visits/{id}/check-out,           200, COMPLETED",
+        "patch, /api/v1/visits/{id}/cancel,              200, CANCELED",
+        "patch, /api/v1/visits/{id}/miss,                200, MISSED",
+        "patch, /api/v1/visits/{id}/close,               200, COMPLETED"
+    })
+    void shouldShowVisitInTheSituationLeftByEachAction(String method, String path, String status, String situation) {
+        JsonNode visit = success(method, path, status).path("example");
+
+        assertThat(visit.path("status").asString()).isEqualTo(situation);
+        assertCoherent(visit);
+        assertThat(visit.path("closedBySupervisor").asBoolean()).isEqualTo(path.endsWith("/close"));
+    }
+
     @Test
-    void shouldShowDistinctStoreAndPeopleInVisitExamples() {
-        for (String schema : List.of("VisitResponse", "VisitSummaryResponse")) {
-            JsonNode properties = docs.path("components").path("schemas").path(schema).path("properties");
-            assertThat(properties.path("store").path("example").path("name").asString()).isEqualTo("Mercado Aurora");
-            assertThat(properties.path("promoter").path("example").path("name").asString()).isEqualTo("Diego Dias");
-            assertThat(properties.path("supervisor").path("example").path("name").asString())
-                    .isEqualTo("Bruno Barbosa");
-        }
+    void shouldShowOneCoherentExampleForEachVisitSituation() {
+        List<String> situations = new ArrayList<>();
+        success("get", "/api/v1/visits/{id}", "200").path("examples").forEachEntry((_, example) -> {
+            assertCoherent(example.path("value"));
+            situations.add(example.path("value").path("status").asString());
+        });
+
+        assertThat(situations).containsExactly(
+                "SCHEDULED", "IN_PROGRESS", "COMPLETED", "COMPLETED", "CANCELED", "MISSED");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/api/v1/visits, 2", "/api/v1/visits/me/today, 1", "/api/v1/visits/me/week, 2"})
+    void shouldShowCoherentVisitsInListings(String path, int visits) {
+        JsonNode example = success("get", path, "200").path("example");
+
+        assertThat(example.path("content")).hasSize(visits);
+        assertThat(example.path("page").path("totalElements").asInt()).isEqualTo(visits);
+        example.path("content").forEach(visit -> assertThat(visit.path("completedWithPendingItems").isBoolean())
+                .isEqualTo("COMPLETED".equals(visit.path("status").asString())));
     }
 
     @Test
     void shouldDocumentSuccessResponsesAsJson() {
-        JsonNode content = docs.path("paths").path("/api/v1/visits").path("get").path("responses").path("200")
+        JsonNode content = docs.path("paths").path("/api/v1/stores").path("get").path("responses").path("200")
                 .path("content");
 
         assertThat(content.propertyNames()).containsExactly("application/json");
+    }
+
+    private JsonNode success(String method, String path, String status) {
+        return docs.path("paths").path(path).path(method).path("responses").path(status).path("content")
+                .path("application/json");
+    }
+
+    /** Campos que só existem em certas situações: presentes nelas e nulos nas demais. */
+    private static void assertCoherent(JsonNode visit) {
+        String status = visit.path("status").asString();
+        boolean closed = visit.path("closedBySupervisor").asBoolean();
+        boolean completed = "COMPLETED".equals(status);
+
+        assertThat(visit.path("promoter").path("name").asString())
+                .isNotEqualTo(visit.path("supervisor").path("name").asString());
+        assertThat(visit.path("checkIn").isObject()).isEqualTo(completed || "IN_PROGRESS".equals(status));
+        assertThat(visit.path("checkOut").isObject()).isEqualTo(completed && !closed);
+        assertThat(visit.path("closure").isObject()).isEqualTo(closed);
+        assertThat(visit.path("statusReason").isString())
+                .isEqualTo(closed || "CANCELED".equals(status) || "MISSED".equals(status));
+        assertThat(visit.path("completedWithPendingItems").isBoolean()).isEqualTo(completed);
+        // Campos sem valor aparecem como nulos, assim como na API
+        assertThat(visit.propertyNames()).contains("checkIn", "checkOut", "closure", "statusReason",
+                "completedWithPendingItems", "pendingItemsCount");
     }
 
     private static JsonNode body(MvcTestResult result) throws UnsupportedEncodingException {

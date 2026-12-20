@@ -13,13 +13,11 @@ public record VisitResponse(
         @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92")
         UUID id,
 
-        @Schema(example = STORE_EXAMPLE)
         Reference store,
 
-        @Schema(example = PROMOTER_EXAMPLE)
         Reference promoter,
 
-        @Schema(description = "Quem agendou", example = SUPERVISOR_EXAMPLE)
+        @Schema(description = "Quem agendou")
         Reference supervisor,
 
         @Schema(description = "Data no fuso da operação", example = "2026-12-21")
@@ -60,13 +58,6 @@ public record VisitResponse(
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
 
-    static final String STORE_EXAMPLE = """
-            {"id":"019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90","name":"Mercado Aurora"}""";
-    static final String PROMOTER_EXAMPLE = """
-            {"id":"019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d91","name":"Diego Dias"}""";
-    static final String SUPERVISOR_EXAMPLE = """
-            {"id":"019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94","name":"Bruno Barbosa"}""";
-
     @Schema(name = "VisitReference", description = "Identificação resumida")
     public record Reference(
             UUID id,
@@ -93,7 +84,7 @@ public record VisitResponse(
     @Schema(name = "VisitClosure", description = "Encerramento pelo supervisor")
     public record Closure(
             @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-22T11:00:00Z") Instant at,
-            @Schema(example = SUPERVISOR_EXAMPLE) Reference by) {
+            Reference by) {
     }
 
     @Schema(name = "ChecklistItem", description = "Item do checklist")

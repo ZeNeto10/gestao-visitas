@@ -12,13 +12,11 @@ public record VisitSummaryResponse(
         @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92")
         UUID id,
 
-        @Schema(example = VisitResponse.STORE_EXAMPLE)
         VisitResponse.Reference store,
 
-        @Schema(example = VisitResponse.PROMOTER_EXAMPLE)
         VisitResponse.Reference promoter,
 
-        @Schema(description = "Quem agendou", example = VisitResponse.SUPERVISOR_EXAMPLE)
+        @Schema(description = "Quem agendou")
         VisitResponse.Reference supervisor,
 
         @Schema(description = "Data no fuso da operação", example = "2026-12-21")
