@@ -35,7 +35,9 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 | Origem | Status | `type` (slug) |
 |---|---|---|
 | `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `ConstraintViolationException` | 400 | `validation-error` (com `errors`) |
+| `HttpMessageNotReadableException` com valor incompatível em um campo (ex.: enum inválido) | 400 | `validation-error` (com `errors` e, em enums, os valores aceitos) |
 | `HttpMessageNotReadableException` (JSON ausente ou malformado) | 400 | `malformed-request` |
+| `RequestRejectedException` (URL recusada pelo firewall do Spring Security) | 400 | `malformed-request` |
 | `InvalidCredentialsException` (login) | 401 | `invalid-credentials` |
 | `AuthenticationException` (token ausente, inválido ou expirado) | 401 | `unauthenticated` |
 | `AccessDeniedException` (perfil sem permissão) | 403 | `access-denied` |

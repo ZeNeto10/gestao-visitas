@@ -17,18 +17,21 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.firewall.RequestRejectedException;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Respostas {@code 401} e {@code 403} da cadeia de segurança.
+ * Respostas {@code 401} e {@code 403} da cadeia de segurança e {@code 400} de URLs recusadas pelo firewall.
  *
  * <p>O header {@code WWW-Authenticate} segue a RFC 6750; o corpo ProblemDetail vem do
  * {@code GlobalExceptionHandler}, para manter um formato único de erro. No 401 o header é montado aqui porque
  * o handler padrão do Spring apontaria para metadados OAuth que a API não publica (ver {@code SecurityConfig}).
  */
 @Component
-public class SecurityProblemHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
+public class SecurityProblemHandler implements AuthenticationEntryPoint, AccessDeniedHandler,
+        RequestRejectedHandler {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityProblemHandler.class);
 
@@ -66,6 +69,11 @@ public class SecurityProblemHandler implements AuthenticationEntryPoint, AccessD
                     .log("Acesso negado");
         }
         bearerAccessDeniedHandler.handle(request, response, ex);
+        exceptionResolver.resolveException(request, response, null, ex);
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response, RequestRejectedException ex) {
         exceptionResolver.resolveException(request, response, null, ex);
     }
 }

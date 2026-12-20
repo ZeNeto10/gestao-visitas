@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -93,6 +95,25 @@ class UserControllerIT {
     }
 
     @Test
+    void shouldRejectNameWithNullByteInsteadOfReportingDuplicateEmail() {
+        MvcTestResult result = createUser("""
+                {"name": "An\\u0000a", "email": "ana@example.com", "password": "S3nh@Forte", "role": "PROMOTER"}""");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertFieldError(result, "name", "não deve conter caracteres de controle");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"CHEFE\"", "0", "\"\""})
+    void shouldListAcceptedValuesWhenRoleIsInvalid(String role) {
+        MvcTestResult result = createUser("""
+                {"name": "Ana", "email": "ana@example.com", "password": "S3nh@Forte", "role": %s}""".formatted(role));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertFieldError(result, "role", "valor inválido; valores aceitos: ADMIN, SUPERVISOR, PROMOTER");
+    }
+
+    @Test
     void shouldRejectPasswordLongerThan72BytesWhenItHasMultiByteCharacters() {
         // 40 caracteres, 80 bytes em UTF-8: passaria em @Size(max = 72), mas o BCrypt rejeitaria
         MvcTestResult result = createUser("""
@@ -154,12 +175,20 @@ class UserControllerIT {
         assertThat(result).bodyJson().extractingPath("$.page.size").isEqualTo(100);
     }
 
-    @Test
-    void shouldReturnBadRequestWhenSortPropertyDoesNotExist() {
-        MvcTestResult result = mvc.get().uri(USERS).param("sort", "foo").with(ADMIN).exchange();
+    @ParameterizedTest
+    @ValueSource(strings = {"passwordHash", "foo", "name,passwordHash"})
+    void shouldRejectSortByPropertyOutsideAllowedList(String sort) {
+        MvcTestResult result = mvc.get().uri(USERS).param("sort", sort).with(ADMIN).exchange();
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        assertFieldError(result, "sort", "propriedade de ordenação inválida: foo");
+        assertFieldError(result, "sort",
+                "ordenação permitida somente por: [name, email, role, active, createdAt]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"name", "email", "role", "active", "createdAt"})
+    void shouldAcceptSortByEveryAllowedProperty(String sort) {
+        assertThat(mvc.get().uri(USERS).param("sort", sort).with(ADMIN)).hasStatusOk();
     }
 
     // ---------------------------------------------------------------- GET por id

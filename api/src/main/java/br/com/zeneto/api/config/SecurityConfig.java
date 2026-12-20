@@ -1,5 +1,6 @@
 package br.com.zeneto.api.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -52,6 +53,8 @@ public class SecurityConfig {
             throws Exception {
         return stateless(http)
                 .authorizeHttpRequests(authorize -> authorize
+                        // Encaminhamento interno para /error: sem isso, o erro original viraria 401
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

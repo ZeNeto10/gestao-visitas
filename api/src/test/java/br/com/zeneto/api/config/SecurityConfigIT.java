@@ -7,6 +7,9 @@ import br.com.zeneto.api.auth.service.TokenService;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.RequestDispatcher;
+import java.net.URI;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -141,6 +144,25 @@ class SecurityConfigIT {
 
         assertUnauthenticated(getUsers(unsigned));
         assertUnauthenticated(getUsers("abc"));
+    }
+
+    @Test
+    void shouldReturnBadRequestProblemWhenUrlIsRejectedByFirewall() {
+        MvcTestResult result = mvc.get().uri(URI.create("http://localhost//api/v1/users")).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("A URL da requisição é inválida.");
+        assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("//api/v1/users");
+    }
+
+    @Test
+    void shouldKeepOriginalStatusOnInternalErrorDispatchButProtectDirectAccess() {
+        assertThat(mvc.get().uri("/error").with(request -> {
+            request.setDispatcherType(DispatcherType.ERROR);
+            request.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 503);
+            return request;
+        })).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(mvc.get().uri("/error")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
