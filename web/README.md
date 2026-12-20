@@ -37,3 +37,7 @@ src/
 ```
 
 `app` usa `features` e `shared`, e `features` usam `shared`. O lint recusa o sentido contrário.
+
+## Ideias futuras
+
+- Migrar para o ESLint 10 quando o `eslint-plugin-jsx-a11y`, o plugin de acessibilidade, der suporte. A versão 9 não recebe mais manutenção.
