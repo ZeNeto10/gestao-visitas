@@ -7,6 +7,7 @@ export type VisitSummary = components['schemas']['VisitSummaryResponse']
 
 export const visitKeys = {
   lists: ['visits', 'list'] as const,
+  detail: (id: string) => ['visits', 'detail', id] as const,
 }
 
 /** Enquanto a próxima página ou o novo filtro carrega, a lista anterior continua na tela (`isPlaceholderData`). */

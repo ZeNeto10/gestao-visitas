@@ -1,37 +1,21 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { useParams } from 'react-router'
 import { StoreForm } from '@/features/stores/StoreForm'
 import { toFormValues, toUpdateRequest } from '@/features/stores/storeFields'
-import { readLinkState } from '@/shared/linkState'
 import { StoreStatus } from '@/features/stores/StoreStatus'
 import { useStore, useUpdateStore } from '@/features/stores/useStore'
 import type { Store } from '@/features/stores/useStores'
-import { ApiError } from '@/shared/api/errors'
-import { Alert } from '@/shared/ui/Alert'
 import { LoadError } from '@/shared/ui/LoadError'
 import { Loading } from '@/shared/ui/Loading'
 import { Notice } from '@/shared/ui/Notice'
 import { BackLink } from '@/shared/ui/BackLink'
 import { PageHeader } from '@/shared/ui/PageHeader'
+import { useArrival } from '@/shared/useArrival'
 
 export function EditStorePage() {
   const { id = '' } = useParams()
-  const { pathname, state } = useLocation() as { pathname: string; state: unknown }
-  const navigate = useNavigate()
-  const { backTo, notice: arrivalNotice } = readLinkState(state, '/lojas')
-  const [notice, setNotice] = useState({ count: 0, text: arrivalNotice })
+  const { backTo, notice, notify } = useArrival('/lojas')
   const { data: store, error, isFetching, isFetchedAfterMount, refetch } = useStore(id)
-
-  // A mensagem de chegada vale uma vez: sem isso, voltaria a aparecer ao recarregar a página
-  useEffect(() => {
-    if (arrivalNotice) {
-      void navigate(pathname, { replace: true, state: { backTo } })
-    }
-  }, [arrivalNotice, backTo, navigate, pathname])
-
-  const notify = (text: string) => {
-    setNotice(({ count }) => ({ count: count + 1, text }))
-  }
 
   return (
     <>
@@ -46,7 +30,7 @@ export function EditStorePage() {
           <StoreEditor key={store.id} store={store} onSaved={notify} />
         </>
       ) : error ? (
-        <StoreLoadError
+        <LoadError
           error={error}
           retrying={isFetching}
           onRetry={() => {
@@ -58,12 +42,6 @@ export function EditStorePage() {
       )}
     </>
   )
-}
-
-/** Insistir não adianta se a API recusou o pedido, como em uma loja que não existe. */
-function StoreLoadError(props: { error: Error; retrying: boolean; onRetry: () => void }) {
-  const refused = props.error instanceof ApiError && props.error.kind === 'rejected'
-  return refused ? <Alert tone="danger">{props.error.message}</Alert> : <LoadError {...props} />
 }
 
 function StoreEditor({ store, onSaved }: { store: Store; onSaved: (message: string) => void }) {

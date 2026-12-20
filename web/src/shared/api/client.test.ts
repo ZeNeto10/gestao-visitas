@@ -183,6 +183,12 @@ describe('other refusals', () => {
 
     expect(await failure()).toMatchObject({ kind: 'rejected', status, message: 'Detalhe da API.' })
   })
+
+  it('tells apart a change made by someone else at the same time', async () => {
+    respondProblem(409, { type: 'urn:gestao-visitas:problem:concurrent-update' })
+
+    expect(await failure()).toMatchObject({ kind: 'outdated', message: 'Detalhe da API.' })
+  })
 })
 
 describe('network', () => {

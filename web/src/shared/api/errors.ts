@@ -11,6 +11,7 @@ type FieldViolation = components['schemas']['FieldViolation']
  * - `sessionExpired`: token ausente, inválido ou expirado
  * - `forbidden`: perfil sem permissão ou usuário desativado
  * - `rateLimited`: tentativas demais, com a espera em `retryAfterSeconds`
+ * - `outdated`: o item foi alterado por outra pessoa ao mesmo tempo, e os dados da tela estão velhos
  * - `rejected`: demais recusas, como regra de negócio, conflito e item não encontrado
  * - `network`: a requisição não chegou ao servidor ou a resposta não voltou
  * - `unexpected`: erro do servidor ou resposta fora do formato combinado
@@ -21,6 +22,7 @@ export type ApiErrorKind =
   | 'sessionExpired'
   | 'forbidden'
   | 'rateLimited'
+  | 'outdated'
   | 'rejected'
   | 'network'
   | 'unexpected'
@@ -51,6 +53,7 @@ export class ApiError extends Error {
 }
 
 const INVALID_CREDENTIALS_TYPE = 'urn:gestao-visitas:problem:invalid-credentials'
+const CONCURRENT_UPDATE_TYPE = 'urn:gestao-visitas:problem:concurrent-update'
 
 const SESSION_EXPIRED = 'Sua sessão terminou. Entre novamente.'
 const FORBIDDEN = 'Você não tem permissão para fazer isso.'
@@ -83,6 +86,9 @@ export function fromResponse(response: Response, body: unknown): ApiError {
   }
   if (!problem || status >= 500) {
     return new ApiError('unexpected', problem?.detail ?? UNEXPECTED, { status })
+  }
+  if (problem.type === CONCURRENT_UPDATE_TYPE) {
+    return new ApiError('outdated', problem.detail, { status })
   }
   const fieldErrors = toFieldErrors(problem.errors)
   return fieldErrors

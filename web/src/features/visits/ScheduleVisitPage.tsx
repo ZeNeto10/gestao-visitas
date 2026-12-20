@@ -3,7 +3,6 @@ import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router'
 import { ChecklistFields } from '@/features/visits/ChecklistFields'
 import { PromoterField, StoreField } from '@/features/visits/ChoiceFields'
-import { formatDate } from '@/features/visits/formatDate'
 import {
   emptySchedule,
   firstOnScreen,
@@ -75,11 +74,9 @@ export function ScheduleVisitPage() {
             (values) => {
               setRefusal('')
               schedule.mutate(toScheduleRequest(values), {
-                onSuccess: ({ store, promoter, scheduledDate }) => {
-                  const notice = `Visita agendada: ${store.name}, ${promoter.name}, ${formatDate(scheduledDate)}.`
-                  // Sem os filtros de antes, que poderiam esconder a nova visita
-                  const state: LinkState = { backTo: '/visitas', notice }
-                  void navigate('/visitas', { replace: true, state })
+                onSuccess: ({ id }) => {
+                  const state: LinkState = { backTo, notice: 'Visita agendada.' }
+                  void navigate(`/visitas/${id}`, { replace: true, state })
                 },
                 onError: (error) => {
                   showErrors(error, values)

@@ -7,7 +7,7 @@ import { pageOf } from '@/test/page'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
-import { CLOSED, MARIA, MERCADO, PEDRO, visit } from '@/test/visits'
+import { CLOSED, MARIA, MERCADO, PEDRO, visit, visitDetail } from '@/test/visits'
 
 /** Responde às visitas e guarda os filtros recebidos. */
 function serveVisits(visits: VisitSummary[], total = visits.length) {
@@ -78,6 +78,25 @@ describe('visit list', () => {
     ])
     expect(summary()).toHaveTextContent('7 visitas')
     expect(queries).toEqual([{ page: '0' }])
+  })
+
+  it('opens the visit from its row and comes back to the same list', async () => {
+    const opened = visit({ id: 'visita' })
+    serveVisits([opened])
+    server.use(
+      http.get('/api/v1/visits/:id', () => HttpResponse.json(visitDetail())),
+      http.get('/api/v1/stores/:id', () => HttpResponse.json(MERCADO)),
+    )
+    const { address } = renderApp('/visitas?situacao=agendada')
+
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Mercado Aurora, seg., 21/12/2026, Maria Souza' }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Visita: Mercado Aurora' })).toBeVisible()
+    expect(address()).toBe('/visitas/visita')
+    await userEvent.click(screen.getByRole('link', { name: 'Voltar às visitas' }))
+    expect(address()).toBe('/visitas?situacao=agendada')
   })
 
   it('is also open to the ADMIN', async () => {

@@ -6,7 +6,7 @@ import { pageOf } from '@/test/page'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
-import { MARIA, MERCADO, PEDRO, visit } from '@/test/visits'
+import { MARIA, MERCADO, PEDRO, visitDetail } from '@/test/visits'
 
 const VISITS = '/api/v1/visits'
 
@@ -15,6 +15,8 @@ beforeEach(() => {
   server.use(
     http.get('/api/v1/promoters', () => pageOf([MARIA])),
     http.get('/api/v1/stores', () => pageOf([MERCADO])),
+    http.get('/api/v1/stores/:id', () => HttpResponse.json(MERCADO)),
+    http.get('/api/v1/visits/:id', () => HttpResponse.json(visitDetail())),
   )
 })
 
@@ -24,7 +26,7 @@ function accept() {
   server.use(
     http.post(VISITS, async ({ request }) => {
       bodies.push(await request.json())
-      return HttpResponse.json(visit(), { status: 201 })
+      return HttpResponse.json(visitDetail(), { status: 201 })
     }),
   )
   return bodies
@@ -47,7 +49,7 @@ const submit = () => userEvent.click(screen.getByRole('button', { name: 'Agendar
 const addItem = () => userEvent.click(screen.getByRole('button', { name: 'Adicionar item' }))
 
 describe('scheduling a visit', () => {
-  it('sends the visit and goes back to the list', async () => {
+  it('sends the visit and opens it', async () => {
     const bodies = accept()
     const { address } = renderApp('/visitas?situacao=cancelada')
     await userEvent.click(await screen.findByRole('link', { name: 'Agendar visita' }))
@@ -62,10 +64,13 @@ describe('scheduling a visit', () => {
 
     await submit()
 
-    expect(
-      await screen.findByText('Visita agendada: Mercado Aurora, Maria Souza, seg., 21/12/2026.'),
-    ).toHaveFocus()
-    expect(address()).toBe('/visitas')
+    expect(await screen.findByText('Visita agendada.')).toHaveFocus()
+    expect(address()).toBe('/visitas/visita')
+    expect(screen.getByRole('heading', { name: 'Visita: Mercado Aurora' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Voltar às visitas' })).toHaveAttribute(
+      'href',
+      '/visitas?situacao=cancelada',
+    )
     expect(bodies).toEqual([
       {
         storeId: MERCADO.id,
@@ -239,7 +244,7 @@ describe('refused scheduling', () => {
       http.post(VISITS, async () => {
         requests++
         await delay(50)
-        return HttpResponse.json(visit(), { status: 201 })
+        return HttpResponse.json(visitDetail(), { status: 201 })
       }),
     )
     await submit()

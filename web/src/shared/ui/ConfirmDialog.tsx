@@ -5,9 +5,15 @@ import { Button } from '@/shared/ui/Button'
 interface ConfirmDialogProps {
   title: string
   children: ReactNode
+  /** Campos a preencher antes de confirmar. */
+  fields?: ReactNode
   confirmLabel: string
+  /** Texto do botão que fecha sem fazer nada. */
+  dismissLabel?: string
   pending: boolean
-  error: Error | null
+  error: { message: string } | null
+  /** Saída para um erro em que repetir a ação não adianta: toma o lugar da confirmação. */
+  recovery?: { label: string; onClick: () => void } | undefined
   onConfirm: () => void
   onCancel: () => void
 }
@@ -20,9 +26,12 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   children,
+  fields,
   confirmLabel,
+  dismissLabel = 'Cancelar',
   pending,
   error,
+  recovery,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -58,14 +67,21 @@ export function ConfirmDialog({
       <div id={textId} className="mt-2 mb-5">
         {children}
       </div>
+      {fields && <div className="mb-5">{fields}</div>}
       {error && <Alert tone="danger">{error.message}</Alert>}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="secondary" onClick={onCancel} pending={pending}>
-          Cancelar
+          {dismissLabel}
         </Button>
-        <Button variant="danger" onClick={onConfirm} pending={pending}>
-          {confirmLabel}
-        </Button>
+        {recovery ? (
+          <Button onClick={recovery.onClick} pending={pending}>
+            {recovery.label}
+          </Button>
+        ) : (
+          <Button variant="danger" onClick={onConfirm} pending={pending}>
+            {confirmLabel}
+          </Button>
+        )}
       </div>
     </dialog>
   )
