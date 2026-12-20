@@ -54,5 +54,6 @@ Dois limites valem juntos, em janelas de 15 minutos:
 - Um ataque distribuído por muitos IPs passa pelos dois limites. Contê-lo exige proteção na borda ou autenticação em dois fatores.
 - Se um ataque ocupar as 100 mil chaves, algumas contagens podem ser descartadas antes da hora.
 - Quem divide o IP com um atacante, ou com muitos colegas que erram a senha, pode ser bloqueado. Nesse caso, `LOGIN_MAX_FAILURES_PER_IP` pode ser aumentado.
+- **Redes móveis com CGNAT** fazem muitos usuários compartilharem o mesmo IP público, e os promotores usam justamente o celular em campo. Num deploy real, o limite por IP precisa ser monitorado (respostas 429 e logs com `reason=rate_limited`) e ajustado em `LOGIN_MAX_FAILURES_PER_IP`.
 - Logins corretos ocupam uma vaga enquanto são verificados. Mais de 30 no mesmo instante, a partir do mesmo IP, podem receber 429 sem nenhuma falha.
 - Atrás de um proxy sem a configuração acima, todos os clientes parecem ter o mesmo IP e dividem o limite de 30.
