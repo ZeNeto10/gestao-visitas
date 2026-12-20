@@ -52,6 +52,7 @@ public class StoreService {
                 request.latitude(),
                 request.longitude(),
                 Instant.now(clock));
+        store.changeCheckInRadius(request.checkInRadiusMeters());
         return storeMapper.toResponse(storeRepository.save(store));
     }
 
@@ -92,6 +93,9 @@ public class StoreService {
                 requireNonNullElse(request.region(), store.getRegion()));
         if (request.latitude() != null) {
             store.relocate(request.latitude(), request.longitude());
+        }
+        if (request.checkInRadiusMeters() != null) {
+            store.changeCheckInRadius(request.checkInRadiusMeters());
         }
         return storeMapper.toResponse(store);
     }

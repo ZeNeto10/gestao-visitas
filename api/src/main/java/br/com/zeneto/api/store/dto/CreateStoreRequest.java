@@ -2,9 +2,12 @@ package br.com.zeneto.api.store.dto;
 
 import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import br.com.zeneto.api.store.domain.BrazilianState;
+import br.com.zeneto.api.store.domain.Store;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -51,5 +54,11 @@ public record CreateStoreRequest(
         @NotNull
         @DecimalMin("-180")
         @DecimalMax("180")
-        Double longitude) {
+        Double longitude,
+
+        @Schema(description = "Raio de check-in em metros, de 50 a 1000; ausente usa o padrão (100)", example = "200",
+                nullable = true)
+        @Min(Store.MIN_CHECK_IN_RADIUS_METERS)
+        @Max(Store.MAX_CHECK_IN_RADIUS_METERS)
+        Integer checkInRadiusMeters) {
 }

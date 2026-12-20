@@ -23,6 +23,9 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "stores")
 public class Store {
 
+    public static final int MIN_CHECK_IN_RADIUS_METERS = 50;
+    public static final int MAX_CHECK_IN_RADIUS_METERS = 1000;
+
     @Id
     @GeneratedValue
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
@@ -49,6 +52,10 @@ public class Store {
 
     @Column(nullable = false)
     private double longitude;
+
+    /** Nulo usa o padrão da aplicação. */
+    @Column(name = "check_in_radius_meters")
+    private Integer checkInRadiusMeters;
 
     @Column(nullable = false)
     private boolean active;
@@ -89,6 +96,11 @@ public class Store {
         this.longitude = newLongitude;
     }
 
+    /** @param newRadiusMeters nulo volta ao padrão da aplicação */
+    public void changeCheckInRadius(Integer newRadiusMeters) {
+        this.checkInRadiusMeters = newRadiusMeters;
+    }
+
     public void activate() {
         this.active = true;
     }
@@ -127,6 +139,10 @@ public class Store {
 
     public double getLongitude() {
         return longitude;
+    }
+
+    public Integer getCheckInRadiusMeters() {
+        return checkInRadiusMeters;
     }
 
     public boolean isActive() {

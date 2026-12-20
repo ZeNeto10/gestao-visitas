@@ -72,6 +72,17 @@ class StoreManagementIT {
         assertThat(reload()).extracting(Store::getLatitude, Store::getLongitude).containsExactly(-22.9, 0.0);
     }
 
+    @Test
+    void shouldUpdateOnlyCheckInRadius() {
+        assertThat(patch("SUPERVISOR", "", "{\"checkInRadiusMeters\": 300}")).hasStatusOk()
+                .bodyJson().extractingPath("$.checkInRadiusMeters").isEqualTo(300);
+        assertThat(patch("SUPERVISOR", "", "{\"checkInRadiusMeters\": null}")).hasStatusOk();
+        assertFieldError(patch("SUPERVISOR", "", "{\"checkInRadiusMeters\": 1001}"), "checkInRadiusMeters");
+
+        assertThat(reload()).extracting(Store::getCheckInRadiusMeters, Store::getLatitude, Store::getName)
+                .containsExactly(300, -23.5, "Mercado Paulista");
+    }
+
     @ParameterizedTest
     @CsvSource({"latitude, longitude", "longitude, latitude"})
     void shouldRejectSingleCoordinatePointingToTheMissingOne(String sent, String missing) {
