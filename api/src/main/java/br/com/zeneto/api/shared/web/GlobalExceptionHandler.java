@@ -3,6 +3,7 @@ package br.com.zeneto.api.shared.web;
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
+import br.com.zeneto.api.shared.exception.PageOutOfRangeException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -114,6 +115,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex, HttpServletRequest request) {
         return withInstance(validationProblem(Stream.of(new FieldViolation("sort",
                 "propriedade de ordenação inválida: " + ex.getPropertyName()))), request);
+    }
+
+    @ExceptionHandler(PageOutOfRangeException.class)
+    ProblemDetail handlePageOutOfRange(PageOutOfRangeException ex, HttpServletRequest request) {
+        return withInstance(validationProblem(Stream.of(new FieldViolation("page", ex.getMessage()))), request);
     }
 
     @Override
