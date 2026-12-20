@@ -43,4 +43,5 @@ export function useVisitAction(id: string, action: VisitAction) {
 export function keepVisit(queryClient: QueryClient, visit: Visit) {
   queryClient.setQueryData(visitKeys.detail(visit.id), visit)
   void queryClient.invalidateQueries({ queryKey: visitKeys.lists })
+  void queryClient.invalidateQueries({ queryKey: visitKeys.mine })
 }

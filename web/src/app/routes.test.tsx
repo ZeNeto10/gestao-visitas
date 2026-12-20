@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -22,7 +22,9 @@ describe('navigation by role', () => {
     const menu = screen.getByRole('navigation', { name: 'Principal' })
     const links = [...menu.querySelectorAll('a')]
     expect(links.map((link) => link.textContent)).toEqual(labels)
-    expect(await screen.findByRole('link', { current: 'page' })).toHaveTextContent(labels[0] ?? '')
+    expect(await within(menu).findByRole('link', { current: 'page' })).toHaveTextContent(
+      labels[0] ?? '',
+    )
     expect(document.title).toBe(`${labels[0] ?? ''} · Gestão de Visitas`)
     expect(await screen.findByText(users[role].name)).toBeInTheDocument()
   })
@@ -39,6 +41,9 @@ describe('navigation by role', () => {
     ['PROMOTER', '/visitas/nova'],
     ['ADMIN', '/lojas/1'],
     ['PROMOTER', '/lojas/1'],
+    ['SUPERVISOR', '/minhas-visitas/1'],
+    ['ADMIN', '/minhas-visitas/1'],
+    ['PROMOTER', '/visitas/1'],
   ])('denies %s access to %s', async (role, path) => {
     signInAs(role)
     renderApp(path)
