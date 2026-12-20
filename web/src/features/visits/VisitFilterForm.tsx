@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
-import { usePromoterOptions, useStoreOptions } from '@/features/visits/useOptions'
+import { PromoterField, StoreField } from '@/features/visits/ChoiceFields'
 import { hasFilters, type VisitFilters } from '@/features/visits/visitSearch'
 import { visitStatuses } from '@/features/visits/visitStatus'
 import { Button } from '@/shared/ui/Button'
-import { Combobox, type Choice } from '@/shared/ui/Combobox'
+import type { Choice } from '@/shared/ui/Combobox'
 import { SelectField } from '@/shared/ui/SelectField'
 import { TextField } from '@/shared/ui/TextField'
 
@@ -78,6 +77,8 @@ export function VisitFilterForm({ filters, names, onApply }: VisitFilterFormProp
         rules={{ validate: chosenOr('Escolha um promotor da lista.') }}
         render={({ field: { ref, value, onChange }, fieldState }) => (
           <PromoterField
+            inactiveOption
+            placeholder="Todos"
             ref={ref}
             value={value}
             onChange={onChange}
@@ -92,6 +93,8 @@ export function VisitFilterForm({ filters, names, onApply }: VisitFilterFormProp
         rules={{ validate: chosenOr('Escolha uma loja da lista.') }}
         render={({ field: { ref, value, onChange }, fieldState }) => (
           <StoreField
+            inactiveOption
+            placeholder="Todas"
             ref={ref}
             value={value}
             onChange={onChange}
@@ -118,80 +121,3 @@ const chosenOr =
   (message: string) =>
   ({ id, text }: Choice) =>
     id !== '' || text.trim() === '' || message
-
-type ChoiceFieldProps = Pick<
-  Parameters<typeof Combobox>[0],
-  'ref' | 'value' | 'onChange' | 'chosenName' | 'error'
->
-
-function PromoterField(props: ChoiceFieldProps) {
-  const [open, setOpen] = useState(false)
-  const [includeInactive, setIncludeInactive] = useState(false)
-  const result = usePromoterOptions(searchText(props.value), includeInactive, open)
-
-  return (
-    <div>
-      <Combobox
-        {...props}
-        label="Promotor"
-        placeholder="Todos"
-        result={result}
-        open={open}
-        onOpenChange={setOpen}
-      />
-      <InactiveOption checked={includeInactive} onChange={setIncludeInactive}>
-        Incluir promotores inativos
-      </InactiveOption>
-    </div>
-  )
-}
-
-function StoreField(props: ChoiceFieldProps) {
-  const [open, setOpen] = useState(false)
-  const [includeInactive, setIncludeInactive] = useState(false)
-  const result = useStoreOptions(searchText(props.value), includeInactive, open)
-
-  return (
-    <div>
-      <Combobox
-        {...props}
-        label="Loja"
-        placeholder="Todas"
-        result={result}
-        open={open}
-        onOpenChange={setOpen}
-      />
-      <InactiveOption checked={includeInactive} onChange={setIncludeInactive}>
-        Incluir lojas inativas
-      </InactiveOption>
-    </div>
-  )
-}
-
-interface InactiveOptionProps {
-  checked: boolean
-  onChange: (checked: boolean) => void
-  children: ReactNode
-}
-
-/** Vale só para a busca: um item inativo já escolhido continua no filtro. */
-function InactiveOption({ checked, onChange, children }: InactiveOptionProps) {
-  return (
-    <label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2 md:min-h-7">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => {
-          onChange(event.target.checked)
-        }}
-        className="size-4 accent-brand"
-      />
-      <span>{children}</span>
-    </label>
-  )
-}
-
-/** Com um item já escolhido, a lista abre completa, para facilitar a troca. */
-function searchText({ id, text }: Choice): string {
-  return id ? '' : text
-}

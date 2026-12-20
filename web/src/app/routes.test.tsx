@@ -35,6 +35,8 @@ describe('navigation by role', () => {
     ['SUPERVISOR', '/minhas-visitas'],
     ['ADMIN', '/minhas-visitas'],
     ['ADMIN', '/lojas/nova'],
+    ['ADMIN', '/visitas/nova'],
+    ['PROMOTER', '/visitas/nova'],
     ['ADMIN', '/lojas/1'],
     ['PROMOTER', '/lojas/1'],
   ])('denies %s access to %s', async (role, path) => {

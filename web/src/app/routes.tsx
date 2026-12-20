@@ -5,7 +5,14 @@ import { AppLayout } from '@/app/AppLayout'
 import { ComingSoonPage } from '@/app/ComingSoonPage'
 import { ErrorPage } from '@/app/ErrorPage'
 import { GuestOnly, HomeRedirect, RequireRole, RequireSession } from '@/app/guards'
-import { CreateStorePage, EditStorePage, LoginPage, StoresPage, VisitsPage } from '@/app/lazyPages'
+import {
+  CreateStorePage,
+  EditStorePage,
+  LoginPage,
+  ScheduleVisitPage,
+  StoresPage,
+  VisitsPage,
+} from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
 
 /** Telas já prontas. As outras mostram que estão em construção. */
@@ -42,6 +49,14 @@ export const routes: RouteObject[] = [
           ),
         }
       }),
+      {
+        path: '/visitas/nova',
+        element: (
+          <RequireRole roles={['SUPERVISOR']}>
+            <ScheduleVisitPage />
+          </RequireRole>
+        ),
+      },
       {
         path: '/lojas/nova',
         element: (

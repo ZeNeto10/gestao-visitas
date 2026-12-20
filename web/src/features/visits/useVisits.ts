@@ -5,10 +5,14 @@ import type { components } from '@/shared/api/schema'
 
 export type VisitSummary = components['schemas']['VisitSummaryResponse']
 
+export const visitKeys = {
+  lists: ['visits', 'list'] as const,
+}
+
 /** Enquanto a próxima página ou o novo filtro carrega, a lista anterior continua na tela (`isPlaceholderData`). */
 export function useVisits(search: VisitSearch) {
   return useQuery({
-    queryKey: ['visits', 'list', search],
+    queryKey: [...visitKeys.lists, search],
     queryFn: ({ signal }) =>
       request(
         api.GET('/api/v1/visits', {

@@ -5,10 +5,11 @@ export function TextField({
   label,
   hint,
   error,
+  hideLabel = false,
   ...props
 }: FieldProps & Omit<ComponentProps<'input'>, keyof FieldProps>) {
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} hint={hint} error={error} hideLabel={hideLabel}>
       {(control) => <input {...props} {...control} className={`${control.className} px-3`} />}
     </Field>
   )

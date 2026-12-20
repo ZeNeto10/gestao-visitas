@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { BackToStores } from '@/features/stores/BackToStores'
 import { StoreForm } from '@/features/stores/StoreForm'
 import { toFormValues, toUpdateRequest } from '@/features/stores/storeFields'
-import { readLinkState } from '@/features/stores/storeLinkState'
+import { readLinkState } from '@/shared/linkState'
 import { StoreStatus } from '@/features/stores/StoreStatus'
 import { useStore, useUpdateStore } from '@/features/stores/useStore'
 import type { Store } from '@/features/stores/useStores'
@@ -12,13 +11,14 @@ import { Alert } from '@/shared/ui/Alert'
 import { LoadError } from '@/shared/ui/LoadError'
 import { Loading } from '@/shared/ui/Loading'
 import { Notice } from '@/shared/ui/Notice'
+import { BackLink } from '@/shared/ui/BackLink'
 import { PageHeader } from '@/shared/ui/PageHeader'
 
 export function EditStorePage() {
   const { id = '' } = useParams()
   const { pathname, state } = useLocation() as { pathname: string; state: unknown }
   const navigate = useNavigate()
-  const { backTo, notice: arrivalNotice } = readLinkState(state)
+  const { backTo, notice: arrivalNotice } = readLinkState(state, '/lojas')
   const [notice, setNotice] = useState({ count: 0, text: arrivalNotice })
   const { data: store, error, isFetching, isFetchedAfterMount, refetch } = useStore(id)
 
@@ -35,7 +35,10 @@ export function EditStorePage() {
 
   return (
     <>
-      <PageHeader title={store?.name ?? 'Loja'} action={<BackToStores to={backTo} />} />
+      <PageHeader
+        title={store?.name ?? 'Loja'}
+        action={<BackLink to={backTo}>Voltar às lojas</BackLink>}
+      />
       {notice.text && <Notice key={notice.count}>{notice.text}</Notice>}
       {store && isFetchedAfterMount ? (
         <>

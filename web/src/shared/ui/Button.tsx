@@ -11,8 +11,8 @@ export function Button({ pending = false, variant, onClick, ...props }: ButtonPr
   return (
     <button
       type="button"
-      {...props}
       aria-disabled={pending}
+      {...props}
       onClick={(event) => {
         if (pending) {
           event.preventDefault()

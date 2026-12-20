@@ -1,13 +1,20 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useSessionState } from '@/features/auth/session'
 import { useStore } from '@/features/stores/useStore'
 import { usePromoter } from '@/features/visits/usePromoter'
 import { useVisits } from '@/features/visits/useVisits'
 import { VisitFilterForm } from '@/features/visits/VisitFilterForm'
 import { hasFilters, parseVisitSearch, toSearchParams } from '@/features/visits/visitSearch'
 import { VisitTable } from '@/features/visits/VisitTable'
+import { readLinkState } from '@/shared/linkState'
+import { buttonClass } from '@/shared/ui/buttonStyles'
+import { Notice } from '@/shared/ui/Notice'
 import { PagedResult } from '@/shared/ui/PagedResult'
 import { PageHeader } from '@/shared/ui/PageHeader'
+
+/** O roteador declara o estado como `any`. */
+type LocationWithState = Omit<ReturnType<typeof useLocation>, 'state'> & { state: unknown }
 
 export function VisitsPage() {
   const [params, setParams] = useSearchParams()
@@ -32,9 +39,33 @@ export function VisitsPage() {
     store: storeName ?? nameOf(store, 'Loja do filtro'),
   }
 
+  const canManage = useSessionState().session?.role === 'SUPERVISOR'
+  const backTo = `/visitas?${toSearchParams(search).toString()}`
+  const { pathname, search: query, state } = useLocation() as LocationWithState
+  const navigate = useNavigate()
+  const { notice: arrivalNotice } = readLinkState(state, '/visitas')
+  const [notice] = useState(arrivalNotice)
+
+  // A mensagem de chegada vale uma vez: sem isso, voltaria a aparecer ao recarregar a página
+  useEffect(() => {
+    if (arrivalNotice) {
+      void navigate(pathname + query, { replace: true })
+    }
+  }, [arrivalNotice, navigate, pathname, query])
+
   return (
     <>
-      <PageHeader title="Visitas" />
+      <PageHeader
+        title="Visitas"
+        action={
+          canManage && (
+            <Link to="/visitas/nova" state={{ backTo }} className={buttonClass()}>
+              Agendar visita
+            </Link>
+          )
+        }
+      />
+      {notice && <Notice>{notice}</Notice>}
       <VisitFilterForm
         filters={search}
         names={names}
