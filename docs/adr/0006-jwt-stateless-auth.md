@@ -31,7 +31,8 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 - As leituras seguem stateless: valem o token e as `roles` dele.
 - Check-in, checklist e check-out consultam o banco e respondem 403 se o usuário não for mais um promotor ativo. Essas ações registram trabalho de campo, e aceitar as de alguém já desativado comprometeria o histórico.
 - Cadastrar, alterar, desativar e reativar usuários exige um ADMIN ativo no banco, também com 403. Sem isso, um ADMIN desativado poderia criar outro usuário para si com o token restante.
-- No campo, a consulta bloqueia a linha do usuário até o fim da transação, então uma desativação simultânea espera a ação terminar, ou o contrário.
+- A consulta bloqueia a linha do usuário até o fim da transação, então uma desativação simultânea espera a ação terminar, ou o contrário.
+- Como ninguém desativa a si mesmo nem muda o próprio perfil, quem altera um usuário continua sendo um ADMIN ativo. Assim, a plataforma nunca fica sem nenhum, mesmo que dois ADMINs tentem remover um ao outro ao mesmo tempo: o segundo recebe 403.
 
 **Login**
 - E-mail inexistente, senha errada e usuário inativo recebem a mesma resposta 401. A senha é sempre comparada com um hash BCrypt, real ou fictício, para que o tempo de resposta não revele se o e-mail existe.

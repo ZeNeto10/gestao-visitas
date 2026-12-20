@@ -16,6 +16,7 @@ import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -98,7 +99,8 @@ public class UserService {
     }
 
     public UserResponse findById(UUID id) {
-        return userMapper.toResponse(getUser(id));
+        return userRepository.findById(id).map(userMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
     }
 
     /**
@@ -107,8 +109,7 @@ public class UserService {
      */
     @Transactional
     public UpdatedUserResponse update(UUID id, UpdateUserRequest request, UUID currentUserId) {
-        requireActiveAdmin(currentUserId);
-        User user = getUserForUpdate(id);
+        User user = lockForChange(id, currentUserId);
         int canceledVisits = 0;
         if (request.role() != null && request.role() != user.getRole()) {
             rejectSelf(id, currentUserId, CANNOT_CHANGE_OWN_ROLE);
@@ -132,9 +133,9 @@ public class UserService {
      */
     @Transactional
     public int deactivate(UUID id, UUID currentUserId) {
-        requireActiveAdmin(currentUserId);
+        User user = lockForChange(id, currentUserId);
         rejectSelf(id, currentUserId, CANNOT_DEACTIVATE_SELF);
-        getUserForUpdate(id).deactivate();
+        user.deactivate();
         int canceledVisits = visitCanceler.cancelFutureVisitsOfPromoter(id);
         logChange("Usuário desativado", currentUserId, id);
         return canceledVisits;
@@ -143,14 +144,31 @@ public class UserService {
     /** Não restaura as visitas canceladas pela desativação. */
     @Transactional
     public void activate(UUID id, UUID currentUserId) {
-        requireActiveAdmin(currentUserId);
+        User user = lockForChange(id, currentUserId);
         rejectSelf(id, currentUserId, CANNOT_ACTIVATE_SELF);
-        getUser(id).activate();
+        user.activate();
         logChange("Usuário reativado", currentUserId, id);
     }
 
+    /**
+     * Bloqueia quem altera e quem é alterado até o fim da transação. Como ninguém remove a si mesmo, quem altera
+     * continua sendo um ADMIN ativo, e a plataforma nunca fica sem nenhum. A ordem por id evita que dois ADMINs
+     * alterando um ao outro esperem um pelo outro para sempre.
+     */
+    private User lockForChange(UUID id, UUID currentUserId) {
+        Optional<User> user;
+        if (currentUserId.compareTo(id) < 0) {
+            requireActiveAdmin(currentUserId);
+            user = userRepository.findByIdForUpdate(id);
+        } else {
+            user = userRepository.findByIdForUpdate(id);
+            requireActiveAdmin(currentUserId);
+        }
+        return user.orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
+    }
+
     private void requireActiveAdmin(UUID userId) {
-        userRepository.findById(userId)
+        userRepository.findByIdForShare(userId)
                 .filter(User::isActive)
                 .filter(user -> user.getRole() == Role.ADMIN)
                 .orElseThrow(() -> {
@@ -162,14 +180,6 @@ public class UserService {
     /** Só os ids: nome e e-mail são dados pessoais. */
     private static void logChange(String message, UUID currentUserId, UUID changedUserId) {
         log.atInfo().addKeyValue("userId", currentUserId).addKeyValue("changedUserId", changedUserId).log(message);
-    }
-
-    private User getUser(UUID id) {
-        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
-    }
-
-    private User getUserForUpdate(UUID id) {
-        return userRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
     }
 
     private static void rejectSelf(UUID id, UUID currentUserId, String message) {

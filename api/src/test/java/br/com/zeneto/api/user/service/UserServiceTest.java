@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
@@ -234,13 +236,31 @@ class UserServiceTest {
         existingAdmin(ADMIN_ID).changeRole(Role.SUPERVISOR);
         assertEveryChangeIsForbidden();
 
-        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForShare(ADMIN_ID)).thenReturn(Optional.empty());
         assertEveryChangeIsForbidden();
 
         assertThat(target).extracting(User::getName, User::getRole, User::isActive)
                 .containsExactly("Ana", Role.PROMOTER, true);
         verify(userRepository, never()).saveAndFlush(any());
         verifyNoInteractions(visitCanceler);
+    }
+
+    @Test
+    void shouldLockUsersInIdOrderWhoeverMakesTheChange() {
+        UUID lower = new UUID(1, 0);
+        UUID higher = new UUID(2, 0);
+        existingAdmin(lower);
+        existingAdmin(higher);
+
+        userService.activate(higher, lower);
+        InOrder actorFirst = inOrder(userRepository);
+        actorFirst.verify(userRepository).findByIdForShare(lower);
+        actorFirst.verify(userRepository).findByIdForUpdate(higher);
+
+        userService.activate(lower, higher);
+        InOrder targetFirst = inOrder(userRepository);
+        targetFirst.verify(userRepository).findByIdForUpdate(lower);
+        targetFirst.verify(userRepository).findByIdForShare(higher);
     }
 
     @Test
@@ -291,7 +311,7 @@ class UserServiceTest {
 
     private User existing(UUID id, Role role) {
         User user = User.create("Ana", "ana@example.com", "{bcrypt}hash", role, NOW);
-        lenient().when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findByIdForShare(id)).thenReturn(Optional.of(user));
         lenient().when(userRepository.findByIdForUpdate(id)).thenReturn(Optional.of(user));
         return user;
     }

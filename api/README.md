@@ -75,7 +75,7 @@ flowchart TB
 | [0005](../docs/adr/0005-uuid-v7-identifiers.md) | UUID v7 como identificador |
 | [0006](../docs/adr/0006-jwt-stateless-auth.md) | Autenticação stateless com JWT (RS256) |
 | [0007](../docs/adr/0007-haversine-geolocation.md) | Validação do check-in por distância |
-| [0008](../docs/adr/0008-concurrency-control.md) | Controle de concorrência nas visitas |
+| [0008](../docs/adr/0008-concurrency-control.md) | Controle de concorrência |
 | [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
 | [0010](../docs/adr/0010-login-rate-limiting.md) | Limite de tentativas de login |
 

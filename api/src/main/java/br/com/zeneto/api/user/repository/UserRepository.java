@@ -24,7 +24,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> findByIdForUpdate(UUID id);
 
-    /** Impede que o usuário mude até o fim da transação, sem impedir outros agendamentos. */
+    /** Impede que o usuário mude até o fim da transação, sem impedir que outras ações também o leiam assim. */
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> findByIdForShare(UUID id);
