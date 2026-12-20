@@ -32,6 +32,10 @@ public record StoreResponse(
         @Schema(example = "-46.655881")
         double longitude,
 
+        @Schema(description = "Raio de check-in em metros; nulo usa o padrão (100)", example = "200",
+                nullable = true)
+        Integer checkInRadiusMeters,
+
         @Schema(example = "true")
         boolean active,
 

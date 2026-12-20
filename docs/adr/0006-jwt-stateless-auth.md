@@ -27,6 +27,11 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 - As rotas públicas (login, `/actuator/health` e, só em `dev`, o Swagger) têm uma cadeia própria que ignora o header `Authorization`. Um token expirado não impede um novo login.
 - Respostas 401 e 403 seguem o ADR 0004.
 
+**Ações críticas conferem o usuário no banco** (ajuste de 19/12/2026, Sprint 4)
+- As leituras seguem stateless: valem o token e as `roles` dele.
+- Check-in, checklist e check-out consultam o banco e respondem 403 se o usuário não for mais um promotor ativo. Essas ações registram trabalho de campo, e aceitar as de alguém já desativado comprometeria o histórico.
+- A consulta bloqueia a linha do usuário até o fim da transação, então uma desativação simultânea espera a ação terminar, ou o contrário.
+
 **Login**
 - E-mail inexistente, senha errada e usuário inativo recebem a mesma resposta 401. A senha é sempre comparada com um hash BCrypt, real ou fictício, para que o tempo de resposta não revele se o e-mail existe.
 
@@ -42,12 +47,12 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 ## Consequências
 
 **Positivas**
-- Nenhuma consulta ao banco para autenticar uma requisição, e qualquer instância com a mesma chave valida o token.
+- Nenhuma consulta ao banco para autenticar uma requisição (só as ações críticas conferem o usuário), e qualquer instância com a mesma chave valida o token.
 - A validação usa componentes mantidos pelo Spring Security, não código próprio.
 - A chave pública pode ser distribuída sem dar poder de emissão.
 
 **Negativas**
-- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão. O mesmo vale para um token roubado. Como ninguém pode mudar o próprio perfil nem reativar a si mesmo, um ADMIN desativado não consegue se restaurar com o token restante, mas mantém as demais permissões até ele expirar, inclusive a de criar usuários.
+- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão, exceto nas ações críticas da visita. O mesmo vale para um token roubado. Como ninguém pode mudar o próprio perfil nem reativar a si mesmo, um ADMIN desativado não consegue se restaurar com o token restante, mas mantém as demais permissões até ele expirar, inclusive a de criar usuários.
 - Sem refresh token, o usuário precisa fazer login de novo a cada expiração.
 - Trocar a chave invalida todos os tokens emitidos, porque não há suporte a mais de uma chave ativa.
 - O conteúdo do JWT é legível por quem o possui. Nenhum dado sensível além do e-mail deve entrar nas claims.

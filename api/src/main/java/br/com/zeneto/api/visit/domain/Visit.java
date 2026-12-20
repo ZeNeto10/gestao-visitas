@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -42,6 +43,11 @@ public class Visit {
             "Só é possível marcar como não realizada uma visita agendada e ainda não iniciada.";
     static final String MISSED_TOO_EARLY =
             "A visita só pode ser marcada como não realizada a partir da data agendada.";
+
+    static final String CANNOT_CHECK_IN = "Só é possível fazer check-in em uma visita agendada e ainda não iniciada.";
+    static final String CHECK_IN_ON_ANOTHER_DATE = "O check-in só é permitido na data agendada.";
+    static final String OUTSIDE_RADIUS =
+            "Você está a %d m da loja. O check-in só é permitido a até %d m de distância.";
 
     private static final int MAX_YEARS_IN_ADVANCE = 1;
 
@@ -70,6 +76,18 @@ public class Visit {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VisitStatus status;
+
+    @Column(name = "check_in_at")
+    private Instant checkInAt;
+
+    @Column(name = "check_in_latitude")
+    private Double checkInLatitude;
+
+    @Column(name = "check_in_longitude")
+    private Double checkInLongitude;
+
+    @Column(name = "check_in_accuracy_meters")
+    private Double checkInAccuracyMeters;
 
     /** Motivo do cancelamento ou da não realização. */
     @Column(name = "status_reason", length = 200)
@@ -131,9 +149,36 @@ public class Visit {
         return visit;
     }
 
+    /**
+     * Inicia a visita.
+     *
+     * @param defaultRadiusMeters raio usado quando a loja não tem um próprio
+     * @param today data atual no fuso da operação
+     * @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada, se não for a data agendada ou se
+     *     o promotor estiver fora do raio da loja
+     */
+    public void checkIn(CheckInLocation location, int defaultRadiusMeters, LocalDate today, Instant now) {
+        requireTransitionTo(VisitStatus.IN_PROGRESS, CANNOT_CHECK_IN);
+        if (!scheduledDate.equals(today)) {
+            throw new BusinessRuleException(CHECK_IN_ON_ANOTHER_DATE);
+        }
+        int radius = Objects.requireNonNullElse(store.getCheckInRadiusMeters(), defaultRadiusMeters);
+        double distance = location.distanceInMetersTo(store.getLatitude(), store.getLongitude());
+        if (distance > radius) {
+            // Arredonda para cima: 100,2 m com raio de 100 m não pode aparecer como "100 m"
+            throw new BusinessRuleException(OUTSIDE_RADIUS.formatted((long) Math.ceil(distance), radius));
+        }
+        this.status = VisitStatus.IN_PROGRESS;
+        this.checkInAt = now;
+        this.checkInLatitude = location.latitude();
+        this.checkInLongitude = location.longitude();
+        this.checkInAccuracyMeters = location.accuracyMeters();
+    }
+
     /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */
     public void cancel(String reason) {
-        changeStatus(VisitStatus.CANCELED, CANNOT_CANCEL);
+        requireTransitionTo(VisitStatus.CANCELED, CANNOT_CANCEL);
+        this.status = VisitStatus.CANCELED;
         this.statusReason = reason.trim();
     }
 
@@ -145,18 +190,18 @@ public class Visit {
      * @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada, ou se a data ainda não chegou
      */
     public void miss(String reason, LocalDate today) {
-        if (scheduledDate.isAfter(today) && status == VisitStatus.SCHEDULED) {
+        requireTransitionTo(VisitStatus.MISSED, CANNOT_MISS);
+        if (scheduledDate.isAfter(today)) {
             throw new BusinessRuleException(MISSED_TOO_EARLY);
         }
-        changeStatus(VisitStatus.MISSED, CANNOT_MISS);
+        this.status = VisitStatus.MISSED;
         this.statusReason = reason == null ? null : reason.trim();
     }
 
-    private void changeStatus(VisitStatus target, String invalidTransitionMessage) {
+    private void requireTransitionTo(VisitStatus target, String invalidTransitionMessage) {
         if (!status.canChangeTo(target)) {
             throw new BusinessRuleException(invalidTransitionMessage);
         }
-        this.status = target;
     }
 
     public boolean belongsTo(UUID promoterId) {
@@ -185,6 +230,22 @@ public class Visit {
 
     public VisitStatus getStatus() {
         return status;
+    }
+
+    public Instant getCheckInAt() {
+        return checkInAt;
+    }
+
+    public Double getCheckInLatitude() {
+        return checkInLatitude;
+    }
+
+    public Double getCheckInLongitude() {
+        return checkInLongitude;
+    }
+
+    public Double getCheckInAccuracyMeters() {
+        return checkInAccuracyMeters;
     }
 
     public String getStatusReason() {

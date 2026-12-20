@@ -17,6 +17,7 @@ public class StoreMapper {
                 store.getRegion(),
                 store.getLatitude(),
                 store.getLongitude(),
+                store.getCheckInRadiusMeters(),
                 store.isActive(),
                 store.getCreatedAt());
     }

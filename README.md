@@ -74,6 +74,10 @@ Em `dev` e `test` as chaves são geradas na inicialização, então reiniciar a 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ```
 
+### Check-in
+
+O promotor precisa estar a até 100 m da loja. O padrão muda em `CHECK_IN_DEFAULT_RADIUS_METERS`, e cada loja pode ter o próprio raio em `checkInRadiusMeters`; os dois vão de 50 a 1000 m.
+
 ## Testes
 
 Em `api/`:
@@ -97,3 +101,6 @@ O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio 
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
+- Alerta para visitas com mais de 12 horas entre check-in e check-out.
+- Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
+- Foto georreferenciada no check-in, como evidência adicional da presença na loja.

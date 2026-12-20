@@ -4,11 +4,13 @@ import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.visit.dto.CancelVisitRequest;
+import br.com.zeneto.api.visit.dto.CheckInRequest;
 import br.com.zeneto.api.visit.dto.MissVisitRequest;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
 import br.com.zeneto.api.visit.dto.VisitFilter;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
+import br.com.zeneto.api.visit.service.VisitExecutionService;
 import br.com.zeneto.api.visit.service.VisitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -48,9 +50,11 @@ public class VisitController {
     static final String PROBLEM_JSON = "application/problem+json";
 
     private final VisitService visitService;
+    private final VisitExecutionService visitExecutionService;
 
-    public VisitController(VisitService visitService) {
+    public VisitController(VisitService visitService, VisitExecutionService visitExecutionService) {
         this.visitService = visitService;
+        this.visitExecutionService = visitExecutionService;
     }
 
     @PostMapping
@@ -163,6 +167,33 @@ public class VisitController {
     public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
         return visitService.findById(id, currentUserId, canViewAll(authentication));
+    }
+
+    @PatchMapping("/{id}/check-in")
+    @Operation(summary = "Faz o check-in em uma visita",
+            description = "Somente o PROMOTER da visita, na data agendada e dentro do raio da loja (padrão de 100 m). A "
+                    + "visita passa a IN_PROGRESS. A precisão do GPS é guardada só para auditoria.")
+    @ApiResponse(responseCode = "200", description = "Visita iniciada")
+    @ApiResponse(responseCode = "400", description = "Localização ausente ou inválida",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Fora do raio, em outra data, visita já iniciada ou encerrada, "
+            + "ou promotor com outra visita em andamento",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Você está a 500 m da loja. O check-in só é permitido a até 100 m de distância.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse checkIn(@PathVariable UUID id, @Valid @RequestBody CheckInRequest request,
+            @CurrentUserId UUID currentUserId) {
+        return visitExecutionService.checkIn(id, currentUserId, request);
     }
 
     @PatchMapping("/{id}/cancel")

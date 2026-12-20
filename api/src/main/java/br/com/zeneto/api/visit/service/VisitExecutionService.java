@@ -1,0 +1,115 @@
+package br.com.zeneto.api.visit.service;
+
+import br.com.zeneto.api.config.CheckInProperties;
+import br.com.zeneto.api.shared.exception.BusinessRuleException;
+import br.com.zeneto.api.shared.exception.ForbiddenActionException;
+import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.persistence.ConstraintViolations;
+import br.com.zeneto.api.shared.time.OperationCalendar;
+import br.com.zeneto.api.user.domain.Role;
+import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.user.repository.UserRepository;
+import br.com.zeneto.api.visit.domain.CheckInLocation;
+import br.com.zeneto.api.visit.domain.Visit;
+import br.com.zeneto.api.visit.domain.VisitStatus;
+import br.com.zeneto.api.visit.dto.CheckInRequest;
+import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.mapper.VisitMapper;
+import br.com.zeneto.api.visit.repository.VisitRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Ações do promotor durante a visita.
+ *
+ * <p>Toda ação confere no banco se quem a executa ainda é um promotor ativo: o token continua válido por um tempo
+ * depois da desativação (ADR 0006).
+ */
+@Service
+public class VisitExecutionService {
+
+    static final String NOT_ACTIVE_PROMOTER = "Seu usuário não está mais ativo como promotor.";
+    static final String ANOTHER_VISIT_IN_PROGRESS =
+            "Você já tem uma visita em andamento. Faça o check-out dela antes de iniciar outra.";
+
+    private static final String ONE_IN_PROGRESS_CONSTRAINT = "uk_visits_promoter_in_progress";
+    private static final Logger log = LoggerFactory.getLogger(VisitExecutionService.class);
+
+    private final VisitRepository visitRepository;
+    private final UserRepository userRepository;
+    private final VisitMapper visitMapper;
+    private final OperationCalendar calendar;
+    private final Clock clock;
+    private final int defaultRadiusMeters;
+
+    public VisitExecutionService(VisitRepository visitRepository, UserRepository userRepository,
+            VisitMapper visitMapper, OperationCalendar calendar, Clock clock, CheckInProperties checkInProperties) {
+        this.visitRepository = visitRepository;
+        this.userRepository = userRepository;
+        this.visitMapper = visitMapper;
+        this.calendar = calendar;
+        this.clock = clock;
+        this.defaultRadiusMeters = checkInProperties.defaultRadiusMeters();
+    }
+
+    /** Os logs não incluem coordenadas: a localização do promotor é um dado pessoal. */
+    @Transactional
+    public VisitResponse checkIn(UUID visitId, UUID promoterId, CheckInRequest request) {
+        try (MDC.MDCCloseable _ = MDC.putCloseable("userId", promoterId.toString());
+                MDC.MDCCloseable _ = MDC.putCloseable("visitId", visitId.toString())) {
+            try {
+                VisitResponse response = start(visitId, promoterId, request);
+                log.info("Check-in realizado");
+                return response;
+            } catch (BusinessRuleException | ForbiddenActionException ex) {
+                log.atWarn().addKeyValue("reason", ex.getMessage()).log("Check-in recusado");
+                throw ex;
+            }
+        }
+    }
+
+    private VisitResponse start(UUID visitId, UUID promoterId, CheckInRequest request) {
+        requireActivePromoter(promoterId);
+        Visit visit = getOwnVisit(visitId, promoterId);
+        // Antes da mudança de estado: depois dela, a consulta gravaria a visita e esbarraria no índice único
+        boolean anotherInProgress = visitRepository.existsByPromoterIdAndStatusAndIdNot(
+                promoterId, VisitStatus.IN_PROGRESS, visitId);
+        visit.checkIn(new CheckInLocation(request.latitude(), request.longitude(), request.accuracy()),
+                defaultRadiusMeters, calendar.today(), Instant.now(clock));
+        if (anotherInProgress) {
+            throw new BusinessRuleException(ANOTHER_VISIT_IN_PROGRESS);
+        }
+        try {
+            visitRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            // Check-ins simultâneos passam pela consulta acima: o índice único decide.
+            if (ConstraintViolations.isViolationOf(ex, ONE_IN_PROGRESS_CONSTRAINT)) {
+                throw new BusinessRuleException(ANOTHER_VISIT_IN_PROGRESS);
+            }
+            throw ex;
+        }
+        return visitMapper.toResponse(visit);
+    }
+
+    /** O bloqueio faz uma desativação simultânea esperar o fim desta ação, ou o contrário. */
+    private void requireActivePromoter(UUID userId) {
+        userRepository.findByIdForShare(userId)
+                .filter(User::isActive)
+                .filter(user -> user.getRole() == Role.PROMOTER)
+                .orElseThrow(() -> new ForbiddenActionException(NOT_ACTIVE_PROMOTER));
+    }
+
+    /** A visita de outro promotor é indistinguível de uma inexistente. */
+    private Visit getOwnVisit(UUID visitId, UUID promoterId) {
+        return visitRepository.findWithDetailsById(visitId)
+                .filter(visit -> visit.belongsTo(promoterId))
+                .orElseThrow(() -> new ResourceNotFoundException(VisitService.VISIT_NOT_FOUND));
+    }
+}

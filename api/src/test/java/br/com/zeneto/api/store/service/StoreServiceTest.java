@@ -48,10 +48,11 @@ class StoreServiceTest {
         when(storeRepository.save(any(Store.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         StoreResponse response = storeService.create(new CreateStoreRequest("Mercado Paulista",
-                "Avenida Paulista, 1578", "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881));
+                "Avenida Paulista, 1578", "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881,
+                200));
 
         assertThat(response).isEqualTo(new StoreResponse(null, "Mercado Paulista", "Avenida Paulista, 1578",
-                "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881, true, NOW));
+                "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881, 200, true, NOW));
     }
 
     @Test
@@ -85,14 +86,14 @@ class StoreServiceTest {
         UUID id = existingStore(true);
 
         StoreResponse renamed = storeService.update(id,
-                new UpdateStoreRequest("Empório", null, null, null, null, null, null));
+                new UpdateStoreRequest("Empório", null, null, null, null, null, null, 300));
         StoreResponse relocated = storeService.update(id,
-                new UpdateStoreRequest(null, null, null, null, null, 10.0, 20.0));
+                new UpdateStoreRequest(null, null, null, null, null, 10.0, 20.0, null));
 
         assertThat(renamed).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
-                BrazilianState.SP, "Centro", 0, 0, true, NOW));
+                BrazilianState.SP, "Centro", 0, 0, 300, true, NOW));
         assertThat(relocated).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
-                BrazilianState.SP, "Centro", 10, 20, true, NOW));
+                BrazilianState.SP, "Centro", 10, 20, 300, true, NOW));
     }
 
     @Test

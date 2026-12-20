@@ -35,6 +35,9 @@ public record VisitResponse(
 
         List<Item> checklist,
 
+        @Schema(description = "Nulo enquanto a visita não for iniciada", nullable = true)
+        CheckIn checkIn,
+
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
 
@@ -42,6 +45,15 @@ public record VisitResponse(
     public record Reference(
             @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90") UUID id,
             @Schema(example = "Mercado Aurora") String name) {
+    }
+
+    @Schema(name = "VisitCheckIn", description = "Horário e localização do check-in")
+    public record CheckIn(
+            @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-21T13:05:00Z") Instant at,
+            @Schema(example = "-23.561414") double latitude,
+            @Schema(example = "-46.655881") double longitude,
+            @Schema(description = "Precisão do GPS em metros, se informada", example = "12.5", nullable = true)
+            Double accuracy) {
     }
 
     @Schema(name = "ChecklistItem", description = "Item do checklist")

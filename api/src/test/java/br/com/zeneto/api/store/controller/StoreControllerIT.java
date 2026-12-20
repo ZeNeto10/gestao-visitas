@@ -84,6 +84,33 @@ class StoreControllerIT {
         assertThat(storeRepository.count()).isZero();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"50", "1000", "null"})
+    void shouldAcceptCheckInRadiusWithinLimitsOrAbsent(String radius) {
+        MvcTestResult result = create("SUPERVISOR", jsonWithRadius(radius));
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).bodyJson().extractingPath("$.checkInRadiusMeters")
+                .isEqualTo("null".equals(radius) ? null : Integer.valueOf(radius));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "49, deve ser maior que ou igual à 50",
+        "1001, deve ser menor que ou igual à 1000",
+        "-100, deve ser maior que ou igual à 50",
+        "99999999999, valor com formato inválido",
+        "perto, valor com formato inválido"
+    })
+    void shouldReturnBadRequestWhenCheckInRadiusIsInvalid(String radius, String message) {
+        MvcTestResult result = create("SUPERVISOR", jsonWithRadius("\"" + radius + "\""));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray()
+                .containsExactly("checkInRadiusMeters");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo(message);
+    }
+
     @Test
     void shouldRejectNotANumberCoordinate() {
         assertThat(create("SUPERVISOR", json("\"SP\"", "\"NaN\"", "0"))).hasStatus(HttpStatus.BAD_REQUEST);
@@ -127,6 +154,10 @@ class StoreControllerIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json)
                 .exchange();
+    }
+
+    private static String jsonWithRadius(String radius) {
+        return json("\"SP\"", "0", "0").replace("}", ", \"checkInRadiusMeters\": " + radius + "}");
     }
 
     private static String json(String state, String latitude, String longitude) {

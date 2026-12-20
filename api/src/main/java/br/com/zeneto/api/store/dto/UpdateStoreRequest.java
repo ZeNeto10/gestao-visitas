@@ -3,10 +3,13 @@ package br.com.zeneto.api.store.dto;
 import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import br.com.zeneto.api.shared.validation.NullOrNotBlank;
 import br.com.zeneto.api.store.domain.BrazilianState;
+import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.store.validation.CompleteCoordinates;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Alteração parcial de loja: campos ausentes ou nulos não são alterados. "
@@ -50,5 +53,11 @@ public record UpdateStoreRequest(
                 maximum = "180")
         @DecimalMin("-180")
         @DecimalMax("180")
-        Double longitude) {
+        Double longitude,
+
+        @Schema(description = "Raio de check-in em metros, de 50 a 1000", example = "200",
+                nullable = true)
+        @Min(Store.MIN_CHECK_IN_RADIUS_METERS)
+        @Max(Store.MAX_CHECK_IN_RADIUS_METERS)
+        Integer checkInRadiusMeters) {
 }

@@ -43,6 +43,10 @@ class StoreTest {
                         Store::getRegion, Store::getLatitude, Store::getLongitude, Store::isActive)
                 .containsExactly("Empório", "Rua B, 2", "Niterói", BrazilianState.RJ, "Leste", -22.9, -43.1, false);
 
+        assertThat(store.getCheckInRadiusMeters()).isNull();
+        store.changeCheckInRadius(250);
+        assertThat(store.getCheckInRadiusMeters()).isEqualTo(250);
+
         store.activate();
         assertThat(store.isActive()).isTrue();
     }
