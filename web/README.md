@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-O painel abre em <http://localhost:5173>.
+O painel abre em <http://localhost:5173> e repassa as chamadas `/api` para a API em <http://localhost:8080>. Para usar outro endereço, defina `API_URL`, por exemplo `API_URL=http://localhost:9090 npm run dev`. A API sobe com `docker compose --profile app up`, na [raiz do projeto](../README.md#como-rodar).
 
 | Comando              | O que faz                                                                                                |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -37,6 +37,23 @@ src/
 ```
 
 `app` usa `features` e `shared`, e `features` usam `shared`. O lint recusa o sentido contrário.
+
+## Comunicação com a API
+
+Os tipos de todos os endpoints são gerados a partir do contrato versionado em [`api/openapi.json`](../api/openapi.json). Depois de uma mudança no contrato, rode `npm run api:generate` e faça o commit do `src/shared/api/schema.d.ts`. A API não precisa estar rodando.
+
+As chamadas passam por `request(api.GET(...))`, em `src/shared/api/client.ts`, que devolve os dados ou lança um `ApiError` com a mensagem em português. O lint recusa o uso direto de `fetch`.
+
+| Situação                                                   | `kind`               | O que traz                                 |
+| ---------------------------------------------------------- | -------------------- | ------------------------------------------ |
+| Campos inválidos (400)                                     | `validation`         | A mensagem de cada campo, em `fieldErrors` |
+| E-mail ou senha incorretos (401)                           | `invalidCredentials` | A mensagem da API                          |
+| Token inválido ou expirado (401)                           | `sessionExpired`     | Pedido para entrar de novo                 |
+| Sem permissão ou usuário desativado (403)                  | `forbidden`          | A mensagem da API                          |
+| Tentativas demais (429)                                    | `rateLimited`        | O tempo de espera do `Retry-After`         |
+| Regra de negócio, conflito ou item não encontrado          | `rejected`           | A mensagem da API                          |
+| Sem conexão                                                | `network`            | Aviso para verificar a conexão             |
+| Erro do servidor, ou resposta sem corpo ou fora do formato | `unexpected`         | Uma mensagem geral, sem detalhes técnicos  |
 
 ## Ideias futuras
 

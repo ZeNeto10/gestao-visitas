@@ -13,7 +13,7 @@ const forbidImports = (patterns, message) => ({
 })
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage']),
+  globalIgnores(['dist', 'coverage', 'src/shared/api/schema.d.ts']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -28,6 +28,16 @@ export default defineConfig([
       reactRefresh.configs.vite,
     ],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['src/**'],
+    ignores: ['src/shared/api/client.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Chame a API pelo cliente gerado, em shared/api/client.' },
+      ],
+    },
   },
   {
     files: ['src/shared/**'],
