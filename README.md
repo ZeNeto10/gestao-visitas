@@ -25,7 +25,7 @@ flowchart LR
 |---|---|---|
 | **API** | Disponível | [api/](api/README.md) |
 | **Painel web** (React) | Em breve | — |
-| **Previsão de risco de visitas** (Python e ML) | Em breve | — |
+| **Previsão de risco de visitas** (Python e ML) | Em breve | [Contrato proposto](docs/adr/0009-ml-risk-predictor-port.md) |
 
 ## Como rodar
 

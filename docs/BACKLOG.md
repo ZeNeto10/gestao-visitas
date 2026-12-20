@@ -146,6 +146,8 @@ Ordem: S5.5, S5.2, S5.1, S5.6, S5.3 e S5.4.
 
 - **S5.1** Criar interface `VisitRiskPredictor` no domínio de `visit` com implementação stub retornando risco desconhecido. Criar `docs/adr/0009-ml-risk-predictor-port.md`.
   - O risco não aparece na API até o serviço de ML existir.
+  - O ADR define o contrato proposto com o serviço de ML, que guia o desenvolvimento dele.
+  - A previsão é só uma recomendação e nunca bloqueia uma operação. Falha ou demora do serviço resulta em risco desconhecido, com tempo limite curto e configurável.
 - **S5.2** Adicionar testes de arquitetura com ArchUnit (garantindo que `controller` não acessa `repository`, que `store` e `user` não dependem de `visit` e que `shared` e `config` não dependem das funcionalidades).
 - **S5.3** Criar `Dockerfile` multi-stage enxuto em `api/` e adicionar o serviço da API ao `docker-compose.yml` da raiz.
   - `docker compose --profile app up` sobe banco e API, com o perfil `dev`; sem `--profile app`, sobe só o banco. O README destaca esse comando.
