@@ -5,6 +5,7 @@ import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.visit.dto.CancelVisitRequest;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
+import br.com.zeneto.api.visit.dto.MarkChecklistItemRequest;
 import br.com.zeneto.api.visit.dto.MissVisitRequest;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
 import br.com.zeneto.api.visit.dto.VisitFilter;
@@ -194,6 +195,29 @@ public class VisitController {
     public VisitResponse checkIn(@PathVariable UUID id, @Valid @RequestBody CheckInRequest request,
             @CurrentUserId UUID currentUserId) {
         return visitExecutionService.checkIn(id, currentUserId, request);
+    }
+
+    @PatchMapping("/{id}/checklist/{itemId}")
+    @Operation(summary = "Marca ou desmarca um item do checklist",
+            description = "Somente o PROMOTER da visita, com ela em andamento. Repetir o mesmo valor não tem efeito.")
+    @ApiResponse(responseCode = "200", description = "Visita com o checklist atualizado")
+    @ApiResponse(responseCode = "400", description = "Campo done ausente ou inválido",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor, ou item inexistente",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Só é possível alterar o checklist de uma visita em andamento.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/\
+                            019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93","timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse markChecklistItem(@PathVariable UUID id, @PathVariable UUID itemId,
+            @Valid @RequestBody MarkChecklistItemRequest request, @CurrentUserId UUID currentUserId) {
+        return visitExecutionService.markChecklistItem(id, itemId, currentUserId, request.done());
     }
 
     @PatchMapping("/{id}/cancel")

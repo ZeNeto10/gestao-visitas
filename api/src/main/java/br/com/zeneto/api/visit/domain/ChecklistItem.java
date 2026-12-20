@@ -44,6 +44,10 @@ public class ChecklistItem {
         this.description = description.trim();
     }
 
+    void mark(boolean newDone) {
+        this.done = newDone;
+    }
+
     public UUID getId() {
         return id;
     }

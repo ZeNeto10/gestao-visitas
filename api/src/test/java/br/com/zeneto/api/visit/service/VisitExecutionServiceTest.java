@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import br.com.zeneto.api.config.CheckInProperties;
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
@@ -24,6 +26,8 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -49,6 +53,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class VisitExecutionServiceTest {
 
     private static final UUID VISIT_ID = UUID.randomUUID();
+    private static final UUID ITEM_ID = UUID.randomUUID();
     private static final UUID PROMOTER_ID = UUID.randomUUID();
     private static final LocalDate DEC_20 = LocalDate.of(2026, 12, 20);
     private static final Instant MIDNIGHT = Instant.parse("2026-12-20T03:00:00Z");
@@ -60,9 +65,13 @@ class VisitExecutionServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private EntityManager entityManager;
+
     private final Logger logger = (Logger) LoggerFactory.getLogger(VisitExecutionService.class);
     private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
     private User promoter;
+    private Visit visit;
 
     @BeforeEach
     void setUp() {
@@ -71,7 +80,8 @@ class VisitExecutionServiceTest {
         User supervisor = User.create("Bruno", "bruno@example.com", "{bcrypt}hash", Role.SUPERVISOR, MIDNIGHT);
         Store store = Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", -23.5, -46.6,
                 MIDNIGHT);
-        Visit visit = Visit.schedule(store, promoter, supervisor, DEC_20, null, List.of(), DEC_20, MIDNIGHT);
+        visit = Visit.schedule(store, promoter, supervisor, DEC_20, null, List.of("Fotografar"), DEC_20, MIDNIGHT);
+        ReflectionTestUtils.setField(visit.getChecklist().getFirst(), "id", ITEM_ID);
         lenient().when(userRepository.findByIdForShare(PROMOTER_ID)).thenReturn(Optional.of(promoter));
         lenient().when(visitRepository.findWithDetailsById(VISIT_ID)).thenReturn(Optional.of(visit));
         logs.start();
@@ -158,9 +168,21 @@ class VisitExecutionServiceTest {
         assertThatThrownBy(() -> serviceAt(MIDNIGHT).checkIn(VISIT_ID, PROMOTER_ID, AT_STORE)).isSameAs(other);
     }
 
+    @Test
+    void shouldIncrementVisitVersionOnlyWhenChecklistItemChanges() {
+        VisitExecutionService service = serviceAt(MIDNIGHT);
+        service.checkIn(VISIT_ID, PROMOTER_ID, AT_STORE);
+
+        service.markChecklistItem(VISIT_ID, ITEM_ID, PROMOTER_ID, true);
+        assertThat(service.markChecklistItem(VISIT_ID, ITEM_ID, PROMOTER_ID, true).checklist())
+                .singleElement().satisfies(item -> assertThat(item.done()).isTrue());
+
+        verify(entityManager, times(1)).lock(visit, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+    }
+
     private VisitExecutionService serviceAt(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        return new VisitExecutionService(visitRepository, userRepository, new VisitMapper(),
+        return new VisitExecutionService(visitRepository, userRepository, entityManager, new VisitMapper(),
                 new OperationCalendar(clock, ZoneId.of("America/Sao_Paulo")), clock, new CheckInProperties(100));
     }
 
@@ -171,6 +193,9 @@ class VisitExecutionServiceTest {
 
     private void assertForbidden(UUID userId) {
         assertThatThrownBy(() -> serviceAt(MIDNIGHT).checkIn(VISIT_ID, userId, AT_STORE))
+                .isInstanceOf(ForbiddenActionException.class)
+                .hasMessage(VisitExecutionService.NOT_ACTIVE_PROMOTER);
+        assertThatThrownBy(() -> serviceAt(MIDNIGHT).markChecklistItem(VISIT_ID, ITEM_ID, userId, true))
                 .isInstanceOf(ForbiddenActionException.class)
                 .hasMessage(VisitExecutionService.NOT_ACTIVE_PROMOTER);
     }

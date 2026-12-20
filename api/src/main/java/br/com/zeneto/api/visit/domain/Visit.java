@@ -1,6 +1,7 @@
 package br.com.zeneto.api.visit.domain;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
+import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
@@ -48,6 +49,9 @@ public class Visit {
     static final String CHECK_IN_ON_ANOTHER_DATE = "O check-in só é permitido na data agendada.";
     static final String OUTSIDE_RADIUS =
             "Você está a %d m da loja. O check-in só é permitido a até %d m de distância.";
+
+    static final String CHECKLIST_LOCKED = "Só é possível alterar o checklist de uma visita em andamento.";
+    static final String ITEM_NOT_FOUND = "Item do checklist não encontrado.";
 
     private static final int MAX_YEARS_IN_ADVANCE = 1;
 
@@ -173,6 +177,27 @@ public class Visit {
         this.checkInLatitude = location.latitude();
         this.checkInLongitude = location.longitude();
         this.checkInAccuracyMeters = location.accuracyMeters();
+    }
+
+    /**
+     * Marca ou desmarca um item do checklist.
+     *
+     * @return se o item mudou; quem chama deve então incrementar a versão da visita, que o JPA não altera por causa
+     *     de um item
+     * @throws BusinessRuleException se a visita não estiver em andamento
+     * @throws ResourceNotFoundException se o item não for desta visita
+     */
+    public boolean markItem(UUID itemId, boolean done) {
+        if (status != VisitStatus.IN_PROGRESS) {
+            throw new BusinessRuleException(CHECKLIST_LOCKED);
+        }
+        ChecklistItem item = checklist.stream()
+                .filter(candidate -> candidate.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(ITEM_NOT_FOUND));
+        boolean changed = item.isDone() != done;
+        item.mark(done);
+        return changed;
     }
 
     /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */

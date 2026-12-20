@@ -16,6 +16,8 @@ import br.com.zeneto.api.visit.dto.CheckInRequest;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.mapper.VisitMapper;
 import br.com.zeneto.api.visit.repository.VisitRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -44,15 +46,18 @@ public class VisitExecutionService {
 
     private final VisitRepository visitRepository;
     private final UserRepository userRepository;
+    private final EntityManager entityManager;
     private final VisitMapper visitMapper;
     private final OperationCalendar calendar;
     private final Clock clock;
     private final int defaultRadiusMeters;
 
     public VisitExecutionService(VisitRepository visitRepository, UserRepository userRepository,
-            VisitMapper visitMapper, OperationCalendar calendar, Clock clock, CheckInProperties checkInProperties) {
+            EntityManager entityManager, VisitMapper visitMapper, OperationCalendar calendar, Clock clock,
+            CheckInProperties checkInProperties) {
         this.visitRepository = visitRepository;
         this.userRepository = userRepository;
+        this.entityManager = entityManager;
         this.visitMapper = visitMapper;
         this.calendar = calendar;
         this.clock = clock;
@@ -73,6 +78,19 @@ public class VisitExecutionService {
                 throw ex;
             }
         }
+    }
+
+    /** Cada mudança incrementa a versão da visita, para que outra alteração feita com dados antigos seja recusada. */
+    @Transactional
+    public VisitResponse markChecklistItem(UUID visitId, UUID itemId, UUID promoterId, boolean done) {
+        requireActivePromoter(promoterId);
+        visitRepository.findByIdForUpdate(visitId);
+        Visit visit = getOwnVisit(visitId, promoterId);
+        if (visit.markItem(itemId, done)) {
+            // O modo otimista seria ignorado: a visita já tem um bloqueio mais forte
+            entityManager.lock(visit, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
+        return visitMapper.toResponse(visit);
     }
 
     private VisitResponse start(UUID visitId, UUID promoterId, CheckInRequest request) {

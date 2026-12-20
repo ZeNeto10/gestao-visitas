@@ -126,7 +126,9 @@
   - O SUPERVISOR define um raio próprio por loja no cadastro e na edição.
   - `accuracy` (precisão do GPS, em metros) é opcional e não altera a validação.
 - **S4.2** Como PROMOTER, quero marcar/desmarcar itens do checklist da minha visita em andamento.
-  - Marcar ou desmarcar um item incrementa a versão da visita, para detectar um check-out simultâneo (`409`).
+  - `PATCH /api/v1/visits/{id}/checklist/{itemId}` com `{"done": true}` ou `{"done": false}`; fora de uma visita `IN_PROGRESS`, `422`.
+  - Marcar ou desmarcar um item incrementa a versão da visita.
+  - Ações simultâneas do promotor na mesma visita esperam uma pela outra, sem erro. Marcar um item depois do check-out retorna `422`.
 - **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
   - Com itens pendentes, o check-out é permitido e a visita fica marcada como concluída com pendências.
   - O check-out depois da meia-noite é permitido.
