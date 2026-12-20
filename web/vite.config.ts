@@ -2,8 +2,9 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { phoneServer } from './scripts/phoneServer'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -11,6 +12,8 @@ export default defineConfig({
   server: {
     // O navegador fala só com o Vite, que repassa à API: em desenvolvimento, o CORS não é necessário
     proxy: { '/api': process.env.API_URL ?? 'http://localhost:8080' },
+    // npm run dev:celular: na rede local e com HTTPS, para testar a localização no iPhone
+    ...(mode === 'celular' && phoneServer()),
   },
   test: {
     environment: 'jsdom',
@@ -30,4 +33,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

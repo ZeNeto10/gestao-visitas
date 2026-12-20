@@ -13,15 +13,43 @@ npm run dev
 
 O painel abre em <http://localhost:5173> e repassa as chamadas `/api` para a API em <http://localhost:8080>. Para usar outro endereço, defina `API_URL`, por exemplo `API_URL=http://localhost:9090 npm run dev`. A API sobe com `docker compose --profile app up`, na [raiz do projeto](../README.md#como-rodar).
 
-| Comando              | O que faz                                                                                                |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `npm run build`      | Confere os tipos e o lint e gera a versão de produção em `dist/`. Falha se houver qualquer erro ou aviso |
-| `npm test`           | Roda os testes e confere a cobertura mínima                                                              |
-| `npm run test:watch` | Roda os testes a cada mudança                                                                            |
-| `npm run lint`       | ESLint, com regras de acessibilidade e de dependência entre pastas                                       |
-| `npm run format`     | Formata o código com o Prettier                                                                          |
+| Comando               | O que faz                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run dev:celular` | Abre o painel na rede local com HTTPS, para [testar no celular](#testar-no-celular)                      |
+| `npm run build`       | Confere os tipos e o lint e gera a versão de produção em `dist/`. Falha se houver qualquer erro ou aviso |
+| `npm test`            | Roda os testes e confere a cobertura mínima                                                              |
+| `npm run test:watch`  | Roda os testes a cada mudança                                                                            |
+| `npm run lint`        | ESLint, com regras de acessibilidade e de dependência entre pastas                                       |
+| `npm run format`      | Formata o código com o Prettier                                                                          |
 
 Para entrar, use um dos [usuários de exemplo](../api/README.md#credenciais-de-teste) do perfil `dev` da API.
+
+## Testar no celular
+
+O navegador só libera a localização em uma página segura: em HTTPS ou em `localhost`. Para o check-in, há três caminhos:
+
+- **No computador:** no Chrome, abra as DevTools, depois **⋮ › More tools › Sensors**, e escolha uma posição em **Location**. Serve para o dia a dia, com `npm run dev`.
+- **No iPhone:** `npm run dev:celular` abre o painel na rede local com HTTPS, usando um certificado criado na sua máquina pelo [mkcert](https://github.com/FiloSottile/mkcert). Siga os passos abaixo.
+- **Em um Android com cabo:** `adb reverse tcp:5173 tcp:5173` faz o celular abrir `http://localhost:5173`, sem certificado.
+
+Para o iPhone, uma vez só:
+
+1. Instale o mkcert e crie a autoridade de certificação local: `brew install mkcert` e `mkcert -install`.
+2. Em `web/`, rode `npm run certificado`. Ele cria o certificado em `web/.certs/`, que fica fora do Git, para o nome do Mac na rede e para o IP dele, e mostra onde está o `rootCA.pem`.
+3. Envie o `rootCA.pem` para o iPhone, por exemplo por AirDrop, e instale o perfil em **Ajustes › Geral › VPN e Gerenciamento de Dispositivos**.
+4. Libere a confiança em **Ajustes › Geral › Sobre › Ajustes de Confiança de Certificados**.
+
+Nunca envie o `rootCA-key.pem`: com ele, qualquer pessoa cria certificados em que o seu iPhone confia. Para desfazer tudo, remova o perfil no iPhone e rode `mkcert -uninstall` no Mac.
+
+A cada teste, com o iPhone na mesma rede Wi-Fi do Mac:
+
+1. Rode `npm run dev:celular`. Na primeira vez, o macOS pode pedir para liberar conexões de entrada para o Node.
+2. Abra `https://<nome-do-mac>.local:5173` no Safari. O comando `npm run certificado` mostra o endereço exato.
+3. Se o Safari não pedir a localização, confira **Ajustes › Privacidade e Segurança › Serviços de Localização › Sites do Safari**.
+
+O modo celular deixa o painel acessível a qualquer aparelho da rede. Use-o só em uma rede de confiança e pare o servidor ao terminar. Se o IP do Mac mudar, o nome `.local` continua valendo; para usar o novo IP, rode `npm run certificado` de novo.
+
+Para testar um check-in de verdade, cadastre uma loja na sua posição e agende uma visita para hoje. Dentro de casa, o GPS costuma ter precisão de 20 a 60 m.
 
 ## Estrutura
 

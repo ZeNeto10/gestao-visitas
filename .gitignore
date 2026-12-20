@@ -67,6 +67,7 @@ node_modules/
 dist/
 build/
 coverage/
+.certs/
 .venv/
 venv/
 __pycache__/
