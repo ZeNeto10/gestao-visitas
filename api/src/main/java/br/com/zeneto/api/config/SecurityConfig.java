@@ -56,6 +56,8 @@ public class SecurityConfig {
                         // Encaminhamento interno para /error: sem isso, o erro original viraria 401
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/stores/**").authenticated()
+                        .requestMatchers("/api/v1/stores/**").hasRole("SUPERVISOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
