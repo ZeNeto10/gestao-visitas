@@ -91,3 +91,4 @@ Em `api/`:
 - Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
+- Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.

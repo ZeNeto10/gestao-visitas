@@ -82,6 +82,52 @@ class VisitTest {
     }
 
     @Test
+    void shouldCancelScheduledVisitKeepingReason() {
+        Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
+
+        visit.cancel(" Loja em reforma ");
+
+        assertThat(visit.getStatus()).isEqualTo(VisitStatus.CANCELED);
+        assertThat(visit.getStatusReason()).isEqualTo("Loja em reforma");
+    }
+
+    @Test
+    void shouldMissVisitFromScheduledDateOnWithOptionalReason() {
+        Visit today = schedule(promoter, TODAY, List.of());
+        Visit past = schedule(promoter, TODAY, List.of());
+
+        today.miss(null, TODAY);
+        past.miss(" Promotor ausente ", TODAY.plusDays(10));
+
+        assertThat(List.of(today, past)).extracting(Visit::getStatus).containsOnly(VisitStatus.MISSED);
+        assertThat(List.of(today, past)).extracting(Visit::getStatusReason)
+                .containsExactly(null, "Promotor ausente");
+    }
+
+    @Test
+    void shouldRejectMissingVisitBeforeScheduledDate() {
+        Visit visit = schedule(promoter, TODAY.plusDays(1), List.of());
+
+        assertThatThrownBy(() -> visit.miss(null, TODAY))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.MISSED_TOO_EARLY);
+        assertThat(visit.getStatus()).isEqualTo(VisitStatus.SCHEDULED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = VisitStatus.class, names = "SCHEDULED", mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectCancelingOrMissingVisitAlreadyStartedOrClosed(VisitStatus status) {
+        Visit visit = schedule(promoter, TODAY.plusDays(1), List.of());
+        ReflectionTestUtils.setField(visit, "status", status);
+
+        assertThatThrownBy(() -> visit.cancel("Motivo"))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CANCEL);
+        assertThatThrownBy(() -> visit.miss("Motivo", TODAY))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_MISS);
+        assertThat(visit.getStatus()).isEqualTo(status);
+        assertThat(visit.getStatusReason()).isNull();
+    }
+
+    @Test
     void shouldBelongOnlyToItsPromoter() {
         UUID promoterId = UUID.randomUUID();
         ReflectionTestUtils.setField(promoter, "id", promoterId);

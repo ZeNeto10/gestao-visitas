@@ -26,6 +26,10 @@ public record VisitResponse(
         @Schema(example = "SCHEDULED")
         VisitStatus status,
 
+        @Schema(description = "Motivo do cancelamento ou da não realização", example = "Loja em reforma",
+                nullable = true)
+        String statusReason,
+
         @Schema(example = "Conferir a gôndola de bebidas", nullable = true)
         String notes,
 

@@ -132,6 +132,21 @@ class VisitServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class).hasMessage(VisitService.PROMOTER_NOT_FOUND);
     }
 
+    @Test
+    void shouldAllowMissingVisitOnlyAfterMidnightOfScheduledDateInSaoPaulo() {
+        UUID id = UUID.randomUUID();
+        LocalDate dec20 = DEC_19.plusDays(1);
+        Visit visit = Visit.schedule(storeRepository.findById(STORE_ID).orElseThrow(),
+                user(PROMOTER_ID, Role.PROMOTER), user(SUPERVISOR_ID, Role.SUPERVISOR), dec20, null, List.of(),
+                DEC_19, MIDNIGHT);
+        when(visitRepository.findWithDetailsById(id)).thenReturn(Optional.of(visit));
+
+        // Em UTC já é dia 20, mas em São Paulo ainda é dia 19
+        assertThatThrownBy(() -> serviceAt(ONE_SECOND_BEFORE_MIDNIGHT).miss(id, null))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThat(serviceAt(MIDNIGHT).miss(id, null).status()).isEqualTo(VisitStatus.MISSED);
+    }
+
     private VisitService serviceAt(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
         return new VisitService(visitRepository, storeRepository, userRepository, new VisitMapper(),
