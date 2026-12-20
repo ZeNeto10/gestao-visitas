@@ -1,5 +1,7 @@
 # Gestão de Visitas
 
+[![API CI](https://github.com/ZeNeto10/gestao-visitas/actions/workflows/api-ci.yml/badge.svg?branch=main)](https://github.com/ZeNeto10/gestao-visitas/actions/workflows/api-ci.yml)
+
 Empresas com promotores em campo precisam saber se cada visita aconteceu de fato, na loja certa e no dia certo. Este produto cobre esse ciclo:
 
 1. O **supervisor** cadastra as lojas e agenda as visitas.

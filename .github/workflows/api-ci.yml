@@ -1,0 +1,65 @@
+name: API CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
+  pull_request:
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo pull request cancela a execução anterior; na main, todas terminam
+concurrency:
+  group: api-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Testes e cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
+      # O Docker do runner atende o Testcontainers, que sobe o PostgreSQL dos testes de integração
+      - name: Testes unitários, de integração e cobertura
+        run: ./mvnw -B -ntp verify
+
+      - name: Publica os relatórios de teste
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-de-teste
+          path: |
+            api/target/surefire-reports/
+            api/target/failsafe-reports/
+            api/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  image:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Só confere se a imagem é construída; nada é publicado em registro
+      - name: Constrói a imagem, sem publicar
+        run: docker build --tag gestao-visitas-api:ci api

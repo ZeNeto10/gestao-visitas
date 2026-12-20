@@ -28,7 +28,7 @@ gestao-visitas/
 ```
 
 - Cada componente é **autônomo no build**: nada de build agregador na raiz. A API compila e testa só com `cd api && ./mvnw verify`.
-- O **CI é filtrado por path**: cada workflow dispara só quando o diretório dele muda (ex.: `api-ci.yml` com `paths: ['api/**']`, previsto na S5.4).
+- O **CI é filtrado por path**: cada workflow dispara só quando o diretório dele muda (ex.: `api-ci.yml` com `paths: ['api/**']`).
 - A integração entre a API e o serviço de ML acontece por uma porta no domínio (`VisitRiskPredictor`, S5.1). Os componentes não compartilham código.
 
 ## Alternativas consideradas
