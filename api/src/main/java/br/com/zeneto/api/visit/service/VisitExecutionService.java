@@ -10,9 +10,11 @@ import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.CheckInLocation;
+import br.com.zeneto.api.visit.domain.CheckOutLocation;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
+import br.com.zeneto.api.visit.dto.CheckOutRequest;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.mapper.VisitMapper;
 import br.com.zeneto.api.visit.repository.VisitRepository;
@@ -21,6 +23,7 @@ import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -64,28 +67,29 @@ public class VisitExecutionService {
         this.defaultRadiusMeters = checkInProperties.defaultRadiusMeters();
     }
 
-    /** Os logs não incluem coordenadas: a localização do promotor é um dado pessoal. */
     @Transactional
     public VisitResponse checkIn(UUID visitId, UUID promoterId, CheckInRequest request) {
-        try (MDC.MDCCloseable _ = MDC.putCloseable("userId", promoterId.toString());
-                MDC.MDCCloseable _ = MDC.putCloseable("visitId", visitId.toString())) {
-            try {
-                VisitResponse response = start(visitId, promoterId, request);
-                log.info("Check-in realizado");
-                return response;
-            } catch (BusinessRuleException | ForbiddenActionException ex) {
-                log.atWarn().addKeyValue("reason", ex.getMessage()).log("Check-in recusado");
-                throw ex;
-            }
-        }
+        return logged("Check-in", visitId, promoterId, () -> start(visitId, promoterId, request));
+    }
+
+    /** @param request localização opcional; nula se não informada */
+    @Transactional
+    public VisitResponse checkOut(UUID visitId, UUID promoterId, CheckOutRequest request) {
+        return logged("Check-out", visitId, promoterId, () -> {
+            requireActivePromoter(promoterId);
+            Visit visit = lockOwnVisit(visitId, promoterId);
+            visit.checkOut(request == null ? CheckOutLocation.UNKNOWN
+                    : new CheckOutLocation(request.latitude(), request.longitude(), request.accuracy()),
+                    Instant.now(clock));
+            return visitMapper.toResponse(visit);
+        });
     }
 
     /** Cada mudança incrementa a versão da visita, para que outra alteração feita com dados antigos seja recusada. */
     @Transactional
     public VisitResponse markChecklistItem(UUID visitId, UUID itemId, UUID promoterId, boolean done) {
         requireActivePromoter(promoterId);
-        visitRepository.findByIdForUpdate(visitId);
-        Visit visit = getOwnVisit(visitId, promoterId);
+        Visit visit = lockOwnVisit(visitId, promoterId);
         if (visit.markItem(itemId, done)) {
             // O modo otimista seria ignorado: a visita já tem um bloqueio mais forte
             entityManager.lock(visit, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
@@ -114,6 +118,28 @@ public class VisitExecutionService {
             throw ex;
         }
         return visitMapper.toResponse(visit);
+    }
+
+    /** Os logs não incluem coordenadas: a localização do promotor é um dado pessoal. */
+    private static VisitResponse logged(String action, UUID visitId, UUID promoterId,
+            Supplier<VisitResponse> execution) {
+        try (MDC.MDCCloseable _ = MDC.putCloseable("userId", promoterId.toString());
+                MDC.MDCCloseable _ = MDC.putCloseable("visitId", visitId.toString())) {
+            try {
+                VisitResponse response = execution.get();
+                log.info("{} realizado", action);
+                return response;
+            } catch (BusinessRuleException | ForbiddenActionException ex) {
+                log.atWarn().addKeyValue("reason", ex.getMessage()).log("{} recusado", action);
+                throw ex;
+            }
+        }
+    }
+
+    /** Espera outra ação em andamento na mesma visita e lê o estado que ela deixou. */
+    private Visit lockOwnVisit(UUID visitId, UUID promoterId) {
+        visitRepository.findByIdForUpdate(visitId);
+        return getOwnVisit(visitId, promoterId);
     }
 
     /** O bloqueio faz uma desativação simultânea esperar o fim desta ação, ou o contrário. */

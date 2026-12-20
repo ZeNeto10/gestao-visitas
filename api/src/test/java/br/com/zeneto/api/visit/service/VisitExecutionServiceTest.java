@@ -20,6 +20,8 @@ import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
+import br.com.zeneto.api.visit.dto.CheckOutRequest;
+import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.mapper.VisitMapper;
 import br.com.zeneto.api.visit.repository.VisitRepository;
 import ch.qos.logback.classic.Level;
@@ -180,6 +182,28 @@ class VisitExecutionServiceTest {
         verify(entityManager, times(1)).lock(visit, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
     }
 
+    @Test
+    void shouldAllowCheckOutAfterMidnightAndLogIt() {
+        serviceAt(MIDNIGHT).checkIn(VISIT_ID, PROMOTER_ID, AT_STORE);
+        logs.list.clear();
+        Instant nextDay = MIDNIGHT.plusSeconds(86_400);
+
+        VisitResponse response = serviceAt(nextDay).checkOut(VISIT_ID, PROMOTER_ID,
+                new CheckOutRequest(-23.5, -46.6, 8.0));
+
+        assertThat(response.status()).isEqualTo(VisitStatus.COMPLETED);
+        assertThat(response.checkOut()).isEqualTo(new VisitResponse.CheckOut(nextDay, -23.5, -46.6, 8.0));
+        assertLog(Level.INFO, "Check-out realizado");
+    }
+
+    @Test
+    void shouldLogRejectedCheckOut() {
+        assertThatThrownBy(() -> serviceAt(MIDNIGHT).checkOut(VISIT_ID, PROMOTER_ID, null))
+                .isInstanceOf(BusinessRuleException.class);
+
+        assertLog(Level.WARN, "Check-out recusado");
+    }
+
     private VisitExecutionService serviceAt(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
         return new VisitExecutionService(visitRepository, userRepository, entityManager, new VisitMapper(),
@@ -193,6 +217,9 @@ class VisitExecutionServiceTest {
 
     private void assertForbidden(UUID userId) {
         assertThatThrownBy(() -> serviceAt(MIDNIGHT).checkIn(VISIT_ID, userId, AT_STORE))
+                .isInstanceOf(ForbiddenActionException.class)
+                .hasMessage(VisitExecutionService.NOT_ACTIVE_PROMOTER);
+        assertThatThrownBy(() -> serviceAt(MIDNIGHT).checkOut(VISIT_ID, userId, null))
                 .isInstanceOf(ForbiddenActionException.class)
                 .hasMessage(VisitExecutionService.NOT_ACTIVE_PROMOTER);
         assertThatThrownBy(() -> serviceAt(MIDNIGHT).markChecklistItem(VISIT_ID, ITEM_ID, userId, true))

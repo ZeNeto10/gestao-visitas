@@ -24,7 +24,7 @@
 ### Entidades
 - **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
 - **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `checkInRadiusMeters` (opcional), `active`, `createdAt`.
-- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `status`, `notes`, `version` (`@Version`), `createdAt`.
 - **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
 
 ### Máquina de Estados (`VisitStatus`)
@@ -130,7 +130,9 @@
   - Marcar ou desmarcar um item incrementa a versão da visita.
   - Ações simultâneas do promotor na mesma visita esperam uma pela outra, sem erro. Marcar um item depois do check-out retorna `422`.
 - **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
-  - Com itens pendentes, o check-out é permitido e a visita fica marcada como concluída com pendências.
+  - Com itens pendentes, o check-out é permitido e a visita fica marcada em `completedWithPendingItems`, com a quantidade em `pendingItemsCount`, na consulta e na listagem.
+  - A localização é opcional e guardada só para auditoria, sem validar a distância. Valores fora dos limites ou coordenada sem par retornam `400`.
+  - Marcação de item simultânea ao check-out: se chegar antes, conta como feita; se chegar depois, retorna `422`.
   - O check-out depois da meia-noite é permitido.
 - **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância e o risco aceito de falsificação de localização. Última história da sprint, depois da S4.5.
 - **S4.5** Encerramento pelo supervisor: como SUPERVISOR, quero encerrar uma visita `IN_PROGRESS` cujo check-out foi esquecido, para o promotor poder iniciar outra (regra 6).

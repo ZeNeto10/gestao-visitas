@@ -166,6 +166,46 @@ class VisitTest {
     }
 
     @Test
+    void shouldCompleteVisitCountingPendingItems() {
+        Visit visit = visitInProgressWithTwoItems();
+        visit.markItem(visit.getChecklist().getFirst().getId(), true);
+        assertThat(visit.isCompletedWithPendingItems()).isNull();
+
+        visit.checkOut(new CheckOutLocation(10.0, 20.0, 30.0), NOW.plusSeconds(60));
+
+        assertThat(visit).extracting(Visit::getStatus, Visit::getCheckOutAt, Visit::getCheckOutLatitude,
+                        Visit::getCheckOutLongitude, Visit::getCheckOutAccuracyMeters, Visit::getPendingItemsCount,
+                        Visit::isCompletedWithPendingItems)
+                .containsExactly(VisitStatus.COMPLETED, NOW.plusSeconds(60), 10.0, 20.0, 30.0, 1, true);
+    }
+
+    @Test
+    void shouldCompleteVisitWithoutPendingItemsNorLocation() {
+        Visit allDone = visitInProgressWithTwoItems();
+        allDone.getChecklist().forEach(item -> allDone.markItem(item.getId(), true));
+        Visit withoutChecklist = schedule(promoter, TODAY, List.of());
+        withoutChecklist.checkIn(AT_STORE, 100, TODAY, NOW);
+
+        for (Visit visit : List.of(allDone, withoutChecklist)) {
+            visit.checkOut(CheckOutLocation.UNKNOWN, NOW);
+
+            assertThat(visit).extracting(Visit::getCheckOutLatitude, Visit::getPendingItemsCount,
+                    Visit::isCompletedWithPendingItems).containsExactly(null, 0, false);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = VisitStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectCheckOutWhenVisitIsNotInProgress(VisitStatus status) {
+        Visit visit = schedule(promoter, TODAY, List.of());
+        ReflectionTestUtils.setField(visit, "status", status);
+
+        assertThatThrownBy(() -> visit.checkOut(CheckOutLocation.UNKNOWN, NOW))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CHECK_OUT);
+        assertThat(visit.getCheckOutAt()).isNull();
+    }
+
+    @Test
     void shouldCancelScheduledVisitKeepingReason() {
         Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
 

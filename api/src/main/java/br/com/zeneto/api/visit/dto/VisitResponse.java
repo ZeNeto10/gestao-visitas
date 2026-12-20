@@ -38,6 +38,17 @@ public record VisitResponse(
         @Schema(description = "Nulo enquanto a visita não for iniciada", nullable = true)
         CheckIn checkIn,
 
+        @Schema(description = "Nulo enquanto a visita não for concluída", nullable = true)
+        CheckOut checkOut,
+
+        @Schema(description = "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
+                example = "true", nullable = true)
+        Boolean completedWithPendingItems,
+
+        @Schema(description = "Itens pendentes no encerramento; nulo enquanto a visita não for concluída",
+                example = "1", nullable = true)
+        Integer pendingItemsCount,
+
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
 
@@ -54,6 +65,14 @@ public record VisitResponse(
             @Schema(example = "-46.655881") double longitude,
             @Schema(description = "Precisão do GPS em metros, se informada", example = "12.5", nullable = true)
             Double accuracy) {
+    }
+
+    @Schema(name = "VisitCheckOut", description = "Horário do check-out e localização, se informada")
+    public record CheckOut(
+            @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-21T14:20:00Z") Instant at,
+            @Schema(example = "-23.561414", nullable = true) Double latitude,
+            @Schema(example = "-46.655881", nullable = true) Double longitude,
+            @Schema(description = "Precisão do GPS em metros", example = "12.5", nullable = true) Double accuracy) {
     }
 
     @Schema(name = "ChecklistItem", description = "Item do checklist")

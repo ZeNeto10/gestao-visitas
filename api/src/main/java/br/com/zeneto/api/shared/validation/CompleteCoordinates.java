@@ -1,4 +1,4 @@
-package br.com.zeneto.api.store.validation;
+package br.com.zeneto.api.shared.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
@@ -8,10 +8,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Latitude e longitude só podem ser alteradas juntas: combinar a coordenada nova com a antiga deixaria a
- * loja em um lugar errado e impediria o check-in.
- */
+/** Latitude e longitude opcionais, mas sempre juntas: uma sem a outra não indica um lugar. */
 @Documented
 @Constraint(validatedBy = CompleteCoordinatesValidator.class)
 @Target(ElementType.TYPE)

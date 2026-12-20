@@ -24,6 +24,9 @@ public class VisitMapper {
                         .map(item -> new VisitResponse.Item(item.getId(), item.getDescription(), item.isDone()))
                         .toList(),
                 toCheckIn(visit),
+                toCheckOut(visit),
+                visit.isCompletedWithPendingItems(),
+                visit.getPendingItemsCount(),
                 visit.getCreatedAt());
     }
 
@@ -36,12 +39,19 @@ public class VisitMapper {
                 visit.getScheduledDate(),
                 visit.getStatus(),
                 visit.getNotes(),
+                visit.isCompletedWithPendingItems(),
+                visit.getPendingItemsCount(),
                 visit.getCreatedAt());
     }
 
     private static VisitResponse.CheckIn toCheckIn(Visit visit) {
         return visit.getCheckInAt() == null ? null : new VisitResponse.CheckIn(visit.getCheckInAt(),
                 visit.getCheckInLatitude(), visit.getCheckInLongitude(), visit.getCheckInAccuracyMeters());
+    }
+
+    private static VisitResponse.CheckOut toCheckOut(Visit visit) {
+        return visit.getCheckOutAt() == null ? null : new VisitResponse.CheckOut(visit.getCheckOutAt(),
+                visit.getCheckOutLatitude(), visit.getCheckOutLongitude(), visit.getCheckOutAccuracyMeters());
     }
 
     private static VisitResponse.Reference toReference(Store store) {
