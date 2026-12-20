@@ -2,6 +2,7 @@ package br.com.zeneto.api.shared.web;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
+import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -114,7 +115,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // ---------------------------------------------------------------- 404 / 409 / 422
+    // ---------------------------------------------------------------- 401 / 404 / 409 / 422
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
+        return withInstance(problem(HttpStatus.UNAUTHORIZED, "invalid-credentials", "Credenciais inválidas",
+                ex.getMessage()), request);
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {

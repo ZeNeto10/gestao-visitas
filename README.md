@@ -33,9 +33,24 @@ Se mudar `DB_PORT` ou as credenciais no `.env`, exporte também `DB_PORT`, `DB_U
 |---|---|---|
 | `dev` | Máquina local | Banco do `docker-compose.yml` e Swagger habilitado |
 | `test` | Testes automatizados | Banco via Testcontainers |
-| `prod` | Produção | `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` obrigatórias; Swagger desabilitado |
+| `prod` | Produção | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_PRIVATE_KEY` obrigatórias; Swagger desabilitado |
 
 Ao executar o jar, informe o perfil com `SPRING_PROFILES_ACTIVE`.
+
+### Autenticação
+
+`POST /api/v1/auth/login` recebe `email` e `password` e devolve um JWT assinado com RS256, para enviar no header `Authorization: Bearer <token>`.
+
+| Variável | Descrição |
+|---|---|
+| `JWT_EXPIRATION` | Validade do token. Padrão: `1h`. |
+| `JWT_PRIVATE_KEY` | Chave privada RSA em PEM (PKCS#8), com no mínimo 2048 bits. Obrigatória em `prod`; a chave pública é derivada dela. Aceita `\n` no lugar das quebras de linha. |
+
+Em `dev` e `test` as chaves são geradas na inicialização, então reiniciar a API invalida os tokens emitidos. Para gerar uma chave de produção:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
+```
 
 ## Testes
 

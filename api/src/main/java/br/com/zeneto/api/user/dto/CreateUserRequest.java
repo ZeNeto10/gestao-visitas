@@ -33,4 +33,10 @@ public record CreateUserRequest(
         @Schema(description = "Perfil de acesso", example = "PROMOTER")
         @NotNull
         Role role) {
+
+    /** Omite a senha: o Spring registra o corpo da requisição em log no nível DEBUG. */
+    @Override
+    public String toString() {
+        return "CreateUserRequest[role=" + role + ", password=***]";
+    }
 }
