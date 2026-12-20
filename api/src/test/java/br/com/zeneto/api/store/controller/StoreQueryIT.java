@@ -88,13 +88,26 @@ class StoreQueryIT {
     @CsvSource(delimiter = '|', value = {
         "?city=São Paulo              | Atacado Santana;Mercado Paulista",
         "?city=SÃO PAULO              | Atacado Santana;Mercado Paulista",
+        "?city=sao paulo              | Atacado Santana;Mercado Paulista",
+        "?city= Sáo Páulo             | Atacado Santana;Mercado Paulista",
+        "?city=sao paulo&region=ZONA NORTE | Atacado Santana",
+        "?city=sao paulo&active=false | Loja Fechada",
         "?region=centro               | Empório Carioca;Mercado Paulista",
         "?city=são paulo&region=Centro| Mercado Paulista",
         "?city=São Paulo&active=false | Loja Fechada",
         "?city=&region=               | Atacado Santana;Empório Carioca;Mercado Paulista"
     })
-    void shouldCombineFiltersIgnoringCase(String query, String expected) {
+    void shouldCombineFiltersIgnoringCaseAndAccents(String query, String expected) {
         assertThat(names(list("SUPERVISOR", query))).containsExactly(expected.split(";"));
+    }
+
+    @Test
+    void shouldFindRegionAndCityStoredWithAccentsAndWithout() {
+        save("Com acento", "Brasília", BrazilianState.DF, "Região Sul");
+        save("Sem acento", "BRASILIA", BrazilianState.DF, "Regiao Sul");
+
+        assertThat(names(list("SUPERVISOR", "?city=brasilia"))).containsExactly("Com acento", "Sem acento");
+        assertThat(names(list("SUPERVISOR", "?region=REGIÃO SUL"))).containsExactly("Com acento", "Sem acento");
     }
 
     @ParameterizedTest
@@ -126,8 +139,8 @@ class StoreQueryIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"?city=sao paulo", "?city=São", "?city=%", "?region=Sul"})
-    void shouldReturnEmptyPageWhenNameIsNotAnExactMatch(String query) {
+    @ValueSource(strings = {"?city=São", "?city=sao", "?city=%", "?city=S_o Paulo", "?region=Zona", "?region=Sul"})
+    void shouldReturnEmptyPageWhenCityOrRegionIsNotComplete(String query) {
         MvcTestResult result = list("SUPERVISOR", query);
 
         assertThat(result).hasStatusOk();

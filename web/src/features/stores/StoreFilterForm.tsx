@@ -12,7 +12,7 @@ interface FormValues {
   status: 'ativas' | 'inativas'
 }
 
-const FULL_NAME_HINT = 'Nome completo, com acentos.'
+const FULL_NAME_HINT = 'Nome completo.'
 
 interface StoreFilterFormProps {
   filters: StoreFilters
