@@ -1,3 +1,5 @@
+import { parsePage, setPage } from '@/shared/pageParam'
+
 /** Filtros e página da lista de lojas, guardados no endereço para sobreviver ao F5, ao "voltar" e ao envio do link. */
 export interface StoreSearch {
   name: string
@@ -16,13 +18,12 @@ export const maxLength = { name: 120, city: 100, region: 60 }
 /** O endereço pode ter sido editado à mão: um valor inválido vira o padrão. */
 export function parseStoreSearch(params: URLSearchParams): StoreSearch {
   const text = (key: string, max: number) => (params.get(key) ?? '').trim().slice(0, max)
-  const page = params.get('pagina') ?? ''
   return {
     name: text('nome', maxLength.name),
     city: text('cidade', maxLength.city),
     region: text('regiao', maxLength.region),
     active: params.get('situacao') !== 'inativas',
-    page: /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
+    page: parsePage(params),
   }
 }
 
@@ -33,7 +34,7 @@ export function toSearchParams({ name, city, region, active, page }: StoreSearch
   if (city.trim()) params.set('cidade', city.trim())
   if (region.trim()) params.set('regiao', region.trim())
   if (!active) params.set('situacao', 'inativas')
-  if (page > 1) params.set('pagina', String(page))
+  setPage(params, page)
   return params
 }
 

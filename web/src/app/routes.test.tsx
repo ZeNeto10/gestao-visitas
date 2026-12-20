@@ -22,7 +22,7 @@ describe('navigation by role', () => {
     const menu = screen.getByRole('navigation', { name: 'Principal' })
     const links = [...menu.querySelectorAll('a')]
     expect(links.map((link) => link.textContent)).toEqual(labels)
-    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(labels[0] ?? '')
+    expect(await screen.findByRole('link', { current: 'page' })).toHaveTextContent(labels[0] ?? '')
     expect(document.title).toBe(`${labels[0] ?? ''} · Gestão de Visitas`)
     expect(await screen.findByText(users[role].name)).toBeInTheDocument()
   })

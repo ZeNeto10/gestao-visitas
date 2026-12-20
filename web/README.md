@@ -1,6 +1,6 @@
 # Painel web
 
-Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login, o menu de cada perfil e as lojas: consulta, cadastro, edição e desativação. As outras telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
+Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login, o menu de cada perfil, as lojas (consulta, cadastro, edição e desativação) e a consulta de visitas. As outras telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
 
 ## Como rodar
 

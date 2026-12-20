@@ -2,20 +2,13 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse, type DefaultBodyType } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Store } from '@/features/stores/useStores'
+import { pageOf } from '@/test/page'
 import { store } from '@/test/stores'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
 
 const STORES = '/api/v1/stores'
-
-function page(content: Store[], totalElements = content.length) {
-  return HttpResponse.json({
-    content,
-    page: { number: 0, size: 20, totalElements, totalPages: Math.ceil(totalElements / 20) },
-  })
-}
 
 type Reply = HttpResponse<DefaultBodyType>
 
@@ -42,7 +35,7 @@ beforeEach(() => {
 describe('store list', () => {
   it('shows each store with the radius that applies', async () => {
     const queries = listWith(() =>
-      page([
+      pageOf([
         store('Mercado Paulista'),
         store('Empório Sul', { checkInRadiusMeters: 250, effectiveCheckInRadiusMeters: 250 }),
       ]),
@@ -59,7 +52,7 @@ describe('store list', () => {
 
   it('is also open to the ADMIN', async () => {
     signInAs('ADMIN')
-    listWith(() => page([store('Mercado Paulista')]))
+    listWith(() => pageOf([store('Mercado Paulista')]))
     renderApp('/lojas')
 
     expect(await row('Mercado Paulista')).toBeInTheDocument()
@@ -69,7 +62,7 @@ describe('store list', () => {
   it('shows that it is loading', async () => {
     listWith(async () => {
       await delay(30)
-      return page([])
+      return pageOf([])
     })
     renderApp('/lojas')
 
@@ -83,7 +76,7 @@ describe('store list', () => {
     listWith(() =>
       failing
         ? problem(400, 'validation-error', 'Um ou mais campos são inválidos.')
-        : page([store('Mercado Paulista')]),
+        : pageOf([store('Mercado Paulista')]),
     )
     renderApp('/lojas')
     expect(await screen.findByRole('alert')).toHaveTextContent('Um ou mais campos são inválidos.')
@@ -98,7 +91,7 @@ describe('store list', () => {
 
 describe('editing from the list', () => {
   it('lets the SUPERVISOR open a store and come back to the same list', async () => {
-    listWith(() => page([store('Mercado Paulista')]))
+    listWith(() => pageOf([store('Mercado Paulista')]))
     server.use(http.get(`${STORES}/:id`, () => HttpResponse.json(store('Mercado Paulista'))))
     const { address } = renderApp('/lojas?nome=mercado')
 
@@ -111,7 +104,7 @@ describe('editing from the list', () => {
 
   it('is not offered to the ADMIN', async () => {
     signInAs('ADMIN')
-    listWith(() => page([store('Mercado Paulista')]))
+    listWith(() => pageOf([store('Mercado Paulista')]))
     renderApp('/lojas')
     await row('Mercado Paulista')
 
@@ -122,7 +115,7 @@ describe('editing from the list', () => {
 
 describe('store filters', () => {
   it('go to the address and to the API, starting from the first page', async () => {
-    const queries = listWith((query) => page(query.has('name') ? [] : [store('Mercado')], 45))
+    const queries = listWith((query) => pageOf(query.has('name') ? [] : [store('Mercado')], 45))
     const { address } = renderApp('/lojas?pagina=2')
     await row('Mercado')
 
@@ -153,7 +146,7 @@ describe('store filters', () => {
   })
 
   it('come from the address and can be cleared', async () => {
-    listWith((query) => page(query.has('name') ? [] : [store('Mercado')]))
+    listWith((query) => pageOf(query.has('name') ? [] : [store('Mercado')]))
     const { address } = renderApp('/lojas?nome=xyz&situacao=inativas')
 
     expect(await screen.findByText('Nenhuma loja encontrada com esses filtros.')).toBeVisible()
@@ -172,9 +165,9 @@ describe('store filters', () => {
 describe('store pages', () => {
   it('keep the filters and the previous list while the next one loads', async () => {
     const queries = listWith(async (query) => {
-      if (query.get('page') === '0') return page([store('Primeira')], 21)
+      if (query.get('page') === '0') return pageOf([store('Primeira')], 21)
       await delay(50)
-      return page([store('Última')], 21)
+      return pageOf([store('Última')], 21)
     })
     const { address } = renderApp('/lojas?nome=a')
     await row('Primeira')
@@ -194,7 +187,7 @@ describe('store pages', () => {
   })
 
   it('offer a way out of a page that no longer exists', async () => {
-    listWith((query) => page(query.get('page') === '0' ? [store('Mercado')] : [], 1))
+    listWith((query) => pageOf(query.get('page') === '0' ? [store('Mercado')] : [], 1))
     const { address } = renderApp('/lojas?pagina=9')
 
     await userEvent.click(await screen.findByRole('link', { name: 'Ir para a última' }))
