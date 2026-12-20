@@ -96,6 +96,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /users/{id}/deactivate`, `/activate` | Desativa e reativa | ADMIN |
 | `PATCH /users/{id}/password` | Redefine a senha de outro usuário | ADMIN |
 | `GET /promoters` | Lista promotores (id e nome), com busca por nome | ADMIN e SUPERVISOR |
+| `GET /promoters/{id}` | Consulta um promotor, ativo ou não (id, nome e se está ativo) | ADMIN e SUPERVISOR |
 | `POST /stores` | Cadastra uma loja | SUPERVISOR |
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
@@ -232,7 +233,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Troca de senha obrigatória no próximo login depois de uma redefinição pelo ADMIN, que conhece a senha definida.
 - Redefinição pelo ADMIN também zera a contagem de tentativas de login do usuário: o caso típico é alguém bloqueado pedindo ajuda.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
-- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, mesmo tendo visitas antigas.
+- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, e responde `404` em `GET /promoters/{id}`, mesmo tendo visitas antigas.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.

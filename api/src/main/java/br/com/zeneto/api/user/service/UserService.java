@@ -9,6 +9,7 @@ import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.PromoterDetailsResponse;
 import br.com.zeneto.api.user.dto.PromoterResponse;
 import br.com.zeneto.api.user.dto.ResetPasswordRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
@@ -44,6 +45,7 @@ public class UserService {
 
     static final String EMAIL_ALREADY_REGISTERED = "Já existe um usuário cadastrado com este e-mail.";
     static final String USER_NOT_FOUND = "Usuário não encontrado.";
+    static final String PROMOTER_NOT_FOUND = "Promotor não encontrado.";
 
     public static final String NOT_ACTIVE_USER = "Seu usuário não está mais ativo.";
 
@@ -115,6 +117,14 @@ public class UserService {
             specification = specification.and(UserSpecifications.nameContains(name));
         }
         return userRepository.findAll(specification, StableOrder.of(pageable)).map(userMapper::toPromoterResponse);
+    }
+
+    /** Um usuário de outro perfil é indistinguível de um inexistente. */
+    public PromoterDetailsResponse findPromoterById(UUID id) {
+        return userRepository.findById(id)
+                .filter(user -> user.getRole() == Role.PROMOTER)
+                .map(userMapper::toPromoterDetails)
+                .orElseThrow(() -> new ResourceNotFoundException(PROMOTER_NOT_FOUND));
     }
 
     public UserResponse findById(UUID id) {

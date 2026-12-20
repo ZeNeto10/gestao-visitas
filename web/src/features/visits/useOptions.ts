@@ -17,48 +17,41 @@ export function usePromoterOptions(
   includeInactive: boolean,
   open: boolean,
 ): ComboboxResult {
-  return useOptions(['promoters', 'options', includeInactive], text, open, async (name, signal) => {
-    const find = async (active: boolean): Promise<Found> => {
-      const { content, page } = await request(
-        api.GET('/api/v1/promoters', {
-          signal,
-          params: { query: { ...(name && { name }), active, size: SIZE } },
-        }),
-      )
-      return {
-        options: content.map((promoter) => ({
-          ...promoter,
-          ...(!active && { detail: 'inativo' }),
-        })),
-        total: page.totalElements,
-      }
-    }
-    // A API lista ou os ativos ou os inativos
-    const found = await Promise.all(includeInactive ? [find(true), find(false)] : [find(true)])
+  return useOptions('promoters', text, includeInactive, open, async (name, active, signal) => {
+    const { content, page } = await request(
+      api.GET('/api/v1/promoters', {
+        signal,
+        params: { query: { ...(name && { name }), active, size: SIZE } },
+      }),
+    )
     return {
-      options: found
-        .flatMap(({ options }) => options)
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-        .slice(0, SIZE),
-      total: found.reduce((sum, { total }) => sum + total, 0),
+      options: content.map((promoter) => ({
+        ...promoter,
+        ...(!active && { detail: 'inativo' }),
+      })),
+      total: page.totalElements,
     }
   })
 }
 
 /** @param open só busca com a lista aberta */
-export function useStoreOptions(text: string, open: boolean): ComboboxResult {
-  return useOptions(['stores', 'options'], text, open, async (name, signal) => {
+export function useStoreOptions(
+  text: string,
+  includeInactive: boolean,
+  open: boolean,
+): ComboboxResult {
+  return useOptions('stores', text, includeInactive, open, async (name, active, signal) => {
     const { content, page } = await request(
       api.GET('/api/v1/stores', {
         signal,
-        params: { query: { ...(name && { name }), size: SIZE } },
+        params: { query: { ...(name && { name }), active, size: SIZE } },
       }),
     )
     return {
       options: content.map(({ id, name: storeName, city, state }) => ({
         id,
         name: storeName,
-        detail: `${city}/${state}`,
+        detail: `${city}/${state}${active ? '' : ' · inativa'}`,
       })),
       total: page.totalElements,
     }
@@ -66,16 +59,30 @@ export function useStoreOptions(text: string, open: boolean): ComboboxResult {
 }
 
 function useOptions(
-  key: readonly unknown[],
+  resource: 'promoters' | 'stores',
   text: string,
+  includeInactive: boolean,
   open: boolean,
-  find: (name: string, signal: AbortSignal) => Promise<Found>,
+  find: (name: string, active: boolean, signal: AbortSignal) => Promise<Found>,
 ): ComboboxResult {
   const typed = text.trim()
   const name = useDebounced(typed)
   const { data, isError, isPending, isPlaceholderData } = useQuery({
-    queryKey: [...key, name],
-    queryFn: ({ signal }) => find(name, signal),
+    queryKey: [resource, 'options', includeInactive, name],
+    queryFn: async ({ signal }) => {
+      // A API lista ou os ativos ou os inativos
+      const found = await Promise.all([
+        find(name, true, signal),
+        ...(includeInactive ? [find(name, false, signal)] : []),
+      ])
+      return {
+        options: found
+          .flatMap(({ options }) => options)
+          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+          .slice(0, SIZE),
+        total: found.reduce((sum, { total }) => sum + total, 0),
+      }
+    },
     enabled: open,
     placeholderData: keepPreviousData,
   })

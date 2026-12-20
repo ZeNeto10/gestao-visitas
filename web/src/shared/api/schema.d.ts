@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promoters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta um promotor pelo id
+         * @description Somente ADMIN e SUPERVISOR. Traz também os inativos. Um usuário que não é promotor responde 404.
+         */
+        get: operations["promoterFindById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/check-in": {
         parameters: {
             query?: never;
@@ -822,6 +842,21 @@ export interface components {
              * @example urn:gestao-visitas:problem:validation-error
              */
             type: string;
+        };
+        /** @description Promotor consultado pelo id */
+        PromoterDetailsResponse: {
+            /**
+             * @description Se o promotor está ativo
+             * @example true
+             */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @example 019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90
+             */
+            id: string;
+            /** @example Maria Souza */
+            name: string;
         };
         /** @description Promotor, só com o necessário para escolher um */
         PromoterResponse: {
@@ -1628,6 +1663,85 @@ export interface operations {
                      *       "timestamp": "2026-12-19T15:00:00Z",
                      *       "title": "Acesso negado",
                      *       "type": "urn:gestao-visitas:problem:access-denied"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    promoterFindById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promotor encontrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoterDetailsResponse"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Token de acesso ausente, inválido ou expirado.",
+                     *       "instance": "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                     *       "status": 401,
+                     *       "timestamp": "2026-12-19T15:00:00Z",
+                     *       "title": "Não autenticado",
+                     *       "type": "urn:gestao-visitas:problem:unauthenticated"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Usuário sem o perfil ADMIN ou SUPERVISOR */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Você não tem permissão para acessar este recurso.",
+                     *       "instance": "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                     *       "status": 403,
+                     *       "timestamp": "2026-12-19T15:00:00Z",
+                     *       "title": "Acesso negado",
+                     *       "type": "urn:gestao-visitas:problem:access-denied"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Promotor não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Promotor não encontrado.",
+                     *       "instance": "/api/v1/promoters/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92",
+                     *       "status": 404,
+                     *       "timestamp": "2026-12-19T15:00:00Z",
+                     *       "title": "Recurso não encontrado",
+                     *       "type": "urn:gestao-visitas:problem:resource-not-found"
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetail"];

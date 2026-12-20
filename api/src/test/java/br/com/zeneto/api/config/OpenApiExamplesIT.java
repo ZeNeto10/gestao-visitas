@@ -119,6 +119,8 @@ class OpenApiExamplesIT {
             GET   | /api/v1/promoters                        | 400 | SUPERVISOR | ?sort=x | -
             GET   | /api/v1/promoters                        | 401 | -          | -       | -
             GET   | /api/v1/promoters                        | 403 | PROMOTER   | -       | -
+            GET   | /api/v1/promoters/{id}                   | 403 | PROMOTER   | -       | -
+            GET   | /api/v1/promoters/{id}                   | 404 | SUPERVISOR | -       | -
             GET   | /api/v1/stores                           | 400 | SUPERVISOR | ?sort=x | -
             GET   | /api/v1/stores/{id}                      | 404 | SUPERVISOR | -       | -
             PATCH | /api/v1/stores/{id}                      | 400 | SUPERVISOR | -       | {"latitude":1}
