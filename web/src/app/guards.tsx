@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { destinationAfterLogin, homeOf, type Section } from '@/app/access'
+import { destinationAfterLogin, homeOf } from '@/app/access'
 import { AccessDeniedPage } from '@/app/AccessDeniedPage'
-import { useSessionState, type Session } from '@/features/auth/session'
+import { useSessionState, type Role, type Session } from '@/features/auth/session'
 
 /** Sem sessão, leva ao login e guarda a tela pedida para voltar a ela depois. */
 export function RequireSession({ children }: { children: (session: Session) => ReactNode }) {
@@ -22,9 +22,9 @@ export function GuestOnly({ children }: { children: ReactNode }) {
 }
 
 /** A API também recusa o acesso; aqui, a pessoa recebe uma explicação em vez de uma tela vazia. */
-export function RequireRole({ section, children }: { section: Section; children: ReactNode }) {
+export function RequireRole({ roles, children }: { roles: readonly Role[]; children: ReactNode }) {
   const { session } = useSessionState()
-  return session && section.roles.includes(session.role) ? children : <AccessDeniedPage />
+  return session && roles.includes(session.role) ? children : <AccessDeniedPage />
 }
 
 export function HomeRedirect() {

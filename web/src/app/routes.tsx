@@ -5,7 +5,7 @@ import { AppLayout } from '@/app/AppLayout'
 import { ComingSoonPage } from '@/app/ComingSoonPage'
 import { ErrorPage } from '@/app/ErrorPage'
 import { GuestOnly, HomeRedirect, RequireRole, RequireSession } from '@/app/guards'
-import { LoginPage, StoresPage } from '@/app/lazyPages'
+import { CreateStorePage, EditStorePage, LoginPage, StoresPage } from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
 
 /** Telas já prontas. As outras mostram que estão em construção. */
@@ -35,12 +35,28 @@ export const routes: RouteObject[] = [
         return {
           path: section.path,
           element: (
-            <RequireRole section={section}>
+            <RequireRole roles={section.roles}>
               {Page ? <Page /> : <ComingSoonPage title={section.label} />}
             </RequireRole>
           ),
         }
       }),
+      {
+        path: '/lojas/nova',
+        element: (
+          <RequireRole roles={['SUPERVISOR']}>
+            <CreateStorePage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/lojas/:id',
+        element: (
+          <RequireRole roles={['SUPERVISOR']}>
+            <EditStorePage />
+          </RequireRole>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

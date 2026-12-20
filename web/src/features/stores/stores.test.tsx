@@ -3,29 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse, type DefaultBodyType } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Store } from '@/features/stores/useStores'
+import { store } from '@/test/stores'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
 
 const STORES = '/api/v1/stores'
-
-function store(name: string, changes: Partial<Store> = {}): Store {
-  return {
-    id: name,
-    name,
-    address: 'Avenida Paulista, 1578',
-    city: 'São Paulo',
-    state: 'SP',
-    region: 'Centro',
-    latitude: -23.56,
-    longitude: -46.65,
-    checkInRadiusMeters: null,
-    effectiveCheckInRadiusMeters: 100,
-    active: true,
-    createdAt: '2026-12-19T15:00:00Z',
-    ...changes,
-  }
-}
 
 function page(content: Store[], totalElements = content.length) {
   return HttpResponse.json({
@@ -110,6 +93,30 @@ describe('store list', () => {
 
     expect(await row('Mercado Paulista')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('editing from the list', () => {
+  it('lets the SUPERVISOR open a store and come back to the same list', async () => {
+    listWith(() => page([store('Mercado Paulista')]))
+    server.use(http.get(`${STORES}/:id`, () => HttpResponse.json(store('Mercado Paulista'))))
+    const { address } = renderApp('/lojas?nome=mercado')
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Mercado Paulista' }))
+    expect(await screen.findByLabelText('Endereço')).toHaveValue('Avenida Paulista, 1578')
+    await userEvent.click(screen.getByRole('link', { name: 'Voltar às lojas' }))
+
+    expect(address()).toBe('/lojas?nome=mercado')
+  })
+
+  it('is not offered to the ADMIN', async () => {
+    signInAs('ADMIN')
+    listWith(() => page([store('Mercado Paulista')]))
+    renderApp('/lojas')
+    await row('Mercado Paulista')
+
+    expect(screen.queryByRole('link', { name: 'Mercado Paulista' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Nova loja' })).not.toBeInTheDocument()
   })
 })
 

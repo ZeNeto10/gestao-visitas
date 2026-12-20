@@ -11,3 +11,11 @@ export const LoginPage = lazy(async () => ({
 export const StoresPage = lazy(async () => ({
   default: (await import('@/features/stores/StoresPage')).StoresPage,
 }))
+
+export const CreateStorePage = lazy(async () => ({
+  default: (await import('@/features/stores/CreateStorePage')).CreateStorePage,
+}))
+
+export const EditStorePage = lazy(async () => ({
+  default: (await import('@/features/stores/EditStorePage')).EditStorePage,
+}))

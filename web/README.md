@@ -1,6 +1,6 @@
 # Painel web
 
-Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login, o menu de cada perfil e a consulta de lojas. As outras telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
+Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login, o menu de cada perfil e as lojas: consulta, cadastro, edição e desativação. As outras telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
 
 ## Como rodar
 
@@ -41,6 +41,12 @@ src/
 `app` usa `features` e `shared`, e `features` usam `shared`. O lint recusa o sentido contrário.
 
 Cada tela é baixada só quando alguém com permissão a abre (`src/app/lazyPages.ts`). Os filtros e a página das listas ficam no endereço, então sobrevivem ao recarregar, ao botão "voltar" e ao envio do link.
+
+## Mapa
+
+O cadastro e a edição de lojas mostram a posição e o raio de check-in em um mapa do Leaflet. Ele é um apoio: tudo também se faz pelos campos, inclusive por teclado, e a tela continua funcionando se o mapa não carregar.
+
+As imagens vêm dos servidores públicos do OpenStreetMap, sem chave de acesso. O navegador de quem abre a tela faz pedidos a eles, que veem o endereço IP e a região do mapa consultada. O uso desses servidores tem [limites](https://operations.osmfoundation.org/policies/tiles/), e a atribuição no canto do mapa é obrigatória.
 
 ## Comunicação com a API
 

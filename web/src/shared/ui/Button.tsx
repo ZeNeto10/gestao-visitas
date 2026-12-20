@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'react'
+import { buttonClass, type ButtonVariant } from '@/shared/ui/buttonStyles'
 
 interface ButtonProps extends ComponentProps<'button'> {
   /** Ação em andamento: novos cliques são ignorados, sem tirar o foco do botão. */
   pending?: boolean
+  variant?: ButtonVariant
 }
 
-export function Button({ pending = false, onClick, ...props }: ButtonProps) {
+export function Button({ pending = false, variant, onClick, ...props }: ButtonProps) {
   return (
     <button
       type="button"
@@ -18,7 +20,7 @@ export function Button({ pending = false, onClick, ...props }: ButtonProps) {
         }
         onClick?.(event)
       }}
-      className="min-h-11 cursor-pointer rounded-sm bg-brand px-4 font-medium text-white hover:bg-brand-strong aria-disabled:cursor-progress aria-disabled:opacity-80 md:min-h-10"
+      className={buttonClass(variant)}
     />
   )
 }

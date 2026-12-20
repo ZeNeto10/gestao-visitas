@@ -1,9 +1,11 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useSessionState } from '@/features/auth/session'
 import { StoreFilterForm } from '@/features/stores/StoreFilterForm'
 import { StoreTable } from '@/features/stores/StoreTable'
 import { hasFilters, parseStoreSearch, toSearchParams } from '@/features/stores/storeSearch'
 import { useStores } from '@/features/stores/useStores'
+import { buttonClass } from '@/shared/ui/buttonStyles'
 import { LoadError } from '@/shared/ui/LoadError'
 import { Loading } from '@/shared/ui/Loading'
 import { PageHeader } from '@/shared/ui/PageHeader'
@@ -13,6 +15,8 @@ export function StoresPage() {
   const [params, setParams] = useSearchParams()
   const search = parseStoreSearch(params)
   const { data, error, isPending, isFetching, isPlaceholderData, refetch } = useStores(search)
+  const canManage = useSessionState().session?.role === 'SUPERVISOR'
+  const backTo = `/lojas?${toSearchParams(search).toString()}`
   const summary = useRef<HTMLParagraphElement>(null)
 
   const pageLink = (page: number) => ({ search: toSearchParams({ ...search, page }).toString() })
@@ -25,7 +29,16 @@ export function StoresPage() {
 
   return (
     <>
-      <PageHeader title="Lojas" />
+      <PageHeader
+        title="Lojas"
+        action={
+          canManage && (
+            <Link to="/lojas/nova" state={{ backTo }} className={buttonClass()}>
+              Nova loja
+            </Link>
+          )
+        }
+      />
       <StoreFilterForm
         filters={search}
         onApply={(filters) => {
@@ -64,7 +77,9 @@ export function StoresPage() {
             </p>
           )}
           <div className={isPlaceholderData ? 'opacity-60' : undefined}>
-            {data.content.length > 0 && <StoreTable stores={data.content} />}
+            {data.content.length > 0 && (
+              <StoreTable stores={data.content} {...(canManage && { linkState: { backTo } })} />
+            )}
             {!pastTheEnd && (
               <Pagination
                 page={search.page}
