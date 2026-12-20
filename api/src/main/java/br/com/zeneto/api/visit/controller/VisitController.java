@@ -2,8 +2,11 @@ package br.com.zeneto.api.visit.controller;
 
 import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.security.Roles;
+import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
+import br.com.zeneto.api.visit.dto.VisitFilter;
 import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
 import br.com.zeneto.api.visit.service.VisitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,6 +18,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -44,8 +52,8 @@ public class VisitController {
 
     @PostMapping
     @Operation(summary = "Agenda uma visita",
-            description = "Somente SUPERVISOR. Exige loja ativa, promotor ativo e data de hoje em diante, no fuso "
-                    + "da operação. O checklist inicial é opcional.")
+            description = "Somente SUPERVISOR. Exige loja ativa, promotor ativo e data entre hoje e 1 ano à frente, no "
+                    + "fuso da operação. O checklist inicial é opcional.")
     @ApiResponse(responseCode = "201", description = "Visita agendada; header Location aponta para o recurso")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
@@ -63,7 +71,7 @@ public class VisitController {
                             {"type":"urn:gestao-visitas:problem:conflict","title":"Conflito",\
                             "status":409,"detail":"Este promotor já tem uma visita a esta loja nesta data.",\
                             "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
-    @ApiResponse(responseCode = "422", description = "Data passada, loja inativa ou usuário que não é promotor ativo",
+    @ApiResponse(responseCode = "422", description = "Data passada ou a mais de 1 ano, loja inativa ou usuário que não é promotor ativo",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = """
                             {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
@@ -79,6 +87,30 @@ public class VisitController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @GetMapping
+    @Operation(summary = "Lista visitas com paginação e filtros",
+            description = "Filtros opcionais e combináveis; from e to são inclusivos. PROMOTER vê apenas as próprias "
+                    + "visitas, e o filtro promoterId é ignorado. Não traz o checklist: consulte a visita pelo id. "
+                    + "Ordenação por scheduledDate, status ou createdAt. Padrão: 20 por página (máx. 100), da data "
+                    + "mais distante para a mais antiga.")
+    @ApiResponse(responseCode = "200", description = "Página de visitas")
+    @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
+                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/visits",\
+                            "timestamp":"2026-12-19T15:00:00Z","errors":[{"field":"from",\
+                            "message":"a data inicial não pode ser posterior à data final (to)"}]}""")))
+    public PagedModel<VisitSummaryResponse> list(
+            @ParameterObject @Valid VisitFilter filter,
+            @ParameterObject @SortableBy({"scheduledDate", "status", "createdAt"})
+            @PageableDefault(size = 20, sort = "scheduledDate", direction = Sort.Direction.DESC)
+            Pageable pageable,
+            @CurrentUserId UUID currentUserId,
+            @Parameter(hidden = true) Authentication authentication) {
+        return new PagedModel<>(visitService.findAll(filter, currentUserId, canViewAll(authentication), pageable));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulta uma visita pelo id",
             description = "PROMOTER só consulta as próprias visitas; as demais respondem 404.")
@@ -91,6 +123,10 @@ public class VisitController {
                             "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92","timestamp":"2026-12-19T15:00:00Z"}""")))
     public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
-        return visitService.findById(id, currentUserId, Roles.hasAny(authentication, "ADMIN", "SUPERVISOR"));
+        return visitService.findById(id, currentUserId, canViewAll(authentication));
+    }
+
+    private static boolean canViewAll(Authentication authentication) {
+        return Roles.hasAny(authentication, "ADMIN", "SUPERVISOR");
     }
 }

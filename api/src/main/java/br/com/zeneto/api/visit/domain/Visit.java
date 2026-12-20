@@ -32,9 +32,12 @@ import org.hibernate.annotations.UuidGenerator;
 public class Visit {
 
     static final String DATE_IN_THE_PAST = "A visita não pode ser agendada para uma data passada.";
+    static final String DATE_TOO_FAR = "A visita só pode ser agendada com até 1 ano de antecedência.";
     static final String STORE_INACTIVE = "A loja está inativa e não pode receber visitas.";
     static final String INVALID_PROMOTER =
             "A visita só pode ser agendada para um usuário ativo com perfil de promotor.";
+
+    private static final int MAX_YEARS_IN_ADVANCE = 1;
 
     @Id
     @GeneratedValue
@@ -95,12 +98,15 @@ public class Visit {
      * Agenda uma visita.
      *
      * @param today data atual no fuso da operação
-     * @throws BusinessRuleException se a data já passou, a loja estiver inativa ou o usuário não for promotor ativo
+     * @throws BusinessRuleException se a data já passou ou está a mais de 1 ano, a loja estiver inativa ou o usuário não for promotor ativo
      */
     public static Visit schedule(Store store, User promoter, User supervisor, LocalDate scheduledDate, String notes,
             List<String> checklist, LocalDate today, Instant createdAt) {
         if (scheduledDate.isBefore(today)) {
             throw new BusinessRuleException(DATE_IN_THE_PAST);
+        }
+        if (scheduledDate.isAfter(today.plusYears(MAX_YEARS_IN_ADVANCE))) {
+            throw new BusinessRuleException(DATE_TOO_FAR);
         }
         if (!store.isActive()) {
             throw new BusinessRuleException(STORE_INACTIVE);
