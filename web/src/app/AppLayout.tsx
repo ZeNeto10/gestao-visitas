@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { sectionsOf } from '@/app/access'
 import type { Session } from '@/features/auth/session'
+import { SessionWarning } from '@/features/auth/SessionWarning'
 import { UserMenu } from '@/features/auth/UserMenu'
 import { Brand } from '@/shared/ui/Brand'
 import { Loading } from '@/shared/ui/Loading'
@@ -41,6 +42,7 @@ export function AppLayout({ session }: { session: Session }) {
       </header>
 
       <main id="conteudo" tabIndex={-1} className="min-w-0 px-4 py-5 outline-none md:px-8 md:py-7">
+        <SessionWarning key={session.token} session={session} />
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>

@@ -24,6 +24,11 @@
     @apply bg-canvas font-sans text-sm text-ink antialiased;
   }
 
+  /* O aviso de sessão fica preso no topo: o campo focado pelo teclado não pode parar atrás dele */
+  html:has([data-session-warning]) {
+    @apply scroll-pt-20;
+  }
+
   /* Mesmo contorno em todo elemento focado pelo teclado */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;

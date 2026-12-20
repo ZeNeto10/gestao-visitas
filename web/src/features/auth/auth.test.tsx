@@ -192,11 +192,33 @@ describe('end of session', () => {
     expect(screen.getByRole('status', { name: 'Carregando seus dados' })).toBeInTheDocument()
 
     await waitFor(() => {
-      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('status', { name: 'Carregando seus dados' }),
+      ).not.toBeInTheDocument()
     })
     expect(calls).toBe(1)
     expect(screen.getByText('Supervisor')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+  })
+})
+
+describe('session about to end', () => {
+  it('warns on any screen and then goes back to the login', async () => {
+    signInAs('SUPERVISOR', 2)
+    renderApp('/visitas')
+    expect(document.querySelector('[data-session-warning]')).toHaveTextContent(
+      'Sua sessão termina em menos de 1 minuto.',
+    )
+
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(EXPIRED)
+    expect(document.querySelector('[data-session-warning]')).not.toBeInTheDocument()
+  })
+
+  it('does not warn right after the login', () => {
+    signInAs('SUPERVISOR')
+    renderApp('/visitas')
+
+    expect(document.querySelector('[data-session-warning]')).not.toBeInTheDocument()
   })
 })
 
