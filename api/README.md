@@ -215,6 +215,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 
 - Refresh token e revogação de JWT.
 - Troca de senha obrigatória no próximo login depois de uma redefinição pelo ADMIN, que conhece a senha definida.
+- Redefinição pelo ADMIN também zera a contagem de tentativas de login do usuário: o caso típico é alguém bloqueado pedindo ajuda.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
 - Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
