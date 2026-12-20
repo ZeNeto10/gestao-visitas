@@ -11,6 +11,7 @@ import {
   LoginPage,
   ScheduleVisitPage,
   StoresPage,
+  VisitDetailPage,
   VisitsPage,
 } from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
@@ -54,6 +55,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole roles={['SUPERVISOR']}>
             <ScheduleVisitPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/visitas/:id',
+        element: (
+          <RequireRole roles={['SUPERVISOR', 'ADMIN']}>
+            <VisitDetailPage />
           </RequireRole>
         ),
       },

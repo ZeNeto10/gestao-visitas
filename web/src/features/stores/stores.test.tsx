@@ -75,11 +75,11 @@ describe('store list', () => {
     let failing = true
     listWith(() =>
       failing
-        ? problem(400, 'validation-error', 'Um ou mais campos são inválidos.')
+        ? problem(403, 'access-denied', 'Sem permissão.')
         : pageOf([store('Mercado Paulista')]),
     )
     renderApp('/lojas')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Um ou mais campos são inválidos.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem permissão.')
 
     failing = false
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))

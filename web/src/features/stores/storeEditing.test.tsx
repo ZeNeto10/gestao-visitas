@@ -236,7 +236,7 @@ describe('editing a store', () => {
     expect(mapProps().position).toEqual({ latitude: -22.9, longitude: -46.65 })
 
     act(() => {
-      mapProps().onMove({ latitude: -23.1, longitude: -46.2 })
+      mapProps().onMove?.({ latitude: -23.1, longitude: -46.2 })
     })
 
     expect(screen.getByLabelText('Latitude')).toHaveValue('-23.1')

@@ -1,19 +1,19 @@
+import { Link } from 'react-router'
 import { formatDate } from '@/features/visits/formatDate'
 import type { VisitSummary } from '@/features/visits/useVisits'
-import { visitStatuses, type VisitStatus } from '@/features/visits/visitStatus'
+import { describePending, statusClass, visitStatuses } from '@/features/visits/visitStatus'
+import type { LinkState } from '@/shared/linkState'
 
 const headings = 'px-3 py-2 text-left text-xs font-medium text-ink-muted'
 
-const statusClass: Record<VisitStatus, string> = {
-  SCHEDULED: '',
-  IN_PROGRESS: 'font-medium text-brand',
-  COMPLETED: '',
-  MISSED: 'text-danger',
-  CANCELED: 'text-ink-muted',
+interface VisitTableProps {
+  visits: VisitSummary[]
+  /** Vai com a pessoa até a visita, para trazê-la de volta à mesma lista. */
+  linkState: LinkState
 }
 
 /** No celular, a data e o promotor ficam junto da loja, para a tabela caber sem rolagem lateral. */
-export function VisitTable({ visits }: { visits: VisitSummary[] }) {
+export function VisitTable({ visits, linkState }: VisitTableProps) {
   return (
     <table aria-label="Visitas" className="w-full border-y border-line bg-surface md:table-fixed">
       <thead>
@@ -34,7 +34,10 @@ export function VisitTable({ visits }: { visits: VisitSummary[] }) {
       </thead>
       <tbody>
         {visits.map((visit) => (
-          <tr key={visit.id} className="border-b border-line align-top last:border-b-0">
+          <tr
+            key={visit.id}
+            className="relative border-b border-line align-top last:border-b-0 hover:bg-canvas"
+          >
             <td className="px-3 py-2 whitespace-nowrap tabular-nums max-md:hidden">
               {formatDate(visit.scheduledDate)}
             </td>
@@ -42,7 +45,15 @@ export function VisitTable({ visits }: { visits: VisitSummary[] }) {
               <span className="block text-ink-muted tabular-nums md:hidden">
                 {formatDate(visit.scheduledDate)}
               </span>
-              <span className="font-medium">{visit.store.name}</span>
+              {/* O after cobre a linha: um clique em qualquer ponto dela abre a visita */}
+              <Link
+                to={`/visitas/${visit.id}`}
+                state={linkState}
+                aria-label={`${visit.store.name}, ${formatDate(visit.scheduledDate)}, ${visit.promoter.name}`}
+                className="font-medium text-brand underline-offset-4 after:absolute after:inset-0 hover:underline"
+              >
+                {visit.store.name}
+              </Link>
               <span className="block text-ink-muted">
                 {visit.store.city}/{visit.store.state}
               </span>
@@ -53,9 +64,7 @@ export function VisitTable({ visits }: { visits: VisitSummary[] }) {
               <span className={statusClass[visit.status]}>{visitStatuses[visit.status].label}</span>
               {visit.pendingItemsCount !== null && visit.pendingItemsCount > 0 && (
                 <span className="block text-xs text-ink-muted">
-                  {visit.pendingItemsCount === 1
-                    ? '1 item pendente'
-                    : `${String(visit.pendingItemsCount)} itens pendentes`}
+                  {describePending(visit.pendingItemsCount)}
                 </span>
               )}
               {visit.closedBySupervisor && (

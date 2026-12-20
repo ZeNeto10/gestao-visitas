@@ -7,6 +7,7 @@ const paulista: Position = { latitude: -23.561414, longitude: -46.655881 }
 const pin = () => document.querySelector('.leaflet-marker-icon')
 const circle = () =>
   document.querySelector('path.leaflet-interactive, path.fill-brand.stroke-brand')
+const dot = () => document.querySelector('path.fill-ink')
 const tiles = () => [...document.querySelectorAll('img.leaflet-tile')]
 
 beforeEach(() => {
@@ -87,6 +88,27 @@ describe('store map', () => {
 
     fireEvent.load(tiles()[1] ?? tile)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('only shows the place and the check-in when there is nothing to choose', () => {
+    const checkIn = { latitude: -23.5615, longitude: -46.6556 }
+    const { rerender } = render(
+      <StoreMap position={paulista} radiusMeters={100} checkIn={checkIn} />,
+    )
+    expect(circle()).toBeInTheDocument()
+    expect(dot()).toBeInTheDocument()
+    expect(pin()).not.toHaveClass('leaflet-marker-draggable')
+    fireEvent.click(screen.getByRole('region', { name: 'Mapa da loja' }))
+
+    const [tile] = tiles()
+    if (!tile) throw new Error('Nenhuma imagem do mapa')
+    fireEvent.error(tile)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'As informações dele também estão no texto.',
+    )
+
+    rerender(<StoreMap position={paulista} radiusMeters={100} checkIn={null} />)
+    expect(dot()).not.toBeInTheDocument()
   })
 
   it('arrives after the rest of the screen', async () => {

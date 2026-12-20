@@ -15,3 +15,15 @@ export const visitStatuses: Record<VisitStatus, StatusText> = {
   MISSED: { label: 'Não realizada', slug: 'nao-realizada' },
   CANCELED: { label: 'Cancelada', slug: 'cancelada' },
 }
+
+export const statusClass: Record<VisitStatus, string> = {
+  SCHEDULED: '',
+  IN_PROGRESS: 'font-medium text-brand',
+  COMPLETED: '',
+  MISSED: 'text-danger',
+  CANCELED: 'text-ink-muted',
+}
+
+export function describePending(count: number): string {
+  return count === 1 ? '1 item pendente' : `${String(count)} itens pendentes`
+}

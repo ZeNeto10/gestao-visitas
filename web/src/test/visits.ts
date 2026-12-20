@@ -1,3 +1,4 @@
+import type { Visit } from '@/features/visits/useVisit'
 import type { VisitSummary } from '@/features/visits/useVisits'
 import { store } from '@/test/stores'
 
@@ -21,6 +22,20 @@ export function visit(changes: Partial<VisitSummary> = {}): VisitSummary {
     pendingItemsCount: null,
     closedBySupervisor: false,
     createdAt: '2026-12-19T15:00:00Z',
+    ...changes,
+  }
+}
+
+/** Visita agendada de exemplo, com o detalhe. */
+export function visitDetail(changes: Partial<Visit> = {}): Visit {
+  return {
+    ...visit({ id: 'visita' }),
+    statusReason: null,
+    checklist: [],
+    checkIn: null,
+    checkOut: null,
+    closure: null,
+    dismissal: null,
     ...changes,
   }
 }
