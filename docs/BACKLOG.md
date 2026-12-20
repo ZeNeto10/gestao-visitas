@@ -23,8 +23,8 @@
 
 ### Entidades
 - **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
-- **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `active`, `createdAt`.
-- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkOutAt` (`Instant`), `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `checkInRadiusMeters` (opcional), `active`, `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `status`, `notes`, `version` (`@Version`), `createdAt`.
 - **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
 
 ### Máquina de Estados (`VisitStatus`)
@@ -36,11 +36,11 @@
 ### Regras de Negócio
 1. Só é permitido agendar visita para usuário ativo com perfil `PROMOTER` e para loja ativa.
 2. Não é permitido agendar visita com `scheduledDate` no passado (considerando o `ZoneId` configurado).
-3. **Check-in com geolocalização:** distância entre as coordenadas enviadas e a loja calculada via fórmula de Haversine. Deve ser menor ou igual ao raio configurável (padrão `100` metros). Fora do raio: `422` informando a distância calculada.
-4. Apenas o promotor dono da visita pode fazer check-in, marcar checklist e fazer check-out.
+3. **Check-in com geolocalização:** distância entre as coordenadas enviadas e a loja calculada via fórmula de Haversine. Deve ser menor ou igual ao raio da loja (opcional, de 50 a 1000 metros) ou, se ela não tiver um, ao padrão configurável (`100` metros). Fora do raio: `422` informando a distância calculada. A precisão do GPS, se enviada, é guardada só para auditoria.
+4. Apenas o promotor dono da visita pode fazer check-in, marcar checklist e fazer check-out. Em cada uma dessas ações, o banco é consultado para confirmar que ele continua ativo como promotor; se não, `403` (ADR 0006).
 5. Check-in só é permitido em visita `SCHEDULED` e na data agendada (`LocalDate.now(clock)` no `ZoneId` da operação).
-6. Um promotor não pode ter mais de uma visita `IN_PROGRESS` simultaneamente (retornar `422` ou `409`).
-7. Check-out só é permitido em visita `IN_PROGRESS`. Itens do checklist pendentes não impedem o check-out, mas a visita fica marcada como concluída com pendências.
+6. Um promotor não pode ter mais de uma visita `IN_PROGRESS` simultaneamente (`422`), garantido por índice único no banco.
+7. Check-out só é permitido em visita `IN_PROGRESS`. Itens do checklist pendentes não impedem o check-out, mas a visita fica marcada como concluída com pendências. O check-out depois da meia-noite é permitido.
 8. Lojas com visitas vinculadas não podem ser excluídas fisicamente: usar desativação (soft delete via `active = false`).
 9. Um promotor não pode ter duas visitas à mesma loja no mesmo dia (`409`). Só contam visitas `SCHEDULED`, `IN_PROGRESS` ou `COMPLETED`: `CANCELED` e `MISSED` permitem reagendar no mesmo dia.
 10. Toda regra de "dia" (hoje, semana, mesmo dia, visitas futuras) usa o fuso da operação (`America/Sao_Paulo` por padrão), nunca UTC. "Visitas futuras" incluem as de hoje ainda não iniciadas.
@@ -122,11 +122,15 @@
 - **S4.1** Como PROMOTER, quero fazer check-in na loja enviando latitude e longitude (regras 3, 4, 5 e 6).
   - A 50 m da loja: visita muda para `IN_PROGRESS`.
   - A 500 m da loja: retorna `422` informando a distância.
-  - Promotor já com outra visita `IN_PROGRESS`: retorna `422`.
+  - Promotor já com outra visita `IN_PROGRESS`: retorna `422`, mesmo com check-ins simultâneos.
+  - O SUPERVISOR define um raio próprio por loja no cadastro e na edição.
+  - `accuracy` (precisão do GPS, em metros) é opcional e não altera a validação.
 - **S4.2** Como PROMOTER, quero marcar/desmarcar itens do checklist da minha visita em andamento.
+  - Marcar ou desmarcar um item incrementa a versão da visita, para detectar um check-out simultâneo (`409`).
 - **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
   - Com itens pendentes, o check-out é permitido e a visita fica marcada como concluída com pendências.
-- **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância.
+  - O check-out depois da meia-noite é permitido.
+- **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância e o risco aceito de falsificação de localização. Última história da sprint, depois da S4.5.
 - **S4.5** Encerramento pelo supervisor: como SUPERVISOR, quero encerrar uma visita `IN_PROGRESS` cujo check-out foi esquecido, para o promotor poder iniciar outra (regra 6).
   - A visita passa a `COMPLETED`, com a marcação "encerrada pelo supervisor" e o horário do encerramento.
 

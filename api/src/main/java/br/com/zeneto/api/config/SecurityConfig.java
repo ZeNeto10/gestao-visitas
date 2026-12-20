@@ -59,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/stores/**").authenticated()
                         .requestMatchers("/api/v1/stores/**").hasRole("SUPERVISOR")
                         .requestMatchers("/api/v1/visits/me/**").hasRole("PROMOTER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/visits/*/check-in").hasRole("PROMOTER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/visits/**").authenticated()
                         .requestMatchers("/api/v1/visits/**").hasRole("SUPERVISOR")
                         .anyRequest().authenticated())

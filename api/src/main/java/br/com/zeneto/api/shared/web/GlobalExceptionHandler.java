@@ -2,6 +2,7 @@ package br.com.zeneto.api.shared.web;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
+import br.com.zeneto.api.shared.exception.ForbiddenActionException;
 import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
 import br.com.zeneto.api.shared.exception.PageOutOfRangeException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
@@ -157,6 +158,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
         return withInstance(problem(HttpStatus.FORBIDDEN, "access-denied", "Acesso negado",
                 ACCESS_DENIED_DETAIL), request);
+    }
+
+    @ExceptionHandler(ForbiddenActionException.class)
+    ProblemDetail handleForbiddenAction(ForbiddenActionException ex, HttpServletRequest request) {
+        return withInstance(problem(HttpStatus.FORBIDDEN, "access-denied", "Acesso negado", ex.getMessage()), request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

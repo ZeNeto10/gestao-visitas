@@ -89,6 +89,9 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  check-in:
+    # Para lojas sem raio próprio
+    default-radius-meters: ${CHECK_IN_DEFAULT_RADIUS_METERS:100}
   time:
     zone-id: ${APP_TIME_ZONE_ID:America/Sao_Paulo}
   security:

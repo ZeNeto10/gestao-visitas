@@ -23,6 +23,7 @@ public class VisitMapper {
                 visit.getChecklist().stream()
                         .map(item -> new VisitResponse.Item(item.getId(), item.getDescription(), item.isDone()))
                         .toList(),
+                toCheckIn(visit),
                 visit.getCreatedAt());
     }
 
@@ -36,6 +37,11 @@ public class VisitMapper {
                 visit.getStatus(),
                 visit.getNotes(),
                 visit.getCreatedAt());
+    }
+
+    private static VisitResponse.CheckIn toCheckIn(Visit visit) {
+        return visit.getCheckInAt() == null ? null : new VisitResponse.CheckIn(visit.getCheckInAt(),
+                visit.getCheckInLatitude(), visit.getCheckInLongitude(), visit.getCheckInAccuracyMeters());
     }
 
     private static VisitResponse.Reference toReference(Store store) {

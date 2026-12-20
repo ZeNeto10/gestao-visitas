@@ -21,6 +21,8 @@ public interface VisitRepository extends JpaRepository<Visit, UUID>, JpaSpecific
     boolean existsByPromoterIdAndStoreIdAndScheduledDateAndStatusIn(UUID promoterId, UUID storeId,
             LocalDate scheduledDate, Collection<VisitStatus> statuses);
 
+    boolean existsByPromoterIdAndStatusAndIdNot(UUID promoterId, VisitStatus status, UUID excludedId);
+
     @EntityGraph(attributePaths = {"store", "promoter", "supervisor", "checklist"})
     Optional<Visit> findWithDetailsById(UUID id);
 

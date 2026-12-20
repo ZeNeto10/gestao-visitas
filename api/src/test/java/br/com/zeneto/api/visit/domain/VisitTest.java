@@ -14,13 +14,16 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class VisitTest {
 
     private static final Instant NOW = Instant.parse("2026-12-19T15:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 19);
+    private static final CheckInLocation AT_STORE = new CheckInLocation(-23.5, -46.6, null);
 
     private final Store store =
             Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", -23.5, -46.6, NOW);
@@ -82,6 +85,52 @@ class VisitTest {
     }
 
     @Test
+    void shouldStartVisitOnCheckInKeepingLocationAndAccuracy() {
+        Visit visit = schedule(promoter, TODAY, List.of());
+
+        visit.checkIn(new CheckInLocation(-23.5, -46.6, 12.5), 100, TODAY, NOW);
+
+        assertThat(visit).extracting(Visit::getStatus, Visit::getCheckInAt, Visit::getCheckInLatitude,
+                        Visit::getCheckInLongitude, Visit::getCheckInAccuracyMeters)
+                .containsExactly(VisitStatus.IN_PROGRESS, NOW, -23.5, -46.6, 12.5);
+    }
+
+    /** Metros ao norte da loja; um grau de latitude mede 111.194,93 m. */
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+        "-,   50,   true", "-,   99.9, true", "-, 100.2, false", "-, 500, false",
+        "300, 299,  true", "300, 301,  false",
+        "50,  49,   true", "50,  60,   false"
+    })
+    void shouldUseStoreRadiusOrDefault(Integer storeRadius, double meters, boolean accepted) {
+        store.changeCheckInRadius(storeRadius);
+        Visit visit = schedule(promoter, TODAY, List.of());
+        // Precisão ruim não muda a regra, nem para aceitar nem para recusar
+        CheckInLocation location = new CheckInLocation(-23.5 + meters / 111_194.93, -46.6, 5000.0);
+
+        if (accepted) {
+            visit.checkIn(location, 100, TODAY, NOW);
+            assertThat(visit.getStatus()).isEqualTo(VisitStatus.IN_PROGRESS);
+        } else {
+            assertThatThrownBy(() -> visit.checkIn(location, 100, TODAY, NOW))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("Você está a %d m da loja. O check-in só é permitido a até %d m de distância."
+                            .formatted((long) Math.ceil(meters), storeRadius == null ? 100 : storeRadius));
+            assertThat(visit.getStatus()).isEqualTo(VisitStatus.SCHEDULED);
+            assertThat(visit.getCheckInAt()).isNull();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 1})
+    void shouldRejectCheckInOnAnotherDate(int days) {
+        Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
+
+        assertThatThrownBy(() -> visit.checkIn(AT_STORE, 100, TODAY.plusDays(5 + days), NOW))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CHECK_IN_ON_ANOTHER_DATE);
+    }
+
+    @Test
     void shouldCancelScheduledVisitKeepingReason() {
         Visit visit = schedule(promoter, TODAY.plusDays(5), List.of());
 
@@ -115,10 +164,12 @@ class VisitTest {
 
     @ParameterizedTest
     @EnumSource(value = VisitStatus.class, names = "SCHEDULED", mode = EnumSource.Mode.EXCLUDE)
-    void shouldRejectCancelingOrMissingVisitAlreadyStartedOrClosed(VisitStatus status) {
+    void shouldRejectCheckInCancelOrMissWhenVisitWasAlreadyStartedOrClosed(VisitStatus status) {
         Visit visit = schedule(promoter, TODAY.plusDays(1), List.of());
         ReflectionTestUtils.setField(visit, "status", status);
 
+        assertThatThrownBy(() -> visit.checkIn(AT_STORE, 100, TODAY.plusDays(1), NOW))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CHECK_IN);
         assertThatThrownBy(() -> visit.cancel("Motivo"))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CANCEL);
         assertThatThrownBy(() -> visit.miss("Motivo", TODAY))
