@@ -9,6 +9,8 @@ import {
   CreateStorePage,
   EditStorePage,
   LoginPage,
+  MyVisitPage,
+  MyVisitsPage,
   ScheduleVisitPage,
   StoresPage,
   VisitDetailPage,
@@ -20,6 +22,7 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 const pages: Partial<Record<string, ComponentType>> = {
   '/lojas': StoresPage,
   '/visitas': VisitsPage,
+  '/minhas-visitas': MyVisitsPage,
 }
 
 export const routes: RouteObject[] = [
@@ -50,6 +53,14 @@ export const routes: RouteObject[] = [
           ),
         }
       }),
+      {
+        path: '/minhas-visitas/:id',
+        element: (
+          <RequireRole roles={['PROMOTER']}>
+            <MyVisitPage />
+          </RequireRole>
+        ),
+      },
       {
         path: '/visitas/nova',
         element: (

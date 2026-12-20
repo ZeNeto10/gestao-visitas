@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { useSessionState, type Session } from '@/features/auth/session'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
+import { Fact, Facts, Section } from '@/features/visits/DetailParts'
 import { formatDate } from '@/features/visits/formatDate'
 import { timelineOf } from '@/features/visits/timeline'
 import { useVisit, type Visit } from '@/features/visits/useVisit'
@@ -69,7 +69,7 @@ function VisitDetail({ visit, session }: { visit: Visit; session: Session }) {
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
       <div className="grid min-w-0 content-start gap-8">
         <Section title="Dados">
-          <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 wrap-anywhere">
+          <Facts>
             <Fact name="Situação">
               <span className={`font-medium ${statusClass[status]}`}>
                 {visitStatuses[status].label}
@@ -90,7 +90,7 @@ function VisitDetail({ visit, session }: { visit: Visit; session: Session }) {
                 <span className="text-ink-muted">Nenhuma</span>
               )}
             </Fact>
-          </dl>
+          </Facts>
         </Section>
         <Section title="Linha do tempo">
           <VisitTimeline steps={timelineOf(visit, { id: user?.id, role: session.role })} />
@@ -105,23 +105,5 @@ function VisitDetail({ visit, session }: { visit: Visit; session: Session }) {
         </Section>
       </div>
     </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="min-w-0">
-      <h2 className="mb-3 text-base font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-ink-muted">{name}</dt>
-      <dd>{children}</dd>
-    </>
   )
 }

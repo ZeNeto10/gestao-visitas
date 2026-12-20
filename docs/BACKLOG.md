@@ -224,7 +224,7 @@ Ajustes encontrados na revisão completa do projeto:
 
 ### Sprint 9 — Painel web: promotor no celular
 - **S9.0** Teste da geolocalização no iPhone durante o desenvolvimento: `npm run dev:celular` abre o painel na rede local com HTTPS, com um certificado do mkcert criado por `npm run certificado`.
-- **S9.1** Minhas visitas: hoje e semana.
+- **S9.1** Minhas visitas: hoje e semana. Abas no endereço (`?periodo=semana`), cartões com loja, endereço e situação, a semana agrupada por dia e o detalhe da visita só para leitura.
 - **S9.2** Check-in com a geolocalização do navegador, mostrando a distância quando a API recusar. Mensagens claras para permissão negada e GPS indisponível.
 - **S9.3** Checklist durante a visita e check-out, com aviso de itens pendentes.
 

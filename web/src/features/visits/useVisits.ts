@@ -7,6 +7,8 @@ export type VisitSummary = components['schemas']['VisitSummaryResponse']
 
 export const visitKeys = {
   lists: ['visits', 'list'] as const,
+  /** Visitas do promotor logado, de hoje e da semana. */
+  mine: ['visits', 'mine'] as const,
   detail: (id: string) => ['visits', 'detail', id] as const,
 }
 
