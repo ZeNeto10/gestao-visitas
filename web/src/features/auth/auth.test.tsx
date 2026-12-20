@@ -29,7 +29,7 @@ function acceptLogin() {
 }
 
 async function submit(email = 'bruno@example.com', password = 'S3nh@Forte') {
-  await userEvent.type(screen.getByLabelText('E-mail'), email)
+  await userEvent.type(await screen.findByLabelText('E-mail'), email)
   await userEvent.type(screen.getByLabelText('Senha'), `${password}{Enter}`)
 }
 
@@ -51,7 +51,7 @@ describe('login', () => {
   it('asks for the fields before calling the API', async () => {
     renderApp('/entrar')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByText('Informe o e-mail.')).toBeInTheDocument()
     expect(screen.getByLabelText('Senha')).toHaveAccessibleDescription('Informe a senha.')

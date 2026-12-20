@@ -1,6 +1,6 @@
 # Painel web
 
-Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login e o menu de cada perfil, e as telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
+Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login, o menu de cada perfil e a consulta de lojas. As outras telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
 
 ## Como rodar
 
@@ -39,6 +39,8 @@ src/
 ```
 
 `app` usa `features` e `shared`, e `features` usam `shared`. O lint recusa o sentido contrário.
+
+Cada tela é baixada só quando alguém com permissão a abre (`src/app/lazyPages.ts`). Os filtros e a página das listas ficam no endereço, então sobrevivem ao recarregar, ao botão "voltar" e ao envio do link.
 
 ## Comunicação com a API
 

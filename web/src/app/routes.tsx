@@ -1,11 +1,17 @@
+import { Suspense, type ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 import { sections } from '@/app/access'
 import { AppLayout } from '@/app/AppLayout'
 import { ComingSoonPage } from '@/app/ComingSoonPage'
 import { ErrorPage } from '@/app/ErrorPage'
 import { GuestOnly, HomeRedirect, RequireRole, RequireSession } from '@/app/guards'
+import { LoginPage, StoresPage } from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
-import { LoginPage } from '@/features/auth/LoginPage'
+
+/** Telas já prontas. As outras mostram que estão em construção. */
+const pages: Partial<Record<string, ComponentType>> = {
+  '/lojas': StoresPage,
+}
 
 export const routes: RouteObject[] = [
   {
@@ -13,7 +19,9 @@ export const routes: RouteObject[] = [
     errorElement: <ErrorPage />,
     element: (
       <GuestOnly>
-        <LoginPage />
+        <Suspense>
+          <LoginPage />
+        </Suspense>
       </GuestOnly>
     ),
   },
@@ -22,14 +30,17 @@ export const routes: RouteObject[] = [
     element: <RequireSession>{(session) => <AppLayout session={session} />}</RequireSession>,
     children: [
       { index: true, element: <HomeRedirect /> },
-      ...sections.map((section) => ({
-        path: section.path,
-        element: (
-          <RequireRole section={section}>
-            <ComingSoonPage title={section.label} />
-          </RequireRole>
-        ),
-      })),
+      ...sections.map((section) => {
+        const Page = pages[section.path]
+        return {
+          path: section.path,
+          element: (
+            <RequireRole section={section}>
+              {Page ? <Page /> : <ComingSoonPage title={section.label} />}
+            </RequireRole>
+          ),
+        }
+      }),
       { path: '*', element: <NotFoundPage /> },
     ],
   },
