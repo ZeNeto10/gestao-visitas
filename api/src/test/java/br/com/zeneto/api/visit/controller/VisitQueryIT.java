@@ -95,7 +95,7 @@ class VisitQueryIT {
         saveVisit("C", aurora, elisa, DEC_19.plusDays(2));
         UUID canceled = saveVisit("D", boreal, elisa, DEC_19.plusDays(3)).getId();
         transactionTemplate.executeWithoutResult(_ ->
-                jdbcTemplate.update("UPDATE visits SET status = 'CANCELED' WHERE id = ?", canceled));
+                jdbcTemplate.update("UPDATE visits SET status = 'CANCELED', status_reason = 'Teste' WHERE id = ?", canceled));
     }
 
     @AfterEach

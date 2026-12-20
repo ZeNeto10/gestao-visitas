@@ -125,6 +125,26 @@ public class VisitService {
                 .orElseThrow(() -> new ResourceNotFoundException(VISIT_NOT_FOUND));
     }
 
+    @Transactional
+    public VisitResponse cancel(UUID id, String reason) {
+        Visit visit = getVisit(id);
+        visit.cancel(reason);
+        return visitMapper.toResponse(visit);
+    }
+
+    /** @param reason opcional */
+    @Transactional
+    public VisitResponse miss(UUID id, String reason) {
+        Visit visit = getVisit(id);
+        visit.miss(reason, calendar.today());
+        return visitMapper.toResponse(visit);
+    }
+
+    private Visit getVisit(UUID id) {
+        return visitRepository.findWithDetailsById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(VISIT_NOT_FOUND));
+    }
+
     private User getUser(UUID id, String notFoundMessage) {
         return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
     }

@@ -18,6 +18,7 @@ public class VisitMapper {
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
                 visit.getStatus(),
+                visit.getStatusReason(),
                 visit.getNotes(),
                 visit.getChecklist().stream()
                         .map(item -> new VisitResponse.Item(item.getId(), item.getDescription(), item.isDone()))

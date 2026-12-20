@@ -37,6 +37,12 @@ public class Visit {
     static final String INVALID_PROMOTER =
             "A visita só pode ser agendada para um usuário ativo com perfil de promotor.";
 
+    static final String CANNOT_CANCEL = "Só é possível cancelar uma visita agendada e ainda não iniciada.";
+    static final String CANNOT_MISS =
+            "Só é possível marcar como não realizada uma visita agendada e ainda não iniciada.";
+    static final String MISSED_TOO_EARLY =
+            "A visita só pode ser marcada como não realizada a partir da data agendada.";
+
     private static final int MAX_YEARS_IN_ADVANCE = 1;
 
     @Id
@@ -64,6 +70,10 @@ public class Visit {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VisitStatus status;
+
+    /** Motivo do cancelamento ou da não realização. */
+    @Column(name = "status_reason", length = 200)
+    private String statusReason;
 
     @Column(length = 1000)
     private String notes;
@@ -121,6 +131,34 @@ public class Visit {
         return visit;
     }
 
+    /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */
+    public void cancel(String reason) {
+        changeStatus(VisitStatus.CANCELED, CANNOT_CANCEL);
+        this.statusReason = reason.trim();
+    }
+
+    /**
+     * Marca a visita como não realizada.
+     *
+     * @param reason opcional
+     * @param today data atual no fuso da operação
+     * @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada, ou se a data ainda não chegou
+     */
+    public void miss(String reason, LocalDate today) {
+        if (scheduledDate.isAfter(today) && status == VisitStatus.SCHEDULED) {
+            throw new BusinessRuleException(MISSED_TOO_EARLY);
+        }
+        changeStatus(VisitStatus.MISSED, CANNOT_MISS);
+        this.statusReason = reason == null ? null : reason.trim();
+    }
+
+    private void changeStatus(VisitStatus target, String invalidTransitionMessage) {
+        if (!status.canChangeTo(target)) {
+            throw new BusinessRuleException(invalidTransitionMessage);
+        }
+        this.status = target;
+    }
+
     public boolean belongsTo(UUID promoterId) {
         return promoter.getId().equals(promoterId);
     }
@@ -147,6 +185,10 @@ public class Visit {
 
     public VisitStatus getStatus() {
         return status;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
     }
 
     public String getNotes() {

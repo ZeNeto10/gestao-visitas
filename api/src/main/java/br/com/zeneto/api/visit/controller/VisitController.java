@@ -3,6 +3,8 @@ package br.com.zeneto.api.visit.controller;
 import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.SortableBy;
+import br.com.zeneto.api.visit.dto.CancelVisitRequest;
+import br.com.zeneto.api.visit.dto.MissVisitRequest;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
 import br.com.zeneto.api.visit.dto.VisitFilter;
 import br.com.zeneto.api.visit.dto.VisitResponse;
@@ -27,6 +29,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -160,6 +163,54 @@ public class VisitController {
     public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
         return visitService.findById(id, currentUserId, canViewAll(authentication));
+    }
+
+    @PatchMapping("/{id}/cancel")
+    @Operation(summary = "Cancela uma visita",
+            description = "Somente SUPERVISOR. Só visitas SCHEDULED; o motivo é obrigatório.")
+    @ApiResponse(responseCode = "200", description = "Visita cancelada")
+    @ApiResponse(responseCode = "400", description = "Motivo ausente ou inválido",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Visita já iniciada ou encerrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
+                            "status":422,"detail":"Só é possível cancelar uma visita agendada e ainda não iniciada.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelVisitRequest request) {
+        return visitService.cancel(id, request.reason());
+    }
+
+    @PatchMapping("/{id}/miss")
+    @Operation(summary = "Marca uma visita como não realizada",
+            description = "Somente SUPERVISOR. Só visitas SCHEDULED e a partir da data agendada, no fuso da operação. "
+                    + "O motivo é opcional, assim como o corpo da requisição.")
+    @ApiResponse(responseCode = "200", description = "Visita marcada como não realizada")
+    @ApiResponse(responseCode = "400", description = "Motivo inválido",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Visita já iniciada ou encerrada, ou data agendada ainda não chegou",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
+                            "status":422,"detail":"A visita só pode ser marcada como não realizada a partir da data agendada.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse miss(@PathVariable UUID id,
+            @Valid @RequestBody(required = false) MissVisitRequest request) {
+        return visitService.miss(id, request == null ? null : request.reason());
     }
 
     private static boolean canViewAll(Authentication authentication) {

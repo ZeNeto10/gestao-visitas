@@ -45,6 +45,7 @@
 9. Um promotor não pode ter duas visitas à mesma loja no mesmo dia (`409`). Só contam visitas `SCHEDULED`, `IN_PROGRESS` ou `COMPLETED`: `CANCELED` e `MISSED` permitem reagendar no mesmo dia.
 10. Toda regra de "dia" (hoje, semana, mesmo dia, visitas futuras) usa o fuso da operação (`America/Sao_Paulo` por padrão), nunca UTC. "Visitas futuras" incluem as de hoje ainda não iniciadas.
 11. Uma visita só pode ser agendada com até 1 ano de antecedência, contado a partir de hoje (`422`).
+12. Só visitas `SCHEDULED` podem ser canceladas, com motivo obrigatório, ou marcadas como não realizadas, com motivo opcional e somente a partir da data agendada (`422`). Visitas `IN_PROGRESS` não podem ser canceladas: o check-in aconteceu de fato e esse histórico será usado pelo serviço de ML.
 
 ---
 
@@ -106,6 +107,8 @@
   - `GET /api/v1/visits/me/today` e `GET /api/v1/visits/me/week`, só para PROMOTER, da data mais próxima para a mais distante.
   - O servidor calcula o dia (regra 10); a semana é a atual, de segunda a domingo, incluindo os dias que já passaram.
 - **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
+  - `PATCH /api/v1/visits/{id}/cancel` e `PATCH /api/v1/visits/{id}/miss` (regra 12); o motivo tem até 200 caracteres e aparece na consulta da visita.
+  - Alteração simultânea da mesma visita retorna `409`.
 - **S3.5** Como SUPERVISOR ou ADMIN, quero que desativar uma loja ou um promotor cancele automaticamente as visitas futuras correspondentes.
   - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo registrado: "loja desativada" ou "promotor desativado".
   - Mudar o perfil de um promotor tem o mesmo efeito que desativá-lo.
@@ -122,6 +125,8 @@
 - **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
   - Com itens pendentes, o check-out é permitido e a visita fica marcada como concluída com pendências.
 - **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância.
+- **S4.5** Encerramento pelo supervisor: como SUPERVISOR, quero encerrar uma visita `IN_PROGRESS` cujo check-out foi esquecido, para o promotor poder iniciar outra (regra 6).
+  - A visita passa a `COMPLETED`, com a marcação "encerrada pelo supervisor" e o horário do encerramento.
 
 ### Sprint 5 — Qualidade, Integração e Entrega
 - **S5.1** Criar interface `VisitRiskPredictor` no domínio de `visit` com implementação stub retornando risco desconhecido. Criar `docs/adr/0008-ml-risk-predictor-port.md`.

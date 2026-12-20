@@ -264,7 +264,7 @@ class VisitControllerIT {
     private void existingVisitWithStatus(String status) {
         UUID id = visitRepository.saveAndFlush(newVisit()).getId();
         transactionTemplate.executeWithoutResult(_ ->
-                jdbcTemplate.update("UPDATE visits SET status = ? WHERE id = ?", status, id));
+                jdbcTemplate.update("UPDATE visits SET status = ?, status_reason = 'Teste' WHERE id = ?", status, id));
     }
 
     private Visit newVisit() {
