@@ -74,6 +74,7 @@ flowchart TB
 | [0006](../docs/adr/0006-jwt-stateless-auth.md) | Autenticação stateless com JWT (RS256) |
 | [0007](../docs/adr/0007-haversine-geolocation.md) | Validação do check-in por distância |
 | [0008](../docs/adr/0008-concurrency-control.md) | Controle de concorrência nas visitas |
+| [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
 
 ## Endpoints
 
@@ -162,7 +163,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **564 testes** (181 unitários e 383 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **575 testes** (192 unitários e 383 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -178,3 +179,5 @@ O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio 
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
+- Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
+- Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.
