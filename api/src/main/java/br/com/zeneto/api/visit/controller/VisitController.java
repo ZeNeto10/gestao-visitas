@@ -258,7 +258,8 @@ public class VisitController {
 
     @PatchMapping("/{id}/cancel")
     @Operation(summary = "Cancela uma visita",
-            description = "Somente SUPERVISOR. Só visitas SCHEDULED; o motivo é obrigatório.")
+            description = "Somente SUPERVISOR. Só visitas SCHEDULED; o motivo é obrigatório. O horário e o id de quem "
+                    + "cancelou ficam em dismissal.")
     @ApiResponse(responseCode = "200", description = "Visita cancelada")
     @ApiResponse(responseCode = "400", description = "Motivo ausente ou inválido",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
@@ -280,14 +281,16 @@ public class VisitController {
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject("""
                             {"detail":"Só é possível cancelar uma visita agendada e ainda não iniciada."}""")))
-    public VisitResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelVisitRequest request) {
-        return visitService.cancel(id, request.reason());
+    public VisitResponse cancel(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
+            @Valid @RequestBody CancelVisitRequest request) {
+        return visitService.cancel(id, currentUserId, request.reason());
     }
 
     @PatchMapping("/{id}/miss")
     @Operation(summary = "Marca uma visita como não realizada",
             description = "Somente SUPERVISOR. Só visitas SCHEDULED e a partir da data agendada, no fuso da operação. "
-                    + "O motivo é opcional, assim como o corpo da requisição.")
+                    + "O motivo é opcional, assim como o corpo da requisição. O horário e o id de quem marcou "
+                    + "ficam em dismissal.")
     @ApiResponse(responseCode = "200", description = "Visita marcada como não realizada")
     @ApiResponse(responseCode = "400", description = "Motivo inválido",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
@@ -309,9 +312,9 @@ public class VisitController {
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject("""
                             {"detail":"A visita só pode ser marcada como não realizada a partir da data agendada."}""")))
-    public VisitResponse miss(@PathVariable UUID id,
+    public VisitResponse miss(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Valid @RequestBody(required = false) MissVisitRequest request) {
-        return visitService.miss(id, request == null ? null : request.reason());
+        return visitService.miss(id, currentUserId, request == null ? null : request.reason());
     }
 
     @PatchMapping("/{id}/close")

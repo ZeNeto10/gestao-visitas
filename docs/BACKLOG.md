@@ -24,7 +24,7 @@
 ### Entidades
 - **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
 - **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `checkInRadiusMeters` (opcional), `active`, `createdAt`.
-- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `closedAt` e `closedBy` (só no encerramento pelo supervisor), `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `closedAt` e `closedBy` (só no encerramento pelo supervisor), `dismissedAt` e `dismissedById` (só no cancelamento e na não realização), `status`, `notes`, `version` (`@Version`), `createdAt`.
 - **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
 
 ### Máquina de Estados (`VisitStatus`)

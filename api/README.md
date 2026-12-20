@@ -217,7 +217,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **727 testes** (233 unitários e 494 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **734 testes** (234 unitários e 500 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -236,6 +236,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
+- Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
