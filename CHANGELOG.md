@@ -2,6 +2,14 @@
 
 Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). Por enquanto, a versão do repositório é a da API, a única parte publicada.
 
+## [Não lançado]
+
+### Adicionado
+- Contrato OpenAPI versionado em `api/openapi.json`, conferido por teste.
+
+### Corrigido
+- O OpenAPI agora descreve os campos das respostas como obrigatórios ou nulos, e os erros com `timestamp` e `errors`, como a API responde.
+
 ## [1.0.0] - 2026-12-20
 
 ### Adicionado
@@ -41,5 +49,6 @@ Primeira versão, com o ciclo completo da visita.
 - Conferência no banco de que o usuário continua ativo antes do check-in, do checklist, do check-out e da gestão de usuários, mesmo com um token ainda válido.
 - A plataforma nunca fica sem um ADMIN ativo, mesmo com requisições simultâneas.
 
+[Não lançado]: https://github.com/ZeNeto10/gestao-visitas/compare/v1.0.0...develop
 [1.0.0]: https://github.com/ZeNeto10/gestao-visitas/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/ZeNeto10/gestao-visitas/releases/tag/v0.9.0
