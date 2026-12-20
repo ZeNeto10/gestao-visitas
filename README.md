@@ -29,17 +29,18 @@ flowchart LR
 
 ## Como rodar
 
-Pré-requisitos: Docker e Java 25.
+Com o Docker instalado, **um comando sobe tudo**, banco e API com dados de teste:
 
 ```bash
-cp .env.example .env
-docker compose up -d        # PostgreSQL
-
-cd api
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+cp .env.example .env                 # só na primeira vez
+docker compose --profile app up
 ```
 
 Abra o Swagger em <http://localhost:8080/swagger-ui.html> e entre com um dos [usuários de teste](api/README.md#credenciais-de-teste).
+
+A primeira vez demora mais, porque a imagem da API é construída. Depois de mudar o código, acrescente `--build`. Para parar e remover os containers, sem apagar os dados, use `docker compose --profile app down`.
+
+Para desenvolver a API com o Maven, suba só o banco com `docker compose up -d` e siga o [README da API](api/README.md#como-rodar).
 
 ## Documentação
 
