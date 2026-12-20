@@ -175,7 +175,9 @@ Ajustes encontrados na revisão completa do projeto:
 ### Sprint 6 — Senhas e Versão 1.0.0
 - **S6.1** Como usuário autenticado, quero trocar a minha senha informando a atual.
   - `PATCH /api/v1/auth/password`, para qualquer perfil ativo, retorna `204`. A nova senha segue as regras do cadastro.
-  - Senha atual incorreta retorna `422` e conta no limite de tentativas (S5.6).
+  - Senha atual incorreta retorna `422` e conta no mesmo limite do login (S5.6): 5 falhas por e-mail + IP, somando os dois.
+  - Nova senha igual à atual retorna `422` e não conta no limite, porque a senha atual informada estava correta.
+  - Entre duas trocas simultâneas, vale a primeira; a outra retorna `422`.
   - Tokens já emitidos continuam válidos até expirar (ADR 0006).
 - **S6.2** Como ADMIN, quero redefinir a senha de outro usuário.
   - `PATCH /api/v1/users/{id}/password` retorna `204`. Para a própria senha, `422`: vale a S6.1.

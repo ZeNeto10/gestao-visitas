@@ -49,7 +49,7 @@ A RFC 7807 foi substituída pela **RFC 9457**, que mantém o mesmo formato e o m
 | `ConflictException` | 409 | `conflict` |
 | `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |
 | `BusinessRuleException` (inclui transição de estado inválida) | 422 | `business-rule-violation` |
-| `TooManyRequestsException` (limite de tentativas de login) | 429 | `too-many-requests` (com o header `Retry-After`) |
+| `TooManyRequestsException` (limite de senhas incorretas, no login e na troca de senha) | 429 | `too-many-requests` (com o header `Retry-After`) |
 | Qualquer outra exceção | 500 | `internal-error` |
 
 - **O 409 de optimistic locking** (`@Version` em `Visit`) informa que o recurso foi alterado por outra requisição e orienta recarregar e tentar de novo. Fica separado do `conflict` genérico porque a ação esperada do cliente é diferente.

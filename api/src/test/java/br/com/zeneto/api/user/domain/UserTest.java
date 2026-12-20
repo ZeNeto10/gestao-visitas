@@ -42,4 +42,13 @@ class UserTest {
         user.activate();
         assertThat(user.isActive()).isTrue();
     }
+
+    @Test
+    void shouldReplacePasswordHash() {
+        User user = User.create("Maria", "maria@example.com", "{bcrypt}hash", Role.PROMOTER, NOW);
+
+        user.changePasswordHash("{bcrypt}novo");
+
+        assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}novo");
+    }
 }

@@ -30,6 +30,7 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 **Ações críticas conferem o usuário no banco** (ajustes de 19/12/2026)
 - As leituras seguem stateless: valem o token e as `roles` dele.
 - Check-in, checklist e check-out consultam o banco e respondem 403 se o usuário não for mais um promotor ativo. Essas ações registram trabalho de campo, e aceitar as de alguém já desativado comprometeria o histórico.
+- Trocar a própria senha exige um usuário ativo, de qualquer perfil, também com 403.
 - Cadastrar, alterar, desativar e reativar usuários exige um ADMIN ativo no banco, também com 403. Sem isso, um ADMIN desativado poderia criar outro usuário para si com o token restante.
 - A consulta bloqueia a linha do usuário até o fim da transação, então uma desativação simultânea espera a ação terminar, ou o contrário.
 - Como ninguém desativa a si mesmo nem muda o próprio perfil, quem altera um usuário continua sendo um ADMIN ativo. Assim, a plataforma nunca fica sem nenhum, mesmo que dois ADMINs tentem remover um ao outro ao mesmo tempo: o segundo recebe 403.
@@ -54,7 +55,7 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 - A chave pública pode ser distribuída sem dar poder de emissão.
 
 **Negativas**
-- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão, exceto nas ações críticas acima. Um ADMIN desativado ainda consulta usuários, e um SUPERVISOR desativado ainda gerencia lojas e agenda visitas. Um token roubado de um usuário ativo dá acesso completo ao perfil dele até expirar.
+- **Não há revogação.** Um usuário desativado ou que mudou de perfil mantém o acesso antigo até o token expirar, por até 1 hora na configuração padrão, exceto nas ações críticas acima. Um ADMIN desativado ainda consulta usuários, e um SUPERVISOR desativado ainda gerencia lojas e agenda visitas. Um token roubado de um usuário ativo dá acesso completo ao perfil dele até expirar, mesmo que a senha seja trocada. Ele não basta para trocar a senha, que exige a atual.
 - Sem refresh token, o usuário precisa fazer login de novo a cada expiração.
 - Trocar a chave invalida todos os tokens emitidos, porque não há suporte a mais de uma chave ativa.
 - O conteúdo do JWT é legível por quem o possui. Nenhum dado sensível além do e-mail deve entrar nas claims.

@@ -94,6 +94,10 @@ class OpenApiExamplesIT {
     @CsvSource(delimiter = '|', quoteCharacter = '`', nullValues = "-", textBlock = """
             POST  | /api/v1/auth/login                       | 400 | -          | -       | {"email":"ana","password":"x"}
             POST  | /api/v1/auth/login                       | 401 | -          | -       | {"email":"ana@example.com","password":"x"}
+            PATCH | /api/v1/auth/password                    | 400 | PROMOTER   | -       | {"currentPassword":"S3nh@Forte","newPassword":"curta"}
+            PATCH | /api/v1/auth/password                    | 401 | -          | -       | {"currentPassword":"S3nh@Forte","newPassword":"N0va@Senha"}
+            PATCH | /api/v1/auth/password                    | 403 | PROMOTER   | -       | {"currentPassword":"S3nh@Forte","newPassword":"N0va@Senha"}
+            PATCH | /api/v1/auth/password                    | 422 | ADMIN      | -       | {"currentPassword":"errada","newPassword":"N0va@Senha"}
             GET   | /api/v1/users                            | 400 | ADMIN      | ?sort=x | -
             GET   | /api/v1/users                            | 401 | -          | -       | -
             GET   | /api/v1/users                            | 403 | PROMOTER   | -       | -

@@ -285,6 +285,28 @@ class UserServiceTest {
                 .containsExactly(tuple("userId", ADMIN_ID), tuple("changedUserId", USER_ID)));
     }
 
+    @Test
+    void shouldReplacePasswordOnlyWhenVerifiedHashIsStillCurrent() {
+        User user = existingUser(Role.PROMOTER);
+
+        assertThat(userService.replacePassword(USER_ID, "{bcrypt}antigo", "{bcrypt}novo")).isFalse();
+        assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}hash");
+
+        assertThat(userService.replacePassword(USER_ID, "{bcrypt}hash", "{bcrypt}novo")).isTrue();
+        assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}novo");
+    }
+
+    @Test
+    void shouldNotReplacePasswordOfInactiveUser() {
+        User user = existingUser(Role.PROMOTER);
+        user.deactivate();
+
+        assertThatThrownBy(() -> userService.replacePassword(USER_ID, "{bcrypt}hash", "{bcrypt}novo"))
+                .isInstanceOf(ForbiddenActionException.class)
+                .hasMessage(UserService.NOT_ACTIVE_USER);
+        assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}hash");
+    }
+
     private void assertEveryChangeIsForbidden() {
         assertForbidden(() -> userService.create(REQUEST, ADMIN_ID));
         assertForbidden(() -> userService.update(USER_ID, new UpdateUserRequest("Outro", Role.ADMIN), ADMIN_ID));

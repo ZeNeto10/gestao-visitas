@@ -13,6 +13,8 @@ class CredentialsToStringTest {
     @Test
     void shouldNotExposePasswordOrTokenInToString() {
         assertThat(new LoginRequest("maria@example.com", "S3nh@Forte")).asString().doesNotContain("S3nh@Forte");
+        assertThat(new ChangePasswordRequest("S3nh@Forte", "N0va@Senha")).asString()
+                .doesNotContain("S3nh@Forte", "N0va@Senha");
         assertThat(new CreateUserRequest("Maria", "maria@example.com", "S3nh@Forte", Role.PROMOTER)).asString()
                 .doesNotContain("S3nh@Forte");
         assertThat(new FirstAdminProperties("Ana", "ana@example.com", "S3nh@Forte")).asString()
