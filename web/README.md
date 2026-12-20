@@ -1,6 +1,6 @@
 # Painel web
 
-Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há só a base do projeto e o layout. O planejamento está no [backlog](../docs/BACKLOG.md).
+Painel da [Gestão de Visitas](../README.md) em React e TypeScript. Está em construção: por enquanto, há o login e o menu de cada perfil, e as telas do menu ainda estão vazias. O planejamento está no [backlog](../docs/BACKLOG.md).
 
 ## Como rodar
 
@@ -20,6 +20,8 @@ O painel abre em <http://localhost:5173> e repassa as chamadas `/api` para a API
 | `npm run test:watch` | Roda os testes a cada mudança                                                                            |
 | `npm run lint`       | ESLint, com regras de acessibilidade e de dependência entre pastas                                       |
 | `npm run format`     | Formata o código com o Prettier                                                                          |
+
+Para entrar, use um dos [usuários de exemplo](../api/README.md#credenciais-de-teste) do perfil `dev` da API.
 
 ## Estrutura
 
@@ -54,6 +56,19 @@ As chamadas passam por `request(api.GET(...))`, em `src/shared/api/client.ts`, q
 | Regra de negócio, conflito ou item não encontrado          | `rejected`           | A mensagem da API                          |
 | Sem conexão                                                | `network`            | Aviso para verificar a conexão             |
 | Erro do servidor, ou resposta sem corpo ou fora do formato | `unexpected`         | Uma mensagem geral, sem detalhes técnicos  |
+
+## Sessão e permissões
+
+- O token fica em memória e no `sessionStorage`, para a sessão continuar depois de recarregar a página. Ele nunca vai para o `localStorage`, e cada aba tem a própria sessão.
+- A sessão termina quando a pessoa sai, quando o token expira ou quando a API o recusa. Os dados carregados são descartados. Se a sessão terminou sozinha, o login explica o motivo e, depois dele, a pessoa volta à tela em que estava, se o perfil puder abri-la.
+- O perfil vem do token. O painel o compara com o de `GET /api/v1/auth/me` ao abrir e ao voltar para a aba, no máximo uma vez a cada 30 segundos, e encerra a sessão se o perfil tiver mudado ou se a pessoa tiver sido desativada.
+- As telas de cada perfil estão em `src/app/access.ts`, que define o menu, a tela inicial e o acesso às rotas. A permissão de verdade é sempre a da API.
+
+| Perfil       | Tela inicial      | Menu                     |
+| ------------ | ----------------- | ------------------------ |
+| `ADMIN`      | `/usuarios`       | Usuários, Visitas, Lojas |
+| `SUPERVISOR` | `/visitas`        | Visitas, Lojas           |
+| `PROMOTER`   | `/minhas-visitas` | Minhas visitas           |
 
 ## Ideias futuras
 
