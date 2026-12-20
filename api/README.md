@@ -100,6 +100,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
 | `PATCH /stores/{id}/deactivate`, `/activate` | Desativa e reativa | SUPERVISOR |
+| `GET /settings/check-in` | Consulta o raio de check-in padrão e os limites do raio próprio de uma loja | ADMIN e SUPERVISOR |
 | `POST /visits` | Agenda uma visita | SUPERVISOR |
 | `GET /visits`, `GET /visits/{id}` | Lista e consulta visitas | todos; PROMOTER só vê as próprias |
 | `GET /visits/me/today`, `/visits/me/week` | Visitas do dia e da semana | PROMOTER |
@@ -167,7 +168,7 @@ Principais variáveis opcionais, além das do banco:
 | `CHECK_IN_DEFAULT_RADIUS_METERS` | Raio de check-in das lojas sem raio próprio, de 50 a 1000 m | `100` |
 | `APP_TIME_ZONE_ID` | Fuso da operação | `America/Sao_Paulo` |
 
-Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites. Para voltar ao padrão, envie `useDefaultCheckInRadius: true` na edição. As respostas trazem em `effectiveCheckInRadiusMeters` o raio que vale de fato.
+Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites. Para voltar ao padrão, envie `useDefaultCheckInRadius: true` na edição. As respostas trazem em `effectiveCheckInRadiusMeters` o raio que vale de fato, e `GET /api/v1/settings/check-in` informa o padrão em vigor e os limites.
 
 ### Autenticação
 

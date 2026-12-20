@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta as configurações de check-in
+         * @description Somente ADMIN e SUPERVISOR. Traz o raio das lojas sem raio próprio e os limites aceitos em checkInRadiusMeters no cadastro e na edição de lojas.
+         */
+        get: operations["checkInSettingsFind"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores": {
         parameters: {
             query?: never;
@@ -526,6 +546,27 @@ export interface components {
              * @example -46.655881
              */
             longitude: number;
+        };
+        /** @description Configurações de check-in, em metros */
+        CheckInSettingsResponse: {
+            /**
+             * Format: int32
+             * @description Raio das lojas sem raio próprio
+             * @example 100
+             */
+            defaultRadiusMeters: number;
+            /**
+             * Format: int32
+             * @description Maior raio que uma loja pode ter
+             * @example 1000
+             */
+            maxRadiusMeters: number;
+            /**
+             * Format: int32
+             * @description Menor raio que uma loja pode ter
+             * @example 50
+             */
+            minRadiusMeters: number;
         };
         /** @description Localização do promotor no check-out; opcional, guardada só para auditoria */
         CheckOutRequest: {
@@ -1583,6 +1624,64 @@ export interface operations {
                      * @example {
                      *       "detail": "Você não tem permissão para acessar este recurso.",
                      *       "instance": "/api/v1/promoters",
+                     *       "status": 403,
+                     *       "timestamp": "2026-12-19T15:00:00Z",
+                     *       "title": "Acesso negado",
+                     *       "type": "urn:gestao-visitas:problem:access-denied"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    checkInSettingsFind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configurações em vigor */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInSettingsResponse"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Token de acesso ausente, inválido ou expirado.",
+                     *       "instance": "/api/v1/settings/check-in",
+                     *       "status": 401,
+                     *       "timestamp": "2026-12-19T15:00:00Z",
+                     *       "title": "Não autenticado",
+                     *       "type": "urn:gestao-visitas:problem:unauthenticated"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Usuário sem o perfil ADMIN ou SUPERVISOR */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Você não tem permissão para acessar este recurso.",
+                     *       "instance": "/api/v1/settings/check-in",
                      *       "status": 403,
                      *       "timestamp": "2026-12-19T15:00:00Z",
                      *       "title": "Acesso negado",

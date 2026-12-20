@@ -13,6 +13,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Aviso no painel 5 minutos antes de a sessão expirar.
 - CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
 - Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.
+- Consulta do raio de check-in padrão e dos limites do raio próprio em `GET /api/v1/settings/check-in`, para ADMIN e SUPERVISOR.
 - Raio de check-in que vale para a loja, próprio ou padrão, em `effectiveCheckInRadiusMeters` nas respostas de loja.
 
 ### Alterado
