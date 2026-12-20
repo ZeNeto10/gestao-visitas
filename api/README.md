@@ -86,6 +86,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | Método e caminho | O que faz | Quem pode |
 |---|---|---|
 | `POST /auth/login` | Emite o token de acesso | público |
+| `PATCH /auth/password` | Troca a própria senha | todos |
 | `POST /users` | Cadastra um usuário | ADMIN |
 | `GET /users`, `GET /users/{id}` | Lista e consulta usuários | ADMIN |
 | `PATCH /users/{id}` | Altera nome e perfil | ADMIN |
@@ -145,9 +146,9 @@ Principais variáveis opcionais, além das do banco:
 | Variável | Descrição | Padrão |
 |---|---|---|
 | `JWT_EXPIRATION` | Validade do token | `1h` |
-| `LOGIN_MAX_FAILURES_PER_EMAIL` | Falhas de login aceitas por e-mail + IP em cada janela | `5` |
-| `LOGIN_MAX_FAILURES_PER_IP` | Falhas de login aceitas por IP em cada janela | `30` |
-| `LOGIN_FAILURE_WINDOW` | Duração da janela de falhas de login | `15m` |
+| `LOGIN_MAX_FAILURES_PER_EMAIL` | Senhas incorretas aceitas por e-mail + IP em cada janela, somando login e troca de senha | `5` |
+| `LOGIN_MAX_FAILURES_PER_IP` | Senhas incorretas aceitas por IP em cada janela | `30` |
+| `LOGIN_FAILURE_WINDOW` | Duração dessa janela | `15m` |
 | `CHECK_IN_DEFAULT_RADIUS_METERS` | Raio de check-in das lojas sem raio próprio, de 50 a 1000 m | `100` |
 | `APP_TIME_ZONE_ID` | Fuso da operação | `America/Sao_Paulo` |
 
@@ -190,7 +191,7 @@ O heap da JVM usa até 60% do limite de memória do container, então sempre def
 
 ### Limite de login e deploy atrás de proxy
 
-Depois de 5 falhas por e-mail + IP, ou 30 por IP, em 15 minutos, o login responde `429` com o tempo de espera em `Retry-After`. A contagem fica na memória de cada instância ([ADR 0010](../docs/adr/0010-login-rate-limiting.md)).
+Depois de 5 falhas por e-mail + IP, ou 30 por IP, em 15 minutos, o login e a troca de senha respondem `429` com o tempo de espera em `Retry-After`. As senhas incorretas dos dois são somadas. A contagem fica na memória de cada instância ([ADR 0010](../docs/adr/0010-login-rate-limiting.md)).
 
 > **Atrás de um proxy ou balanceador, configure `SERVER_FORWARD_HEADERS_STRATEGY=native`.** Por padrão, a API usa o IP da conexão e ignora o `X-Forwarded-For`, que qualquer cliente pode forjar. Sem essa configuração, todos os usuários parecem ter o IP do proxy, dividem o mesmo limite, e os links do header `Location` usam o endereço interno.
 
@@ -203,7 +204,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **615 testes** (215 unitários e 400 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **642 testes** (225 unitários e 417 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

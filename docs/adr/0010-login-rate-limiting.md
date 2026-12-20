@@ -25,7 +25,9 @@ Dois limites valem juntos, em janelas de 15 minutos:
 - Uma tentativa bloqueada não consulta o banco nem verifica a senha. Por isso, até a senha correta recebe 429 durante o bloqueio.
 - Os valores são configuráveis por variáveis de ambiente.
 
-**Tentativas simultâneas.** A tentativa é reservada antes de verificar a senha e devolvida se o login der certo. Se a contagem viesse depois, um lote de requisições paralelas passaria inteiro antes da primeira falha ser registrada.
+**Troca de senha.** Uma senha atual incorreta em `PATCH /api/v1/auth/password` conta nos mesmos limites, somada às falhas de login. Com contadores separados, quem roubasse um token teria o dobro de tentativas para descobrir a senha. Uma troca recusada porque a nova senha é igual à atual não conta.
+
+**Tentativas simultâneas.** A tentativa é reservada antes de verificar a senha e devolvida se a senha conferir. Se a contagem viesse depois, um lote de requisições paralelas passaria inteiro antes da primeira falha ser registrada.
 
 **IP considerado.** É o da conexão. O `X-Forwarded-For` é ignorado, porque qualquer cliente pode forjá-lo. Atrás de um proxy, a confiança precisa ser ligada com `SERVER_FORWARD_HEADERS_STRATEGY=native`, que só aceita o cabeçalho vindo de endereços internos. O valor `framework` não deve ser usado: ele confia no cabeçalho de qualquer origem. Em IPv6, o limite vale para a rede /64, porque um único cliente costuma receber todos os endereços dela.
 
@@ -55,5 +57,6 @@ Dois limites valem juntos, em janelas de 15 minutos:
 - Se um ataque ocupar as 100 mil chaves, algumas contagens podem ser descartadas antes da hora.
 - Quem divide o IP com um atacante, ou com muitos colegas que erram a senha, pode ser bloqueado. Nesse caso, `LOGIN_MAX_FAILURES_PER_IP` pode ser aumentado.
 - **Redes móveis com CGNAT** fazem muitos usuários compartilharem o mesmo IP público, e os promotores usam justamente o celular em campo. Num deploy real, o limite por IP precisa ser monitorado (respostas 429 e logs com `reason=rate_limited`) e ajustado em `LOGIN_MAX_FAILURES_PER_IP`.
+- Errar a senha atual 5 vezes na troca também bloqueia o login daquele e-mail, a partir do mesmo IP, até o fim da janela.
 - Logins corretos ocupam uma vaga enquanto são verificados. Mais de 30 no mesmo instante, a partir do mesmo IP, podem receber 429 sem nenhuma falha.
 - Atrás de um proxy sem a configuração acima, todos os clientes parecem ter o mesmo IP e dividem o limite de 30.

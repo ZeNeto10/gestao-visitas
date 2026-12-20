@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Limite de falhas de login (ADR 0010).
+ * Limite de senhas incorretas, no login e na troca de senha (ADR 0010).
  *
  * @param maxFailuresPerEmailAndIp falhas aceitas para o mesmo e-mail a partir do mesmo IP
  * @param maxFailuresPerIp falhas aceitas a partir do mesmo IP, somando todos os e-mails

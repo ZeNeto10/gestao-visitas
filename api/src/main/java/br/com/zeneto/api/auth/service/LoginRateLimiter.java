@@ -14,15 +14,15 @@ import java.util.HexFormat;
 import org.springframework.stereotype.Component;
 
 /**
- * Limita falhas de login por e-mail + IP e por IP, em memória (ADR 0010).
+ * Limita senhas incorretas por e-mail + IP e por IP, em memória, somando o login e a troca de senha (ADR 0010).
  *
- * <p>Cada tentativa é reservada antes de verificar a senha e devolvida se o login der certo. Contar só depois da
+ * <p>Cada tentativa é reservada antes de verificar a senha e devolvida se a senha conferir. Contar só depois da
  * verificação deixaria passar um lote de tentativas simultâneas.
  */
 @Component
 class LoginRateLimiter {
 
-    static final String TOO_MANY_ATTEMPTS = "Muitas tentativas de login. Aguarde e tente novamente.";
+    static final String TOO_MANY_ATTEMPTS = "Muitas tentativas. Aguarde e tente novamente.";
 
     /** Teto de memória; acima dele, o Caffeine descarta contagens pouco usadas. */
     private static final int MAX_TRACKED_KEYS = 100_000;
@@ -57,7 +57,7 @@ class LoginRateLimiter {
         }
     }
 
-    /** Login correto: zera o par e-mail + IP. As outras falhas do IP continuam contando. */
+    /** Senha correta: zera o par e-mail + IP. As outras falhas do IP continuam contando. */
     void reset(String email, String ip) {
         String source = source(ip);
         failuresByEmailAndIp.invalidate(new EmailAndIp(email, source));

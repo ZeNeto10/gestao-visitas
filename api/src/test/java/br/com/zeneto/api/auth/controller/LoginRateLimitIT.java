@@ -75,7 +75,7 @@ class LoginRateLimitIT {
         assertThat(blocked).bodyJson().extractingPath("$.type")
                 .isEqualTo("urn:gestao-visitas:problem:too-many-requests");
         assertThat(blocked).bodyJson().extractingPath("$.detail")
-                .isEqualTo("Muitas tentativas de login. Aguarde e tente novamente.");
+                .isEqualTo("Muitas tentativas. Aguarde e tente novamente.");
         assertThat(retryAfter(blocked)).isBetween(840, 900);
         assertThat(login(EMAIL, PASSWORD, LoginClients.uniqueIp())).hasStatusOk();
         assertThat(output).contains("Falha de autenticação").doesNotContain(EMAIL).doesNotContain(WRONG_PASSWORD);
