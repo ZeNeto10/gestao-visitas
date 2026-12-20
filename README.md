@@ -82,3 +82,5 @@ Em `api/`:
 - Refresh token e revogação de JWT.
 - Criação do primeiro ADMIN em produção por variáveis de ambiente.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
+- Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
+- Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
