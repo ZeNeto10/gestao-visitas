@@ -5,6 +5,12 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+app:
+  security:
+    jwt:
+      # Obrigatória: sem ela a inicialização falha com mensagem própria (JwtConfig)
+      private-key: ${JWT_PRIVATE_KEY:}
+
 server:
   forward-headers-strategy: framework
 

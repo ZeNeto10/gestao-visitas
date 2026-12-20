@@ -36,6 +36,7 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 |---|---|---|
 | `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `ConstraintViolationException` | 400 | `validation-error` (com `errors`) |
 | `HttpMessageNotReadableException` (JSON ausente ou malformado) | 400 | `malformed-request` |
+| `InvalidCredentialsException` (login) | 401 | `invalid-credentials` |
 | `ResourceNotFoundException` | 404 | `resource-not-found` |
 | `ConflictException` | 409 | `conflict` |
 | `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |

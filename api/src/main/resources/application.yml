@@ -4,9 +4,6 @@
 spring:
   application:
     name: gestao-visitas-api
-  autoconfigure:
-    # Evita o usuário em memória com senha gerada; a autenticação será via JWT (Sprint 1).
-    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -87,3 +84,6 @@ springdoc:
 app:
   time:
     zone-id: ${APP_TIME_ZONE_ID:America/Sao_Paulo}
+  security:
+    jwt:
+      expiration: ${JWT_EXPIRATION:1h}
