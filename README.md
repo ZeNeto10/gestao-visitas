@@ -8,7 +8,7 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 2. O **promotor** faz check-in na loja, com a distância validada pela localização, preenche o checklist e faz check-out.
 3. O **supervisor** acompanha a execução: visitas concluídas, pendentes, canceladas e não realizadas.
 
-> **Em desenvolvimento.** A API já cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
+> **A API está na versão 1.0.0** e cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
 
 **Stack da API:** Java 25, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, PostgreSQL 16, Flyway, Testcontainers, Docker e GitHub Actions.
 
@@ -63,6 +63,7 @@ Para desenvolver a API com o Maven, suba só o banco com `docker compose up -d` 
 - [API](api/README.md): endpoints, regras de negócio, configuração e testes.
 - [Decisões de arquitetura](docs/adr/): o contexto e os motivos de cada escolha.
 - [Backlog](docs/BACKLOG.md): planejamento por sprint.
+- [Changelog](CHANGELOG.md): o que mudou em cada versão.
 
 ## Licença
 

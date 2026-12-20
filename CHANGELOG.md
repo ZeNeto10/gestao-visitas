@@ -1,0 +1,45 @@
+# Changelog
+
+Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). Por enquanto, a versão do repositório é a da API, a única parte publicada.
+
+## [1.0.0] - 2026-12-20
+
+### Adicionado
+- Troca da própria senha em `PATCH /api/v1/auth/password`, para qualquer perfil, com a confirmação da senha atual.
+- Redefinição da senha de outro usuário pelo ADMIN em `PATCH /api/v1/users/{id}/password`.
+- Licença MIT.
+
+### Alterado
+- A mensagem do `429` passou a ser "Muitas tentativas. Aguarde e tente novamente.", a mesma no login e na troca de senha.
+
+### Corrigido
+- O build da imagem Docker não baixa mais o Maven a cada execução, o que falhava quando o Maven Central limitava os downloads. As dependências ficam em cache no CI, e os downloads interrompidos são repetidos.
+
+### Segurança
+- Senhas atuais incorretas na troca contam no mesmo limite de tentativas do login, para que um token roubado não dê tentativas extras.
+
+## [0.9.0] - 2026-12-19
+
+Primeira versão, com o ciclo completo da visita.
+
+### Adicionado
+- **Usuários:** cadastro, listagem, edição, desativação e reativação pelo ADMIN, com os perfis ADMIN, SUPERVISOR e PROMOTER.
+- **Lojas:** cadastro, edição, desativação e listagem com filtros por cidade, região e situação. Cada loja pode ter o próprio raio de check-in.
+- **Agendamento:** visitas com checklist, listagem com filtros e consulta das visitas do dia e da semana pelo promotor.
+- **Execução:** check-in validado pela distância até a loja, marcação do checklist e check-out, com registro dos itens pendentes.
+- **Acompanhamento:** cancelamento, registro de visita não realizada e encerramento, pelo supervisor, de visitas sem check-out.
+- **Cancelamento automático** das visitas futuras ao desativar uma loja ou um promotor.
+- **Erros** no formato `application/problem+json`, com mensagens em português.
+- **Documentação** no Swagger, com exemplos conferidos por testes, e decisões de arquitetura em ADRs.
+- **Ambiente:** banco e API com um único comando do Docker Compose, dados de teste no perfil `dev` e criação do primeiro ADMIN em produção por variáveis de ambiente.
+- **CI** no GitHub Actions, com testes, cobertura mínima e build da imagem.
+- **Contrato proposto** para o futuro serviço de previsão de risco de visitas.
+
+### Segurança
+- Autenticação com JWT assinado com RS256 e permissões por perfil.
+- Limite de tentativas de login por e-mail + IP e por IP.
+- Conferência no banco de que o usuário continua ativo antes do check-in, do checklist, do check-out e da gestão de usuários, mesmo com um token ainda válido.
+- A plataforma nunca fica sem um ADMIN ativo, mesmo com requisições simultâneas.
+
+[1.0.0]: https://github.com/ZeNeto10/gestao-visitas/compare/v0.9.0...v1.0.0
+[0.9.0]: https://github.com/ZeNeto10/gestao-visitas/releases/tag/v0.9.0
