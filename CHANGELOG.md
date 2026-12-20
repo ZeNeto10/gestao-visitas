@@ -9,6 +9,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Cliente da API no painel, com tipos gerados do contrato OpenAPI e mensagens de erro em português.
 - Login no painel, com sessão, saída, menu e tela inicial de cada perfil.
 - Consulta de lojas no painel, com filtros e paginação, para ADMIN e SUPERVISOR.
+- Cadastro, edição, desativação e reativação de lojas no painel, para o SUPERVISOR, com a posição e o raio de check-in no mapa.
 - Aviso no painel 5 minutos antes de a sessão expirar.
 - CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
 - Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.

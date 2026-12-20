@@ -21,6 +21,7 @@ Uma aplicação de página única (SPA), gerada como arquivos estáticos.
 | Dados da API | TanStack Query, com o cliente do ADR 0013 |
 | Formulários | React Hook Form com Zod |
 | Estilo | Tailwind CSS, com as cores do projeto definidas em um só lugar |
+| Mapa | Leaflet, com imagens do OpenStreetMap |
 | Testes | Vitest, Testing Library e MSW, que simula a API na rede |
 | Qualidade | ESLint, com regras de tipos e de acessibilidade, e Prettier |
 
@@ -47,6 +48,7 @@ Três versões não são as mais recentes, de propósito:
 | **Next.js** | Renderiza no servidor, o que não traz ganho relevante para telas internas e exigiria manter um servidor Node em produção. |
 | **Angular** | Traz tudo integrado, mas com mais estrutura do que um painel deste tamanho pede. |
 | **Páginas geradas pela API** (Thymeleaf) | Dispensa um segundo projeto, mas a API deixaria de ser só API, e o mapa, o checklist e o uso no celular pedem mais interação. |
+| **React Leaflet** | Evitaria escrever a ligação entre o React e o Leaflet, mas a licença dele, a Hippocratic 2.1, restringe o uso e não é reconhecida como código aberto, o que não combina com um projeto MIT. O painel tem um só componente de mapa. |
 | **TypeScript ou ESLint mais novos, ignorando a incompatibilidade** (`--legacy-peer-deps`) | Esconderia também outros conflitos e deixaria o gerador de tipos e o lint em uma combinação que os autores não testam. |
 | **ESLint 10 sem o plugin de acessibilidade** | A conferência passaria a depender só de revisão manual. |
 | **Biome** no lugar de ESLint e Prettier | Mais rápido, mas exigiria refazer as regras de tipos, de acessibilidade e de dependência entre pastas que o projeto já usa. |
@@ -59,7 +61,7 @@ Três versões não são as mais recentes, de propósito:
 - Quem clona o projeto e o CI usam exatamente as mesmas dependências.
 
 **Negativas**
-- O navegador baixa o JavaScript antes de mostrar a primeira tela. Com o mapa e as próximas telas, será preciso carregar cada uma sob demanda.
+- O navegador baixa o JavaScript antes de mostrar a primeira tela. Para reduzir isso, cada tela é carregada sob demanda, e o mapa, só nas telas que o usam.
 - As atualizações, inclusive as de segurança, dependem de alguém fazê-las.
 - As versões presas precisam ser revistas de tempos em tempos. A migração do ESLint está nas ideias futuras do painel.
 - São muitas bibliotecas pequenas, cada uma com o próprio ritmo de versões.

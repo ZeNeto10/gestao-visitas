@@ -1,9 +1,17 @@
+import { Link } from 'react-router'
+import type { StoreLinkState } from '@/features/stores/storeLinkState'
 import type { Store } from '@/features/stores/useStores'
 
 const headings = 'px-3 py-2 text-left text-xs font-medium text-ink-muted'
 
+interface StoreTableProps {
+  stores: Store[]
+  /** Para quem pode editar, o nome leva à loja com este estado, que traz a pessoa de volta à mesma lista. */
+  linkState?: StoreLinkState
+}
+
 /** No celular, cidade e região ficam junto do endereço, para a tabela caber sem rolagem lateral. */
-export function StoreTable({ stores }: { stores: Store[] }) {
+export function StoreTable({ stores, linkState }: StoreTableProps) {
   return (
     <table aria-label="Lojas" className="w-full border-y border-line bg-surface md:table-fixed">
       <thead>
@@ -26,7 +34,17 @@ export function StoreTable({ stores }: { stores: Store[] }) {
         {stores.map((store) => (
           <tr key={store.id} className="border-b border-line align-top last:border-b-0">
             <th scope="row" className="px-3 py-2 text-left font-normal wrap-anywhere">
-              <span className="block font-medium">{store.name}</span>
+              {linkState ? (
+                <Link
+                  to={`/lojas/${store.id}`}
+                  state={linkState}
+                  className="font-medium text-brand underline-offset-4 hover:underline"
+                >
+                  {store.name}
+                </Link>
+              ) : (
+                <span className="font-medium">{store.name}</span>
+              )}
               <span className="block text-ink-muted">{store.address}</span>
               <span className="block text-ink-muted md:hidden">
                 {store.city}/{store.state} · {store.region}

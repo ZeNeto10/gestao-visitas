@@ -7,8 +7,15 @@ import { api } from '@/shared/api/client'
 import { server } from '@/test/server'
 
 beforeAll(() => {
-  // O jsdom não rola a página e avisa no console
+  // O que falta no jsdom: rolar a página, abrir um dialog e, para o Leaflet desenhar o círculo, o SVG
   window.scrollTo = () => undefined
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+  Object.defineProperty(SVGSVGElement.prototype, 'createSVGRect', { value: () => undefined })
   api.use(sessionMiddleware)
   server.listen({ onUnhandledFrame: 'error' })
 })
