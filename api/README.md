@@ -60,7 +60,7 @@ flowchart TB
     user & store & visit --> db[(PostgreSQL)]
 ```
 
-`visit` depende de `store` e `user`, nunca o contrário. Para cancelar as visitas de uma loja desativada, por exemplo, `store` define uma interface que `visit` implementa.
+`visit` depende de `store` e `user`, nunca o contrário. Para cancelar as visitas de uma loja desativada, por exemplo, `store` define uma interface que `visit` implementa. Testes com ArchUnit ([`DependencyRulesTest`](src/test/java/br/com/zeneto/api/architecture/DependencyRulesTest.java)) falham o build se essas dependências forem invertidas ou se um controller acessar um repository.
 
 ### Decisões de arquitetura (ADRs)
 
@@ -162,7 +162,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **559 testes** (176 unitários e 383 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **564 testes** (181 unitários e 383 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
