@@ -153,6 +153,7 @@ class UserManagementIT {
         assertNotActiveAdmin(action(otherAdmin, promoter.getId(), "deactivate"));
         assertNotActiveAdmin(patch(otherAdmin, promoter.getId(), "{\"role\": \"ADMIN\"}"));
         assertNotActiveAdmin(create(otherAdmin, "novo@example.com"));
+        assertNotActiveAdmin(resetPassword(otherAdmin, promoter, "N0va@Senha"));
         assertThat(reload(otherAdmin).isActive()).isFalse();
         assertThat(reload(promoter)).extracting(User::getRole, User::isActive).containsExactly(Role.PROMOTER, true);
         assertThat(userRepository.existsByEmail("novo@example.com")).isFalse();
@@ -195,6 +196,43 @@ class UserManagementIT {
     }
 
     @Test
+    void shouldResetPasswordOfAnotherUserWithoutExposingIt(CapturedOutput output) {
+        MvcTestResult result = resetPassword(admin, promoter, "N0va@Senha");
+
+        assertThat(result).hasStatus(HttpStatus.NO_CONTENT).body().isEmpty();
+        assertThat(login(promoter, PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(login(promoter, "N0va@Senha")).hasStatusOk();
+        assertThat(output).contains("Senha redefinida")
+                .doesNotContain("N0va@Senha", promoter.getEmail(), admin.getEmail());
+    }
+
+    @Test
+    void shouldResetPasswordOfInactiveUserWithoutReactivatingIt() {
+        action(admin, promoter.getId(), "deactivate");
+
+        assertThat(resetPassword(admin, promoter, "N0va@Senha")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(login(promoter, "N0va@Senha")).hasStatus(HttpStatus.UNAUTHORIZED);
+
+        action(admin, promoter.getId(), "activate");
+        assertThat(login(promoter, "N0va@Senha")).hasStatusOk();
+    }
+
+    @Test
+    void shouldRejectAdminResettingOwnPassword() {
+        assertBusinessRule(resetPassword(admin, admin, "N0va@Senha"),
+                "Para trocar a própria senha, use PATCH /api/v1/auth/password e informe a senha atual.");
+        assertThat(login(admin)).hasStatusOk();
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenNewPasswordIsInvalid() {
+        assertFieldError(resetPassword(admin, promoter, "curta"), "newPassword");
+        assertFieldError(resetPassword(admin, promoter, "ç".repeat(40)), "newPassword");
+        assertFieldError(resetPassword(admin, promoter, " ".repeat(8)), "newPassword");
+        assertThat(login(promoter)).hasStatusOk();
+    }
+
+    @Test
     void shouldReturnNotFoundWhenUserDoesNotExist() {
         assertThat(patch(admin, UUID.randomUUID(), "{\"name\": \"Ana\"}")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(action(admin, UUID.randomUUID(), "deactivate")).hasStatus(HttpStatus.NOT_FOUND);
@@ -202,12 +240,13 @@ class UserManagementIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "/deactivate", "/activate"})
+    @ValueSource(strings = {"", "/deactivate", "/activate", "/password"})
     void shouldRequireAdminRoleAndToken(String path) {
         String uri = USERS + admin.getId() + path;
 
         assertThat(mvc.patch().uri(uri).header(HttpHeaders.AUTHORIZATION, bearer(promoter))
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(HttpStatus.FORBIDDEN);
+                .contentType(MediaType.APPLICATION_JSON).content("{\"newPassword\": \"N0va@Senha\"}"))
+                .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.patch().uri(uri)).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
@@ -246,9 +285,19 @@ class UserManagementIT {
                 : action(actor, target.getId(), removal);
     }
 
+    private MvcTestResult resetPassword(User actor, User target, String newPassword) {
+        return mvc.patch().uri(USERS + target.getId() + "/password").header(HttpHeaders.AUTHORIZATION, bearer(actor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newPassword\": \"%s\"}".formatted(newPassword)).exchange();
+    }
+
     private MvcTestResult login(User user) {
+        return login(user, PASSWORD);
+    }
+
+    private MvcTestResult login(User user, String password) {
         return mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(user.getEmail(), PASSWORD))
+                .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(user.getEmail(), password))
                 .exchange();
     }
 

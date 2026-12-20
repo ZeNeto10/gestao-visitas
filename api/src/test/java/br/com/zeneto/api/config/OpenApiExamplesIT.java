@@ -94,6 +94,10 @@ class OpenApiExamplesIT {
     @CsvSource(delimiter = '|', quoteCharacter = '`', nullValues = "-", textBlock = """
             POST  | /api/v1/auth/login                       | 400 | -          | -       | {"email":"ana","password":"x"}
             POST  | /api/v1/auth/login                       | 401 | -          | -       | {"email":"ana@example.com","password":"x"}
+            PATCH | /api/v1/auth/password                    | 400 | PROMOTER   | -       | {"currentPassword":"S3nh@Forte","newPassword":"curta"}
+            PATCH | /api/v1/auth/password                    | 401 | -          | -       | {"currentPassword":"S3nh@Forte","newPassword":"N0va@Senha"}
+            PATCH | /api/v1/auth/password                    | 403 | PROMOTER   | -       | {"currentPassword":"S3nh@Forte","newPassword":"N0va@Senha"}
+            PATCH | /api/v1/auth/password                    | 422 | ADMIN      | -       | {"currentPassword":"errada","newPassword":"N0va@Senha"}
             GET   | /api/v1/users                            | 400 | ADMIN      | ?sort=x | -
             GET   | /api/v1/users                            | 401 | -          | -       | -
             GET   | /api/v1/users                            | 403 | PROMOTER   | -       | -
@@ -107,6 +111,9 @@ class OpenApiExamplesIT {
             PATCH | /api/v1/users/{id}/deactivate            | 404 | ADMIN      | -       | -
             PATCH | /api/v1/users/{id}/activate              | 403 | EX_ADMIN   | -       | -
             PATCH | /api/v1/users/{id}/activate              | 404 | ADMIN      | -       | -
+            PATCH | /api/v1/users/{id}/password              | 400 | ADMIN      | -       | {"newPassword":"curta"}
+            PATCH | /api/v1/users/{id}/password              | 403 | EX_ADMIN   | -       | {"newPassword":"N0va@Senha"}
+            PATCH | /api/v1/users/{id}/password              | 404 | ADMIN      | -       | {"newPassword":"N0va@Senha"}
             GET   | /api/v1/stores                           | 400 | SUPERVISOR | ?sort=x | -
             GET   | /api/v1/stores/{id}                      | 404 | SUPERVISOR | -       | -
             PATCH | /api/v1/stores/{id}                      | 400 | SUPERVISOR | -       | {"latitude":1}

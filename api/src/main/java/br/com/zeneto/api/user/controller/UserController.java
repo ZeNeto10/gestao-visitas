@@ -4,6 +4,7 @@ import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.shared.web.DeactivationResponse;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.ResetPasswordRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
@@ -176,5 +177,33 @@ public class UserController {
                             {"detail":"Você não pode reativar o próprio usuário."}""")))
     public void activate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
         userService.activate(id, currentUserId);
+    }
+
+    @PatchMapping("/{id}/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Redefine a senha de outro usuário",
+            description = "Para quem esqueceu a senha. Os tokens já emitidos continuam válidos até expirar. A própria "
+                    + "senha é trocada em PATCH /api/v1/auth/password, que exige a atual.")
+    @ApiResponse(responseCode = "204", description = "Senha redefinida")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"newPassword","message":"deve ter no mínimo 8 caracteres"}]}""")))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil ADMIN ou desativado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Seu usuário não está mais ativo como administrador."}""")))
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Usuário não encontrado."}""")))
+    @ApiResponse(responseCode = "422", description = "Tentativa de redefinir a própria senha",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Para trocar a própria senha, use PATCH /api/v1/auth/password e informe a senha \
+                            atual."}""")))
+    public void resetPassword(@PathVariable UUID id, @Valid @RequestBody ResetPasswordRequest request,
+            @CurrentUserId UUID currentUserId) {
+        userService.resetPassword(id, request, currentUserId);
     }
 }

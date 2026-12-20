@@ -12,9 +12,17 @@
 
     <groupId>br.com.zeneto</groupId>
     <artifactId>gestao-visitas-api</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>gestao-visitas-api</name>
     <description>API REST de gestão de visitas de promotores a lojas</description>
+
+    <!-- Sem isto, o projeto herdaria a licença do Spring Boot -->
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
 
     <properties>
         <java.version>25</java.version>

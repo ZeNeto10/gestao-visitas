@@ -86,6 +86,11 @@ public class User {
         this.role = newRole;
     }
 
+    /** @param newPasswordHash senha já codificada (nunca em texto puro) */
+    public void changePasswordHash(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public void activate() {
         this.active = true;
     }

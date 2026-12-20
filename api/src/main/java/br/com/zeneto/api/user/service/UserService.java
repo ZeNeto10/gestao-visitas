@@ -9,6 +9,7 @@ import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.ResetPasswordRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
@@ -30,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Gestão de usuários.
  *
- * <p>Toda alteração confere no banco se quem a faz ainda é um ADMIN ativo: o token continua válido por um tempo
+ * <p>Toda alteração feita por um ADMIN confere no banco se quem a faz ainda é um ADMIN ativo: o token continua válido por um tempo
  * depois da desativação (ADR 0006).
  */
 @Service
@@ -40,9 +41,13 @@ public class UserService {
     static final String EMAIL_ALREADY_REGISTERED = "Já existe um usuário cadastrado com este e-mail.";
     static final String USER_NOT_FOUND = "Usuário não encontrado.";
 
+    public static final String NOT_ACTIVE_USER = "Seu usuário não está mais ativo.";
+
     static final String NOT_ACTIVE_ADMIN = "Seu usuário não está mais ativo como administrador.";
     static final String CANNOT_CHANGE_OWN_ROLE = "Você não pode alterar o próprio perfil de acesso.";
     static final String CANNOT_DEACTIVATE_SELF = "Você não pode desativar o próprio usuário.";
+    static final String CANNOT_RESET_OWN_PASSWORD =
+            "Para trocar a própria senha, use PATCH /api/v1/auth/password e informe a senha atual.";
     static final String CANNOT_ACTIVATE_SELF = "Você não pode reativar o próprio usuário.";
 
     private static final String EMAIL_CONSTRAINT = "uk_users_email";
@@ -148,6 +153,35 @@ public class UserService {
         rejectSelf(id, currentUserId, CANNOT_ACTIVATE_SELF);
         user.activate();
         logChange("Usuário reativado", currentUserId, id);
+    }
+
+    /**
+     * Redefine a senha de outro usuário, ativo ou não. A própria exige a senha atual, para que um token roubado de um
+     * ADMIN não baste para tomar a conta dele.
+     */
+    @Transactional
+    public void resetPassword(UUID id, ResetPasswordRequest request, UUID currentUserId) {
+        User user = lockForChange(id, currentUserId);
+        rejectSelf(id, currentUserId, CANNOT_RESET_OWN_PASSWORD);
+        user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
+        logChange("Senha redefinida", currentUserId, id);
+    }
+
+    /**
+     * Grava a nova senha só se a atual ainda for a que foi verificada. A verificação acontece antes, fora da
+     * transação, e nesse intervalo outra requisição pode ter trocado a senha.
+     *
+     * @return {@code false} se a senha tiver mudado desde a verificação; nesse caso, nada é alterado
+     */
+    @Transactional
+    public boolean replacePassword(UUID id, String verifiedHash, String newHash) {
+        User user = userRepository.findByIdForUpdate(id).filter(User::isActive)
+                .orElseThrow(() -> new ForbiddenActionException(NOT_ACTIVE_USER));
+        if (!user.getPasswordHash().equals(verifiedHash)) {
+            return false;
+        }
+        user.changePasswordHash(newHash);
+        return true;
     }
 
     /**
