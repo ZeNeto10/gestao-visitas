@@ -6,6 +6,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ### Adicionado
 - Base do painel web em `web/`, ainda sem telas: React, TypeScript, layout e testes.
+- Cliente da API no painel, com tipos gerados do contrato OpenAPI e mensagens de erro em português.
 
 ## [1.1.0] - 2026-12-20
 

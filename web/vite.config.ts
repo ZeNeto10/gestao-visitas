@@ -8,6 +8,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  server: {
+    // O navegador fala só com o Vite, que repassa à API: em desenvolvimento, o CORS não é necessário
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:8080' },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
@@ -15,7 +19,7 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/main.tsx', 'src/test/**'],
-      thresholds: { lines: 80 },
+      thresholds: { lines: 80, 'src/shared/api/**': { 100: true } },
     },
   },
 })

@@ -198,6 +198,9 @@ Ajustes encontrados na revisão completa do projeto:
 - **S7.1** Projeto em `web/` com a stack, a estrutura de pastas, ESLint, Prettier, Vitest e um layout base.
 - **S7.2** Cliente gerado a partir do OpenAPI, com script para regenerar, proxy do Vite e tratamento central de erros.
 - **S7.3** Login, sessão, logout, rotas protegidas e menu por perfil. Cada perfil cai na sua tela inicial. Se o perfil mudar depois do login, a sessão é encerrada.
+  - Rodapé do menu lateral com o nome do usuário logado, o perfil e o botão de sair.
+  - Novo ícone do logo, ligado a visitas e localização (um pino com check ou o monograma "GV"), no lugar do check.
+  - Fundo um pouco mais quente, próximo do tom do portfólio do autor, mantendo o contraste AA.
 - **S7.4** CI do painel para mudanças em `web/` e em `api/openapi.json`. ADRs da stack, do armazenamento do token e da geração de tipos.
 
 ### Sprint 8 — Painel web: lojas e visitas (SUPERVISOR)
