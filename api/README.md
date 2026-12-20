@@ -236,6 +236,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
+- Nome de quem cancelou ou marcou como não realizada no detalhe da visita. Hoje a resposta traz só o id, em `dismissal.byId`.
 - Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.

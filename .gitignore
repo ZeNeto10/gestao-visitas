@@ -61,11 +61,12 @@ Thumbs.db
 Desktop.ini
 
 # ==========================================
-# Futuros módulos do monorepo (React / Python)
+# Painel web (web/) e futuro módulo em Python
 # ==========================================
 node_modules/
 dist/
 build/
+coverage/
 .venv/
 venv/
 __pycache__/

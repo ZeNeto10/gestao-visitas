@@ -4,6 +4,9 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+### Adicionado
+- Base do painel web em `web/`, ainda sem telas: React, TypeScript, layout e testes.
+
 ## [1.1.0] - 2026-12-20
 
 ### Adicionado

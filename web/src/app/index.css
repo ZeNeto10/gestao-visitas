@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-line: #dde1da;
+  --color-ink: #1b231f;
+  --color-ink-muted: #56615b;
+
+  --color-brand: #1f4d3a;
+  --color-brand-strong: #163829;
+  --color-brand-soft: #e6eee9;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-sm text-ink antialiased;
+  }
+
+  /* Mesmo contorno em todo elemento focado pelo teclado */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+}
