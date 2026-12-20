@@ -81,10 +81,11 @@ describe('creating a store', () => {
     )
     const { address } = renderApp('/lojas/nova')
     await fill()
-    expect(screen.getByText('O círculo do raio padrão aparece depois de salvar.')).toBeVisible()
+    expect(screen.getByLabelText('Padrão (100 m)')).toBeChecked()
+    expect(screen.getByText('O check-in será aceito a até 100 m do pino.')).toBeVisible()
     expect(mapProps()).toMatchObject({
       position: { latitude: -23.561414, longitude: -46.655881 },
-      radiusMeters: null,
+      radiusMeters: 100,
     })
 
     await submit()
@@ -160,6 +161,7 @@ describe('editing a store', () => {
   it('updates the circle while the radius is typed', async () => {
     const bodies = serve(store(ID))
     renderApp(`/lojas/${ID}`)
+    await screen.findByLabelText('Padrão (100 m)')
     await screen.findByTestId('map')
     expect(mapProps().radiusMeters).toBe(100)
 
@@ -174,12 +176,57 @@ describe('editing a store', () => {
 
     await save()
     await screen.findByText('Alterações salvas.')
-    await userEvent.click(screen.getByLabelText('Padrão'))
+    await userEvent.click(screen.getByLabelText('Padrão (100 m)'))
+    expect(mapProps().radiusMeters).toBe(100)
     await save()
 
-    expect(await screen.findByLabelText('Padrão (100 m)')).toBeChecked()
-    expect(mapProps().radiusMeters).toBe(100)
+    await waitFor(() => {
+      expect(bodies).toHaveLength(2)
+    })
     expect(bodies).toEqual([{ checkInRadiusMeters: 250 }, { useDefaultCheckInRadius: true }])
+  })
+
+  it('follows the settings of the API', async () => {
+    serve(store(ID))
+    server.use(
+      http.get('/api/v1/settings/check-in', () =>
+        HttpResponse.json({ defaultRadiusMeters: 250, minRadiusMeters: 200, maxRadiusMeters: 300 }),
+      ),
+    )
+    renderApp(`/lojas/${ID}`)
+    expect(await screen.findByLabelText('Padrão (250 m)')).toBeChecked()
+    await screen.findByTestId('map')
+    expect(mapProps().radiusMeters).toBe(250)
+
+    await userEvent.click(screen.getByLabelText('Próprio desta loja'))
+    expect(screen.getByLabelText('Raio em metros')).toHaveAccessibleDescription('De 200 a 300.')
+    await replace('Raio em metros', '199')
+    await save()
+
+    expect(await screen.findByText('Informe um número inteiro de 200 a 300.')).toBeVisible()
+  })
+
+  it('leaves the radius to the API when the settings do not arrive', async () => {
+    const bodies = serve(store(ID))
+    server.use(
+      http.get('/api/v1/settings/check-in', async () => {
+        await delay(50)
+        return problem(403, 'access-denied', 'Sem permissão.')
+      }),
+    )
+    renderApp(`/lojas/${ID}`)
+    expect(await screen.findByText('Carregando o raio padrão e os limites…')).toBeVisible()
+    expect(await screen.findByText(/não foi possível consultar o raio padrão/)).toBeVisible()
+    expect(screen.getByLabelText('Padrão')).toBeChecked()
+    expect(mapProps().radiusMeters).toBeNull()
+
+    await userEvent.click(screen.getByLabelText('Próprio desta loja'))
+    await replace('Raio em metros', '250')
+    expect(mapProps().radiusMeters).toBeNull()
+    await save()
+
+    await screen.findByText('Alterações salvas.')
+    expect(bodies).toEqual([{ checkInRadiusMeters: 250 }])
   })
 
   it('keeps the map and the coordinate fields together', async () => {
