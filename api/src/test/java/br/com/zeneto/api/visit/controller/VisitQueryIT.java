@@ -117,7 +117,7 @@ class VisitQueryIT {
 
         assertThat(result).bodyJson().extractingPath("$.content[0]").asMap().containsOnlyKeys(
                 "id", "store", "promoter", "supervisor", "scheduledDate", "status", "notes",
-                "completedWithPendingItems", "pendingItemsCount", "createdAt");
+                "completedWithPendingItems", "pendingItemsCount", "closedBySupervisor", "createdAt");
         assertThat(result).bodyJson().extractingPath("$.content[0].store.name").isEqualTo("Aurora");
         assertThat(result).bodyJson().extractingPath("$.content[0].promoter.name").isEqualTo("Diego");
         assertThat(result).bodyJson().extractingPath("$.content[0].supervisor.name").isEqualTo("Bruno");

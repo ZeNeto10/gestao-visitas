@@ -194,15 +194,40 @@ class VisitTest {
         }
     }
 
+    @Test
+    void shouldCloseBySupervisorKeepingCheckOutEmpty() {
+        Visit visit = visitInProgressWithTwoItems();
+        User closingSupervisor = user(Role.SUPERVISOR);
+
+        visit.closeBySupervisor(closingSupervisor, " Check-out esquecido ", NOW.plusSeconds(60));
+
+        assertThat(visit).extracting(Visit::getStatus, Visit::isClosedBySupervisor, Visit::getClosedAt,
+                        Visit::getClosedBy, Visit::getStatusReason, Visit::getCheckOutAt, Visit::getPendingItemsCount)
+                .containsExactly(VisitStatus.COMPLETED, true, NOW.plusSeconds(60), closingSupervisor,
+                        "Check-out esquecido", null, 2);
+    }
+
+    @Test
+    void shouldNotMarkAsClosedBySupervisorWhenPromoterChecksOut() {
+        Visit visit = visitInProgressWithTwoItems();
+
+        visit.checkOut(CheckOutLocation.UNKNOWN, NOW);
+
+        assertThat(visit.isClosedBySupervisor()).isFalse();
+    }
+
     @ParameterizedTest
     @EnumSource(value = VisitStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
-    void shouldRejectCheckOutWhenVisitIsNotInProgress(VisitStatus status) {
+    void shouldRejectCheckOutOrClosureWhenVisitIsNotInProgress(VisitStatus status) {
         Visit visit = schedule(promoter, TODAY, List.of());
         ReflectionTestUtils.setField(visit, "status", status);
 
         assertThatThrownBy(() -> visit.checkOut(CheckOutLocation.UNKNOWN, NOW))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CHECK_OUT);
+        assertThatThrownBy(() -> visit.closeBySupervisor(supervisor, null, NOW))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(Visit.CANNOT_CLOSE);
         assertThat(visit.getCheckOutAt()).isNull();
+        assertThat(visit.getClosedAt()).isNull();
     }
 
     @Test

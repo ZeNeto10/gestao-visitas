@@ -24,10 +24,10 @@ public interface VisitRepository extends JpaRepository<Visit, UUID>, JpaSpecific
 
     boolean existsByPromoterIdAndStatusAndIdNot(UUID promoterId, VisitStatus status, UUID excludedId);
 
-    @EntityGraph(attributePaths = {"store", "promoter", "supervisor", "checklist"})
+    @EntityGraph(attributePaths = {"store", "promoter", "supervisor", "closedBy", "checklist"})
     Optional<Visit> findWithDetailsById(UUID id);
 
-    /** Bloqueia a visita até o fim da transação: ações simultâneas do promotor esperam a vez, sem erro. */
+    /** Bloqueia a visita até o fim da transação: ações simultâneas na mesma visita esperam a vez, sem erro. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM Visit v WHERE v.id = :id")
     Optional<Visit> findByIdForUpdate(UUID id);
