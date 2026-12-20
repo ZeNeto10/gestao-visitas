@@ -5,12 +5,13 @@ import { api, request } from '@/shared/api/client'
 import type { ApiError } from '@/shared/api/errors'
 
 /** Sempre busca de novo ao abrir: editar a partir de dados antigos poderia desfazer a alteração de outra pessoa. */
-export function useStore(id: string) {
+export function useStore(id: string, enabled = true) {
   return useQuery({
     queryKey: storeKeys.detail(id),
     queryFn: ({ signal }) =>
       request(api.GET('/api/v1/stores/{id}', { signal, params: { path: { id } } })),
     staleTime: 0,
+    enabled,
   })
 }
 

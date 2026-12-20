@@ -7,8 +7,9 @@ import { api } from '@/shared/api/client'
 import { server } from '@/test/server'
 
 beforeAll(() => {
-  // O que falta no jsdom: rolar a página, abrir um dialog e, para o Leaflet desenhar o círculo, o SVG
+  // O que falta no jsdom: rolar a página e até um elemento, abrir um dialog e, para o Leaflet desenhar o círculo, o SVG
   window.scrollTo = () => undefined
+  Element.prototype.scrollIntoView = () => undefined
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }

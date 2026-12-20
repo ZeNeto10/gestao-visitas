@@ -5,12 +5,13 @@ import { AppLayout } from '@/app/AppLayout'
 import { ComingSoonPage } from '@/app/ComingSoonPage'
 import { ErrorPage } from '@/app/ErrorPage'
 import { GuestOnly, HomeRedirect, RequireRole, RequireSession } from '@/app/guards'
-import { CreateStorePage, EditStorePage, LoginPage, StoresPage } from '@/app/lazyPages'
+import { CreateStorePage, EditStorePage, LoginPage, StoresPage, VisitsPage } from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
 
 /** Telas já prontas. As outras mostram que estão em construção. */
 const pages: Partial<Record<string, ComponentType>> = {
   '/lojas': StoresPage,
+  '/visitas': VisitsPage,
 }
 
 export const routes: RouteObject[] = [
