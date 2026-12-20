@@ -44,7 +44,7 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 
 - **O 409 de optimistic locking** (`@Version` em `Visit`) informa que o recurso foi alterado por outra requisição e orienta recarregar e tentar de novo. Fica separado do `conflict` genérico porque a ação esperada do cliente é diferente.
 - **O 500 nunca expõe detalhes:** a resposta traz uma mensagem genérica em português, e o log estruturado registra método, path, tipo da exceção e stacktrace.
-- **As respostas tratadas pela classe base** (405, 415 etc.) também recebem `timestamp` e `instance`, via `handleExceptionInternal`.
+- **As respostas tratadas pela classe base** (404 de rota, 405, 406, 415, parâmetro ausente ou inválido) também recebem `timestamp` e `instance`, via `handleExceptionInternal`. `type`, `title` e `detail` são traduzidos para português em `messages.properties`, com os códigos `problemDetail.*` do Spring.
 
 ## Alternativas consideradas
 
@@ -63,6 +63,6 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 - Nenhum stacktrace ou detalhe interno chega ao cliente. O diagnóstico fica nos logs.
 
 **Negativas**
-- O `detail` das respostas da classe base (ex.: 405) ainda vem em inglês. Traduzir exige `messages.properties` com os códigos de `ProblemDetail` do Spring.
+- As traduções da classe base são mantidas à mão em `messages.properties`, indexadas pelo nome da exceção do Spring. Uma exceção sem entrada no arquivo responde com `title` e `detail` em inglês.
 - Erros gerados na cadeia do Spring Security (401/403) não passam pelo `@RestControllerAdvice` e precisam de um `AuthenticationEntryPoint`/`AccessDeniedHandler` próprio para seguir o mesmo formato (S1.3).
 - Os clientes passam a depender dos slugs de `type`: renomear um deles é uma quebra de contrato.

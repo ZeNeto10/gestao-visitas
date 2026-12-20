@@ -1,10 +1,9 @@
 # Configuração comum a todos os perfis.
 # Valores específicos ficam em application-{dev,test,prod}.yml.
+# Não há perfil padrão: sem um perfil ativo a inicialização falha (RequiredProfileEnvironmentPostProcessor).
 spring:
   application:
     name: gestao-visitas-api
-  profiles:
-    default: dev
   autoconfigure:
     # Evita o usuário em memória com senha gerada; a autenticação será via JWT (Sprint 1).
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
