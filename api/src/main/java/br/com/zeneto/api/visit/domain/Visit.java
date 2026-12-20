@@ -50,6 +50,7 @@ public class Visit {
     static final String OUTSIDE_RADIUS =
             "Você está a %d m da loja. O check-in só é permitido a até %d m de distância.";
 
+    static final String CANNOT_CHECK_OUT = "Só é possível fazer check-out de uma visita em andamento.";
     static final String CHECKLIST_LOCKED = "Só é possível alterar o checklist de uma visita em andamento.";
     static final String ITEM_NOT_FOUND = "Item do checklist não encontrado.";
 
@@ -92,6 +93,22 @@ public class Visit {
 
     @Column(name = "check_in_accuracy_meters")
     private Double checkInAccuracyMeters;
+
+    @Column(name = "check_out_at")
+    private Instant checkOutAt;
+
+    @Column(name = "check_out_latitude")
+    private Double checkOutLatitude;
+
+    @Column(name = "check_out_longitude")
+    private Double checkOutLongitude;
+
+    @Column(name = "check_out_accuracy_meters")
+    private Double checkOutAccuracyMeters;
+
+    /** Nulo enquanto a visita não for concluída. O banco calcula {@code completed_with_pending_items} a partir dele. */
+    @Column(name = "pending_items_count")
+    private Integer pendingItemsCount;
 
     /** Motivo do cancelamento ou da não realização. */
     @Column(name = "status_reason", length = 200)
@@ -200,6 +217,22 @@ public class Visit {
         return changed;
     }
 
+    /**
+     * Encerra a visita, em qualquer data: ela pode ter atravessado a meia-noite. Itens pendentes não impedem o
+     * check-out, mas ficam registrados.
+     *
+     * @throws BusinessRuleException se a visita não estiver em andamento
+     */
+    public void checkOut(CheckOutLocation location, Instant now) {
+        requireTransitionTo(VisitStatus.COMPLETED, CANNOT_CHECK_OUT);
+        this.status = VisitStatus.COMPLETED;
+        this.checkOutAt = now;
+        this.checkOutLatitude = location.latitude();
+        this.checkOutLongitude = location.longitude();
+        this.checkOutAccuracyMeters = location.accuracyMeters();
+        this.pendingItemsCount = (int) checklist.stream().filter(item -> !item.isDone()).count();
+    }
+
     /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */
     public void cancel(String reason) {
         requireTransitionTo(VisitStatus.CANCELED, CANNOT_CANCEL);
@@ -271,6 +304,31 @@ public class Visit {
 
     public Double getCheckInAccuracyMeters() {
         return checkInAccuracyMeters;
+    }
+
+    public Instant getCheckOutAt() {
+        return checkOutAt;
+    }
+
+    public Double getCheckOutLatitude() {
+        return checkOutLatitude;
+    }
+
+    public Double getCheckOutLongitude() {
+        return checkOutLongitude;
+    }
+
+    public Double getCheckOutAccuracyMeters() {
+        return checkOutAccuracyMeters;
+    }
+
+    public Integer getPendingItemsCount() {
+        return pendingItemsCount;
+    }
+
+    /** @return nulo enquanto a visita não for concluída */
+    public Boolean isCompletedWithPendingItems() {
+        return pendingItemsCount == null ? null : pendingItemsCount > 0;
     }
 
     public String getStatusReason() {

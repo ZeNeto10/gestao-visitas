@@ -168,13 +168,27 @@ class ChecklistIT {
     @Test
     void shouldRejectItemMarkedWhileVisitIsBeingClosed() {
         MvcTestResult result = whileUncommitted(
-                () -> jdbcTemplate.update(
-                        "UPDATE visits SET status = 'COMPLETED', version = version + 1 WHERE id = ?", visitId),
+                () -> {
+                    assertThat(checkOut()).hasStatusOk();
+                    visitRepository.flush();
+                },
                 () -> mark(promoter, items.getFirst(), DONE));
 
         assertLocked(result);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM checklist_items WHERE done", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    void shouldCountItemMarkedWhileCheckOutArrives() {
+        MvcTestResult result = whileUncommitted(
+                () -> assertThat(mark(promoter, items.getFirst(), DONE)).hasStatusOk(), this::checkOut);
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("COMPLETED");
+        assertThat(result).bodyJson().extractingPath("$.pendingItemsCount").isEqualTo(2);
+        assertThat(result).bodyJson().extractingPath("$.checklist[*].done").asArray()
+                .containsExactly(true, false, false);
     }
 
     /** Só confirma {@code first} depois que {@code second}, em outra transação, estiver parada esperando. */
@@ -192,6 +206,11 @@ class ChecklistIT {
         return mvc.patch().uri(uri(itemId))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.issue(actor).accessToken())
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    private MvcTestResult checkOut() {
+        return mvc.patch().uri("/api/v1/visits/" + visitId + "/check-out")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.issue(promoter).accessToken()).exchange();
     }
 
     private String uri(UUID itemId) {

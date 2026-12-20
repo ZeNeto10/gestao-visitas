@@ -28,6 +28,14 @@ public record VisitSummaryResponse(
         @Schema(example = "Conferir a gôndola de bebidas", nullable = true)
         String notes,
 
+        @Schema(description = "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
+                example = "true", nullable = true)
+        Boolean completedWithPendingItems,
+
+        @Schema(description = "Itens pendentes no encerramento; nulo enquanto a visita não for concluída",
+                example = "1", nullable = true)
+        Integer pendingItemsCount,
+
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
 }

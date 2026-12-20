@@ -5,6 +5,7 @@ import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.visit.dto.CancelVisitRequest;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
+import br.com.zeneto.api.visit.dto.CheckOutRequest;
 import br.com.zeneto.api.visit.dto.MarkChecklistItemRequest;
 import br.com.zeneto.api.visit.dto.MissVisitRequest;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
@@ -218,6 +219,31 @@ public class VisitController {
     public VisitResponse markChecklistItem(@PathVariable UUID id, @PathVariable UUID itemId,
             @Valid @RequestBody MarkChecklistItemRequest request, @CurrentUserId UUID currentUserId) {
         return visitExecutionService.markChecklistItem(id, itemId, currentUserId, request.done());
+    }
+
+    @PatchMapping("/{id}/check-out")
+    @Operation(summary = "Faz o check-out de uma visita",
+            description = "Somente o PROMOTER da visita, com ela em andamento, mesmo depois da meia-noite. A visita passa "
+                    + "a COMPLETED e registra quantos itens do checklist ficaram pendentes. A localização, assim como o "
+                    + "corpo da requisição, é opcional e guardada só para auditoria.")
+    @ApiResponse(responseCode = "200", description = "Visita concluída")
+    @ApiResponse(responseCode = "400", description = "Localização inválida ou incompleta",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Só é possível fazer check-out de uma visita em andamento.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse checkOut(@PathVariable UUID id,
+            @Valid @RequestBody(required = false) CheckOutRequest request, @CurrentUserId UUID currentUserId) {
+        return visitExecutionService.checkOut(id, currentUserId, request);
     }
 
     @PatchMapping("/{id}/cancel")

@@ -1,13 +1,12 @@
-package br.com.zeneto.api.store.validation;
+package br.com.zeneto.api.shared.validation;
 
-import br.com.zeneto.api.store.dto.UpdateStoreRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class CompleteCoordinatesValidator implements ConstraintValidator<CompleteCoordinates, UpdateStoreRequest> {
+public class CompleteCoordinatesValidator implements ConstraintValidator<CompleteCoordinates, OptionalCoordinates> {
 
     @Override
-    public boolean isValid(UpdateStoreRequest request, ConstraintValidatorContext context) {
+    public boolean isValid(OptionalCoordinates request, ConstraintValidatorContext context) {
         boolean latitudeMissing = request.latitude() == null;
         boolean longitudeMissing = request.longitude() == null;
         if (latitudeMissing == longitudeMissing) {
