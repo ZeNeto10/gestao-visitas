@@ -77,9 +77,10 @@ public class StoreController {
     @GetMapping
     @Operation(summary = "Lista lojas com paginação e filtros",
             description = "Por padrão, somente lojas ativas. Filtros opcionais e combináveis. O nome busca "
-                    + "qualquer trecho, sem diferenciar maiúsculas nem acentos; cidade e região exigem o nome "
-                    + "completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou "
-                    + "createdAt. Padrão: 20 por página (máx. 100), por nome.")
+                    + "qualquer trecho; cidade e região exigem o nome completo. Nenhum dos três diferencia "
+                    + "maiúsculas nem acentos. Para PROMOTER, o filtro active é ignorado: ele vê apenas lojas "
+                    + "ativas. Ordenação por name, city, state, region ou createdAt. Padrão: 20 por página "
+                    + "(máx. 100), por nome.")
     @ApiResponse(responseCode = "200", description = "Página de lojas")
     @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
@@ -117,7 +118,8 @@ public class StoreController {
     @PatchMapping("/{id}")
     @Operation(summary = "Altera os dados de uma loja",
             description = "Somente SUPERVISOR. Alteração parcial: campos ausentes ou nulos não são alterados. "
-                    + "Latitude e longitude devem ser enviadas juntas.")
+                    + "Latitude e longitude devem ser enviadas juntas. Para a loja voltar ao raio de check-in padrão, "
+                    + "envie useDefaultCheckInRadius como true, sem checkInRadiusMeters.")
     @ApiResponse(responseCode = "200", description = "Loja atualizada")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),

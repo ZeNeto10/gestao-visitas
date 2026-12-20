@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .pin { fill: #1f4d3a }
+    .check { stroke: #fff }
+    @media (prefers-color-scheme: dark) {
+      .pin { fill: #dce5dc }
+      .check { stroke: #1f4d3a }
+    }
+  </style>
+  <path class="pin" d="M16 1.5C9.1 1.5 4 6.6 4 13.2 4 21 12 27 16 31c4-4 12-10 12-17.8C28 6.6 22.9 1.5 16 1.5z" />
+  <path class="check" d="M10.4 13.6l4 4 7.4-8.2" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

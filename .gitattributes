@@ -5,3 +5,6 @@
 *.cmd text eol=crlf
 
 *.png binary
+
+# Gerado a partir do contrato da API: fica recolhido nos diffs do GitHub
+web/src/shared/api/schema.d.ts linguist-generated

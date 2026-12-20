@@ -79,6 +79,8 @@ flowchart TB
 | [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
 | [0010](../docs/adr/0010-login-rate-limiting.md) | Limite de tentativas de login |
 
+As decisões do painel, dos ADRs 0011 a 0013, estão no [README dele](../web/README.md#decisões-de-arquitetura-adrs).
+
 ## Endpoints
 
 Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exemplos estão no Swagger.
@@ -94,10 +96,12 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /users/{id}/deactivate`, `/activate` | Desativa e reativa | ADMIN |
 | `PATCH /users/{id}/password` | Redefine a senha de outro usuário | ADMIN |
 | `GET /promoters` | Lista promotores (id e nome), com busca por nome | ADMIN e SUPERVISOR |
+| `GET /promoters/{id}` | Consulta um promotor, ativo ou não (id, nome e se está ativo) | ADMIN e SUPERVISOR |
 | `POST /stores` | Cadastra uma loja | SUPERVISOR |
 | `GET /stores`, `GET /stores/{id}` | Lista e consulta lojas | todos; PROMOTER só vê as ativas |
 | `PATCH /stores/{id}` | Altera os dados da loja | SUPERVISOR |
 | `PATCH /stores/{id}/deactivate`, `/activate` | Desativa e reativa | SUPERVISOR |
+| `GET /settings/check-in` | Consulta o raio de check-in padrão e os limites do raio próprio de uma loja | ADMIN e SUPERVISOR |
 | `POST /visits` | Agenda uma visita | SUPERVISOR |
 | `GET /visits`, `GET /visits/{id}` | Lista e consulta visitas | todos; PROMOTER só vê as próprias |
 | `GET /visits/me/today`, `/visits/me/week` | Visitas do dia e da semana | PROMOTER |
@@ -107,7 +111,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /visits/{id}/cancel`, `/miss` | Cancela ou marca como não realizada | SUPERVISOR |
 | `PATCH /visits/{id}/close` | Encerra uma visita sem check-out | SUPERVISOR |
 
-As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. Um check-in recusado, por exemplo, informa a distância até a loja:
+As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. As recusas do agendamento também indicam o campo que as causou. Um check-in recusado, por exemplo, informa a distância até a loja:
 
 ![Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja](../docs/images/swagger-check-in.png)
 
@@ -165,7 +169,7 @@ Principais variáveis opcionais, além das do banco:
 | `CHECK_IN_DEFAULT_RADIUS_METERS` | Raio de check-in das lojas sem raio próprio, de 50 a 1000 m | `100` |
 | `APP_TIME_ZONE_ID` | Fuso da operação | `America/Sao_Paulo` |
 
-Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites.
+Cada loja pode ter o próprio raio em `checkInRadiusMeters`, dentro dos mesmos limites. Para voltar ao padrão, envie `useDefaultCheckInRadius: true` na edição. As respostas trazem em `effectiveCheckInRadiusMeters` o raio que vale de fato, e `GET /api/v1/settings/check-in` informa o padrão em vigor e os limites.
 
 ### Autenticação
 
@@ -217,7 +221,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **734 testes** (234 unitários e 500 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **748 testes** (236 unitários e 512 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -229,17 +233,17 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Troca de senha obrigatória no próximo login depois de uma redefinição pelo ADMIN, que conhece a senha definida.
 - Redefinição pelo ADMIN também zera a contagem de tentativas de login do usuário: o caso típico é alguém bloqueado pedindo ajuda.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
-- Filtros de cidade e região sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), como já acontece na busca por nome.
-- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, mesmo tendo visitas antigas.
+- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, e responde `404` em `GET /promoters/{id}`, mesmo tendo visitas antigas.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
+- Nome de quem cancelou ou marcou como não realizada no detalhe da visita. Hoje a resposta traz só o id, em `dismissal.byId`.
 - Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
 - Tempo limite para esperar um bloqueio no banco, para que uma transação lenta não segure as demais.
-- Voltar uma loja com raio próprio ao raio padrão. Hoje, na edição, um campo nulo significa "não alterar"; a alternativa é informar o valor do padrão.
+- Código estável por regra de erro (ex.: `visit.scheduledDate.past`), para o painel reagir a erros específicos sem depender do texto e para facilitar traduções.
 - Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.

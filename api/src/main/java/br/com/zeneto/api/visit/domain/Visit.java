@@ -24,7 +24,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -169,16 +168,16 @@ public class Visit {
     public static Visit schedule(Store store, User promoter, User supervisor, LocalDate scheduledDate, String notes,
             List<String> checklist, LocalDate today, Instant createdAt) {
         if (scheduledDate.isBefore(today)) {
-            throw new BusinessRuleException(DATE_IN_THE_PAST);
+            throw new BusinessRuleException("scheduledDate", DATE_IN_THE_PAST);
         }
         if (scheduledDate.isAfter(today.plusYears(MAX_YEARS_IN_ADVANCE))) {
-            throw new BusinessRuleException(DATE_TOO_FAR);
+            throw new BusinessRuleException("scheduledDate", DATE_TOO_FAR);
         }
         if (!store.isActive()) {
-            throw new BusinessRuleException(STORE_INACTIVE);
+            throw new BusinessRuleException("storeId", STORE_INACTIVE);
         }
         if (!promoter.isActive() || promoter.getRole() != Role.PROMOTER) {
-            throw new BusinessRuleException(INVALID_PROMOTER);
+            throw new BusinessRuleException("promoterId", INVALID_PROMOTER);
         }
         Visit visit = new Visit(store, promoter, supervisor, scheduledDate, notes, createdAt);
         for (String description : checklist) {
@@ -200,7 +199,7 @@ public class Visit {
         if (!scheduledDate.equals(today)) {
             throw new BusinessRuleException(CHECK_IN_ON_ANOTHER_DATE);
         }
-        int radius = Objects.requireNonNullElse(store.getCheckInRadiusMeters(), defaultRadiusMeters);
+        int radius = store.effectiveCheckInRadiusMeters(defaultRadiusMeters);
         double distance = location.distanceInMetersTo(store.getLatitude(), store.getLongitude());
         if (distance > radius) {
             // Arredonda para cima: 100,2 m com raio de 100 m não pode aparecer como "100 m"

@@ -104,7 +104,7 @@ class VisitServiceTest {
                 eq(DEC_19), eq(VisitStatus.BLOCKING_NEW_VISIT))).thenReturn(true);
 
         assertThatThrownBy(() -> serviceAt(ONE_SECOND_BEFORE_MIDNIGHT).schedule(request(DEC_19), SUPERVISOR_ID))
-                .isInstanceOf(ConflictException.class)
+                .isInstanceOfSatisfying(ConflictException.class, ex -> assertThat(ex.getField()).contains("scheduledDate"))
                 .hasMessage(VisitService.VISIT_ALREADY_SCHEDULED);
     }
 
@@ -117,7 +117,8 @@ class VisitServiceTest {
                 .thenThrow(other);
 
         assertThatThrownBy(() -> service.schedule(request(DEC_19), SUPERVISOR_ID))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOfSatisfying(ConflictException.class, ex -> assertThat(ex.getField()).contains("scheduledDate"))
+                .hasMessage(VisitService.VISIT_ALREADY_SCHEDULED);
         assertThatThrownBy(() -> service.schedule(request(DEC_19), SUPERVISOR_ID)).isSameAs(other);
     }
 

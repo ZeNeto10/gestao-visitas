@@ -24,7 +24,7 @@ O domínio é relacional e transacional: visitas referenciam lojas e usuários, 
 
 - A função `search_text` tira maiúsculas e acentos, do nome e do termo. Ela é declarada `IMMUTABLE`, com o dicionário fixado, porque o PostgreSQL exige isso para indexar e `unaccent` é `STABLE`.
 - Os índices GIN de trigramas atendem à busca no meio do texto, o que um índice comum não faz. Com poucos milhares de registros, a busca é rápida até sem eles.
-- Cidade e região continuam comparadas por inteiro e considerando acentos.
+- Cidade e região são comparadas por inteiro com a mesma função, em índices comuns, porque não há busca por trecho (S8.1.1).
 
 **Testes de integração:** sempre contra o PostgreSQL real, via **Testcontainers 2.0.5** com `@ServiceConnection`. As mesmas migrações Flyway rodam a cada execução.
 

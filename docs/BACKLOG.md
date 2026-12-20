@@ -93,7 +93,7 @@
   - Latitude fora de `[-90, 90]` ou longitude fora de `[-180, 180]` retornam `400` com campos inválidos.
   - `state` aceita somente as siglas das 27 UFs; `region` é texto livre, definido por cada operação.
 - **S2.2** Como usuário autenticado, quero listar lojas com paginação e filtros por cidade, região e status (`JpaSpecificationExecutor`) e consultar uma loja pelo id. Loja inexistente retorna `404`.
-  - Cidade e região: nome completo, sem diferenciar maiúsculas e considerando acentos.
+  - Cidade e região: nome completo, sem diferenciar maiúsculas nem acentos (S8.1.1).
   - Sem o filtro `active`, retorna só lojas ativas; com `active=false`, só as inativas.
   - PROMOTER vê apenas lojas ativas, na listagem e na consulta por id, mesmo que envie `active=false`.
 - **S2.3** Como SUPERVISOR, quero atualizar, desativar (soft delete) e reativar uma loja. Loja inexistente retorna `404`.
@@ -198,13 +198,29 @@ Ajustes encontrados na revisão completa do projeto:
 - **S7.1** Projeto em `web/` com a stack, a estrutura de pastas, ESLint, Prettier, Vitest e um layout base.
 - **S7.2** Cliente gerado a partir do OpenAPI, com script para regenerar, proxy do Vite e tratamento central de erros.
 - **S7.3** Login, sessão, logout, rotas protegidas e menu por perfil. Cada perfil cai na sua tela inicial. Se o perfil mudar depois do login, a sessão é encerrada.
+  - Rodapé do menu lateral com o nome do usuário logado, o perfil e o botão de sair.
+  - Novo ícone do logo, ligado a visitas e localização (um pino com check ou o monograma "GV"), no lugar do check.
+  - Fundo um pouco mais quente, próximo do tom do portfólio do autor, mantendo o contraste AA.
 - **S7.4** CI do painel para mudanças em `web/` e em `api/openapi.json`. ADRs da stack, do armazenamento do token e da geração de tipos.
 
 ### Sprint 8 — Painel web: lojas e visitas (SUPERVISOR)
-- **S8.1** Lojas: listagem com filtros e paginação, cadastro e edição com raio de check-in, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização.
-- **S8.2** Visitas: listagem com filtros (data, promotor, loja e situação) e paginação.
-- **S8.3** Agendamento com loja, promotor, data e checklist, com as mensagens de erro da API.
-- **S8.4** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
+- **S8.0** API: voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` no `PATCH /api/v1/stores/{id}`. Enviado junto com `checkInRadiusMeters`, retorna `400`. As respostas de loja passam a trazer `effectiveCheckInRadiusMeters`, o raio que vale de fato.
+- **S8.1** Lojas, consulta: listagem com filtros (nome, cidade, região e situação) e paginação, guardados no endereço da página. As telas passam a ser carregadas sob demanda.
+- **S8.1.1** API: os filtros de cidade e região em `GET /api/v1/stores` deixam de diferenciar acentos, como já acontece com as maiúsculas. Continuam exigindo o nome completo.
+- **S8.2** Aviso 5 minutos antes de a sessão expirar, sem bloquear a tela.
+- **S8.3** Lojas, cadastro e edição: raio próprio ou padrão, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização e a atribuição do OpenStreetMap; a tela funciona sem ele.
+- **S8.3.1** API: `GET /api/v1/settings/check-in`, para SUPERVISOR e ADMIN, com o raio de check-in padrão e os limites do raio por loja. O painel passa a usar esses valores no mapa e na validação.
+- **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
+- **S8.4.1** API: `GET /api/v1/promoters/{id}`, para SUPERVISOR e ADMIN, com id, nome e se está ativo; quem não é promotor responde `404`. No painel, o filtro de visitas mostra o nome do promotor e da loja ao recarregar ou abrir um link, e ganha a opção de incluir lojas inativas.
+- **S8.5** Agendamento com loja, promotor, data, observações e checklist, com as mensagens de erro da API.
+- **S8.5.1** API: as recusas do agendamento informam em `errors` o campo que as causou, sem mudar status nem mensagens, para o painel mostrar cada erro junto do campo.
+  - `scheduledDate`: data passada ou a mais de 1 ano (`422`) e visita já existente na data (`409`).
+  - `storeId`: loja inativa (`422`) ou inexistente (`404`).
+  - `promoterId`: promotor inativo ou usuário que não é promotor (`422`) e promotor inexistente (`404`).
+- **S8.6** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).
+  - Autor do cancelamento e da não realização: "Você", "Outro supervisor" ou "Sistema", no cancelamento automático. O ADMIN vê "Um supervisor" no lugar dos dois primeiros. Registros anteriores à v1.1.0 aparecem como "Não informado".
+- O ADMIN só consulta lojas e visitas: as ações aparecem apenas para o SUPERVISOR.
+- **Encerramento:** versão 1.2.0 da API.
 
 ### Sprint 9 — Painel web: promotor no celular
 - **S9.1** Minhas visitas: hoje e semana.
@@ -224,6 +240,7 @@ Ajustes encontrados na revisão completa do projeto:
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
 - O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`, criadas pela migration V12 (S7.0.4). Conferir isso antes de escolher a hospedagem.
+- Com tráfego real, avaliar um provedor de mapas próprio: os servidores públicos do OpenStreetMap, usados pelo painel a partir da S8.3, limitam o uso.
 
 ---
 

@@ -4,6 +4,28 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-20
+
+### Adicionado
+- Base do painel web em `web/`: React, TypeScript, layout e testes.
+- Cliente da API no painel, com tipos gerados do contrato OpenAPI e mensagens de erro em português.
+- Login no painel, com sessão, saída, menu e tela inicial de cada perfil.
+- Consulta de lojas no painel, com filtros e paginação, para ADMIN e SUPERVISOR.
+- Cadastro, edição, desativação e reativação de lojas no painel, para o SUPERVISOR, com a posição e o raio de check-in no mapa.
+- Consulta de visitas no painel, com filtros por período, promotor, loja e situação, inclusive promotores e lojas inativos, para ADMIN e SUPERVISOR.
+- Agendamento de visitas no painel, com loja, promotor, data, observações e checklist, para o SUPERVISOR.
+- Detalhe da visita no painel, com linha do tempo, checklist, pendências e mapa do check-in, para ADMIN e SUPERVISOR. O SUPERVISOR também cancela, marca como não realizada e encerra.
+- Aviso no painel 5 minutos antes de a sessão expirar.
+- CI do painel, que também confere se os tipos gerados acompanham o contrato da API.
+- Opção de voltar uma loja ao raio de check-in padrão, com `useDefaultCheckInRadius` em `PATCH /api/v1/stores/{id}`.
+- Campo que causou a recusa, em `errors`, nos erros `404`, `409` e `422` de `POST /api/v1/visits`. Os status e as mensagens não mudam.
+- Consulta de um promotor pelo id em `GET /api/v1/promoters/{id}`, com nome e se está ativo, para ADMIN e SUPERVISOR.
+- Consulta do raio de check-in padrão e dos limites do raio próprio em `GET /api/v1/settings/check-in`, para ADMIN e SUPERVISOR.
+- Raio de check-in que vale para a loja, próprio ou padrão, em `effectiveCheckInRadiusMeters` nas respostas de loja.
+
+### Alterado
+- Os filtros de cidade e região em `GET /api/v1/stores` não diferenciam mais acentos: "sao paulo" encontra "São Paulo". Continuam exigindo o nome completo.
+
 ## [1.1.0] - 2026-12-20
 
 ### Adicionado
@@ -56,7 +78,8 @@ Primeira versão, com o ciclo completo da visita.
 - Conferência no banco de que o usuário continua ativo antes do check-in, do checklist, do check-out e da gestão de usuários, mesmo com um token ainda válido.
 - A plataforma nunca fica sem um ADMIN ativo, mesmo com requisições simultâneas.
 
-[Não lançado]: https://github.com/ZeNeto10/gestao-visitas/compare/v1.1.0...develop
+[Não lançado]: https://github.com/ZeNeto10/gestao-visitas/compare/v1.2.0...develop
+[1.2.0]: https://github.com/ZeNeto10/gestao-visitas/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ZeNeto10/gestao-visitas/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ZeNeto10/gestao-visitas/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/ZeNeto10/gestao-visitas/releases/tag/v0.9.0

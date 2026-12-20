@@ -32,6 +32,19 @@ class StoreTest {
     }
 
     @Test
+    void shouldUseOwnRadiusOrDefault() {
+        Store store = Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", -23.5, -46.6, NOW);
+
+        assertThat(store.effectiveCheckInRadiusMeters(120)).isEqualTo(120);
+
+        store.changeCheckInRadius(250);
+        assertThat(store.effectiveCheckInRadiusMeters(120)).isEqualTo(250);
+
+        store.changeCheckInRadius(null);
+        assertThat(store.effectiveCheckInRadiusMeters(120)).isEqualTo(120);
+    }
+
+    @Test
     void shouldUpdateDetailsRelocateAndToggleActive() {
         Store store = Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", -23.5, -46.6, NOW);
 

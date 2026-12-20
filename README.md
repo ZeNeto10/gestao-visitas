@@ -8,7 +8,7 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 2. O **promotor** faz check-in na loja, com a distância validada pela localização, preenche o checklist e faz check-out.
 3. O **supervisor** acompanha a execução: visitas concluídas, pendentes, canceladas e não realizadas.
 
-> **A API está na versão 1.1.0** e cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
+> **A API está na versão 1.2.0** e cobre todo o ciclo da visita. O painel web está em construção, e o serviço de ML vem depois.
 
 **Stack da API:** Java 25, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, PostgreSQL 16, Flyway, Testcontainers, Docker e GitHub Actions.
 
@@ -28,7 +28,7 @@ Um check-in recusado a 250 m da loja:
 
 ```mermaid
 flowchart LR
-    people([Supervisores e promotores]) -.-> web["Painel web<br/>React<br/><i>em breve</i>"]
+    people([Supervisores e promotores]) -.-> web["Painel web<br/>React<br/><i>em construção</i>"]
     web -.-> api["API<br/>Java e Spring Boot"]
     api --> db[(PostgreSQL)]
     api -.-> ml["Previsão de risco de visitas<br/>Python e ML<br/><i>em breve</i>"]
@@ -40,7 +40,7 @@ flowchart LR
 | Parte | Situação | Onde |
 |---|---|---|
 | **API** | Disponível | [api/](api/README.md) |
-| **Painel web** (React) | Em breve | — |
+| **Painel web** (React) | Em construção | [web/](web/README.md) |
 | **Previsão de risco de visitas** (Python e ML) | Em breve | [Contrato proposto](docs/adr/0009-ml-risk-predictor-port.md) |
 
 ## Como rodar
@@ -61,6 +61,7 @@ Para desenvolver a API com o Maven, suba só o banco com `docker compose up -d` 
 ## Documentação
 
 - [API](api/README.md): endpoints, regras de negócio, configuração e testes.
+- [Painel web](web/README.md): como rodar e estrutura do projeto.
 - [Decisões de arquitetura](docs/adr/): o contexto e os motivos de cada escolha.
 - [Backlog](docs/BACKLOG.md): planejamento por sprint.
 - [Changelog](CHANGELOG.md): o que mudou em cada versão.

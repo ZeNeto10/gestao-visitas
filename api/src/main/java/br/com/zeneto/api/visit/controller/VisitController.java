@@ -63,7 +63,8 @@ public class VisitController {
     @PostMapping
     @Operation(summary = "Agenda uma visita",
             description = "Somente SUPERVISOR. Exige loja ativa, promotor ativo e data entre hoje e 1 ano à frente, no "
-                    + "fuso da operação. O checklist inicial é opcional.")
+                    + "fuso da operação. O checklist inicial é opcional. Nas recusas 404, "
+                    + "409 e 422, errors indica o campo que causou a recusa.")
     @ApiResponse(responseCode = "201", description = "Visita agendada; header Location aponta para o recurso")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
@@ -74,15 +75,18 @@ public class VisitController {
     @ApiResponse(responseCode = "404", description = "Loja ou promotor inexistente",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject("""
-                            {"detail":"Loja não encontrada."}""")))
+                            {"detail":"Loja não encontrada.",\
+                            "errors":[{"field":"storeId","message":"Loja não encontrada."}]}""")))
     @ApiResponse(responseCode = "409", description = "O promotor já tem visita a esta loja nesta data (visitas canceladas ou não realizadas não contam)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject("""
-                            {"detail":"Este promotor já tem uma visita a esta loja nesta data."}""")))
+                            {"detail":"Este promotor já tem uma visita a esta loja nesta data.",\
+                            "errors":[{"field":"scheduledDate","message":"Este promotor já tem uma visita a esta loja nesta data."}]}""")))
     @ApiResponse(responseCode = "422", description = "Data passada ou a mais de 1 ano, loja inativa ou usuário que não é promotor ativo",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject("""
-                            {"detail":"A visita não pode ser agendada para uma data passada."}""")))
+                            {"detail":"A visita não pode ser agendada para uma data passada.",\
+                            "errors":[{"field":"scheduledDate","message":"A visita não pode ser agendada para uma data passada."}]}""")))
     public ResponseEntity<VisitResponse> schedule(@Valid @RequestBody ScheduleVisitRequest request,
             @CurrentUserId UUID currentUserId) {
         VisitResponse created = visitService.schedule(request, currentUserId);

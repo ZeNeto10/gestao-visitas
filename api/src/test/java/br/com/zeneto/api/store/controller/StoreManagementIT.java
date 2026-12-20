@@ -83,6 +83,46 @@ class StoreManagementIT {
                 .containsExactly(300, -23.5, "Mercado Paulista");
     }
 
+    @Test
+    void shouldReturnStoreToDefaultRadius() {
+        assertThat(patch("SUPERVISOR", "", "{\"checkInRadiusMeters\": 300}")).hasStatusOk()
+                .bodyJson().extractingPath("$.effectiveCheckInRadiusMeters").isEqualTo(300);
+
+        MvcTestResult result = patch("SUPERVISOR", "",
+                "{\"useDefaultCheckInRadius\": true, \"checkInRadiusMeters\": null}");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.checkInRadiusMeters").isNull();
+        assertThat(result).bodyJson().extractingPath("$.effectiveCheckInRadiusMeters").isEqualTo(100);
+        assertThat(reload()).extracting(Store::getCheckInRadiusMeters, Store::getName)
+                .containsExactly(null, "Mercado Paulista");
+        // Repetir o pedido não muda nada
+        assertThat(patch("SUPERVISOR", "", "{\"useDefaultCheckInRadius\": true}")).hasStatusOk();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"useDefaultCheckInRadius\": false}", "{\"useDefaultCheckInRadius\": null}", "{}"})
+    void shouldKeepOwnRadiusWhenDefaultIsNotRequested(String json) {
+        assertThat(patch("SUPERVISOR", "", "{\"checkInRadiusMeters\": 300, \"useDefaultCheckInRadius\": false}"))
+                .hasStatusOk();
+
+        assertThat(patch("SUPERVISOR", "", json)).hasStatusOk();
+
+        assertThat(reload().getCheckInRadiusMeters()).isEqualTo(300);
+    }
+
+    @Test
+    void shouldRejectOwnAndDefaultRadiusTogether() {
+        MvcTestResult result = patch("SUPERVISOR", "",
+                "{\"name\": \"Empório\", \"checkInRadiusMeters\": 300, \"useDefaultCheckInRadius\": true}");
+
+        assertFieldError(result, "useDefaultCheckInRadius");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message")
+                .isEqualTo("não pode ser verdadeiro junto com um raio em checkInRadiusMeters");
+        assertThat(reload()).extracting(Store::getName, Store::getCheckInRadiusMeters)
+                .containsExactly("Mercado Paulista", null);
+    }
+
     @ParameterizedTest
     @CsvSource({"latitude, longitude", "longitude, latitude"})
     void shouldRejectSingleCoordinatePointingToTheMissingOne(String sent, String missing) {

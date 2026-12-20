@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import br.com.zeneto.api.config.CheckInProperties;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.store.domain.Store;
@@ -40,7 +41,8 @@ class StoreServiceTest {
 
     @BeforeEach
     void setUp() {
-        storeService = new StoreService(storeRepository, new StoreMapper(), visitCanceler, Clock.fixed(NOW, ZoneOffset.UTC));
+        storeService = new StoreService(storeRepository, new StoreMapper(new CheckInProperties(120)), visitCanceler,
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -52,7 +54,7 @@ class StoreServiceTest {
                 200));
 
         assertThat(response).isEqualTo(new StoreResponse(null, "Mercado Paulista", "Avenida Paulista, 1578",
-                "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881, 200, true, NOW));
+                "São Paulo", BrazilianState.SP, "Centro", -23.561414, -46.655881, 200, 200, true, NOW));
     }
 
     @Test
@@ -86,14 +88,27 @@ class StoreServiceTest {
         UUID id = existingStore(true);
 
         StoreResponse renamed = storeService.update(id,
-                new UpdateStoreRequest("Empório", null, null, null, null, null, null, 300));
+                new UpdateStoreRequest("Empório", null, null, null, null, null, null, 300, null));
         StoreResponse relocated = storeService.update(id,
-                new UpdateStoreRequest(null, null, null, null, null, 10.0, 20.0, null));
+                new UpdateStoreRequest(null, null, null, null, null, 10.0, 20.0, null, false));
 
         assertThat(renamed).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
-                BrazilianState.SP, "Centro", 0, 0, 300, true, NOW));
+                BrazilianState.SP, "Centro", 0, 0, 300, 300, true, NOW));
         assertThat(relocated).isEqualTo(new StoreResponse(null, "Empório", "Rua A, 1", "São Paulo",
-                BrazilianState.SP, "Centro", 10, 20, 300, true, NOW));
+                BrazilianState.SP, "Centro", 10, 20, 300, 300, true, NOW));
+    }
+
+    @Test
+    void shouldReturnToDefaultRadiusOnlyWhenRequested() {
+        UUID id = existingStore(true);
+        storeService.update(id, new UpdateStoreRequest(null, null, null, null, null, null, null, 300, null));
+
+        StoreResponse response = storeService.update(id,
+                new UpdateStoreRequest(null, null, null, null, null, null, null, null, true));
+
+        assertThat(response.checkInRadiusMeters()).isNull();
+        assertThat(response.effectiveCheckInRadiusMeters()).isEqualTo(120);
+        assertThat(response.name()).isEqualTo("Mercado");
     }
 
     @Test
