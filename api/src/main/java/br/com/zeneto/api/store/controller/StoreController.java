@@ -1,21 +1,38 @@
 package br.com.zeneto.api.store.controller;
 
+import br.com.zeneto.api.shared.validation.NoControlCharacters;
+import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
+import br.com.zeneto.api.store.dto.StoreFilter;
 import br.com.zeneto.api.store.dto.StoreResponse;
 import br.com.zeneto.api.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.util.Set;
+import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -28,6 +45,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class StoreController {
 
     static final String PROBLEM_JSON = "application/problem+json";
+
+    private static final Set<String> ROLES_THAT_VIEW_INACTIVE = Set.of("ROLE_ADMIN", "ROLE_SUPERVISOR");
 
     private final StoreService storeService;
 
@@ -58,5 +77,50 @@ public class StoreController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista lojas com paginação e filtros",
+            description = "Por padrão, somente lojas ativas. Filtros opcionais e combináveis; cidade e região "
+                    + "exigem o nome completo, ignoram maiúsculas e consideram acentos. Para PROMOTER, o filtro "
+                    + "active é ignorado: ele vê apenas lojas ativas. Ordenação por name, city, state, region ou "
+                    + "createdAt. Padrão: 20 por página (máx. 100), por nome.")
+    @ApiResponse(responseCode = "200", description = "Página de lojas")
+    @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public PagedModel<StoreResponse> list(
+            @Parameter(description = "Nome completo da cidade", example = "São Paulo")
+            @RequestParam(required = false) @Size(max = 100) @NoControlCharacters String city,
+            @Parameter(description = "Nome completo da região", example = "Centro")
+            @RequestParam(required = false) @Size(max = 60) @NoControlCharacters String region,
+            @Parameter(description = "false para listar somente as inativas")
+            @RequestParam(required = false) Boolean active,
+            @ParameterObject @SortableBy({"name", "city", "state", "region", "createdAt"})
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
+            Pageable pageable,
+            @Parameter(hidden = true) Authentication authentication) {
+        return new PagedModel<>(storeService.findAll(
+                new StoreFilter(city, region, active), canViewInactive(authentication), pageable));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulta uma loja pelo id", description = "Para PROMOTER, uma loja inativa responde 404.")
+    @ApiResponse(responseCode = "200", description = "Loja encontrada")
+    @ApiResponse(responseCode = "404", description = "Loja não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
+                            "status":404,"detail":"Loja não encontrada.",\
+                            "instance":"/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public StoreResponse findById(@PathVariable UUID id, @Parameter(hidden = true) Authentication authentication) {
+        return storeService.findById(id, canViewInactive(authentication));
+    }
+
+    /** Lista de quem pode, e não de quem não pode: um perfil novo nasce sem acesso às inativas. */
+    private static boolean canViewInactive(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(ROLES_THAT_VIEW_INACTIVE::contains);
     }
 }

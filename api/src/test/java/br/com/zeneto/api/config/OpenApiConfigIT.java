@@ -65,5 +65,7 @@ class OpenApiConfigIT {
         // O id do usuário autenticado vem do token e não pode aparecer como parâmetro
         assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/users/{id}/deactivate'].patch.parameters[*].name")
                 .asArray().containsExactly("id");
+        assertThat(result).bodyJson().extractingPath("$.paths['/api/v1/stores'].get.parameters[*].name").asArray()
+                .containsExactlyInAnyOrder("city", "region", "active", "page", "size", "sort");
     }
 }
