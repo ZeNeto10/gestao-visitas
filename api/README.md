@@ -241,6 +241,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
 - Nome de quem cancelou ou marcou como não realizada no detalhe da visita. Hoje a resposta traz só o id, em `dismissal.byId`.
 - Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
+- Distância calculada no check-in (`checkInDistanceMeters`), guardada junto com essa cópia do endereço, para auditoria. O detalhe da visita no painel deixaria de calcular a distância com a posição atual da loja.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
