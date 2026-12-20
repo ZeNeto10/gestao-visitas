@@ -25,4 +25,17 @@ class OperationCalendarTest {
 
         assertThat(calendar.today()).isEqualTo(expected);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+        "2026-12-21T02:59:59Z, 2026-12-14", // ainda domingo em São Paulo, segunda em UTC
+        "2026-12-21T03:00:00Z, 2026-12-21", // segunda-feira em São Paulo
+        "2027-01-01T12:00:00Z, 2026-12-28"  // semana que atravessa o ano
+    })
+    void shouldStartWeekOnMondayInOperationZone(Instant now, LocalDate expected) {
+        OperationCalendar calendar =
+                new OperationCalendar(Clock.fixed(now, ZoneOffset.UTC), ZoneId.of("America/Sao_Paulo"));
+
+        assertThat(calendar.startOfWeek()).isEqualTo(expected);
+    }
 }

@@ -20,6 +20,7 @@ import br.com.zeneto.api.visit.repository.VisitRepository;
 import br.com.zeneto.api.visit.repository.VisitSpecifications;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -94,6 +95,23 @@ public class VisitService {
                 VisitSpecifications.storeIs(filter.storeId()),
                 VisitSpecifications.statusIs(filter.status()));
         return visitRepository.findAll(specification, StableOrder.of(pageable)).map(visitMapper::toSummary);
+    }
+
+    /** Visitas do promotor na data de hoje, no fuso da operação. */
+    public Page<VisitSummaryResponse> findToday(UUID promoterId, Pageable pageable) {
+        LocalDate today = calendar.today();
+        return findOwnBetween(today, today, promoterId, pageable);
+    }
+
+    /** Visitas do promotor na semana atual, de segunda a domingo, incluindo os dias que já passaram. */
+    public Page<VisitSummaryResponse> findCurrentWeek(UUID promoterId, Pageable pageable) {
+        LocalDate monday = calendar.startOfWeek();
+        return findOwnBetween(monday, monday.plusDays(6), promoterId, pageable);
+    }
+
+    private Page<VisitSummaryResponse> findOwnBetween(LocalDate from, LocalDate to, UUID promoterId,
+            Pageable pageable) {
+        return findAll(new VisitFilter(from, to, promoterId, null, null), promoterId, false, pageable);
     }
 
     /**
