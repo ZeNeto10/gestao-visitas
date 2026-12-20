@@ -3,7 +3,7 @@
 # podem ser sobrescritos por variáveis de ambiente.
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/gestao_visitas}
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/gestao_visitas}
     username: ${DB_USERNAME:gestao_visitas}
     password: ${DB_PASSWORD:gestao_visitas}
     hikari:
