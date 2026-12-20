@@ -5,9 +5,14 @@ package br.com.zeneto.api.shared.exception;
  * Mapeada para {@code 422 Unprocessable Entity}.
  * A mensagem é exibida ao usuário e deve estar em português.
  */
-public class BusinessRuleException extends RuntimeException {
+public class BusinessRuleException extends DomainException {
 
     public BusinessRuleException(String message) {
         super(message);
+    }
+
+    /** Recusa causada por um campo da requisição. */
+    public BusinessRuleException(String field, String message) {
+        super(field, message);
     }
 }

@@ -111,7 +111,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /visits/{id}/cancel`, `/miss` | Cancela ou marca como não realizada | SUPERVISOR |
 | `PATCH /visits/{id}/close` | Encerra uma visita sem check-out | SUPERVISOR |
 
-As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. Um check-in recusado, por exemplo, informa a distância até a loja:
+As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. As recusas do agendamento também indicam o campo que as causou. Um check-in recusado, por exemplo, informa a distância até a loja:
 
 ![Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja](../docs/images/swagger-check-in.png)
 
@@ -245,4 +245,5 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
 - Tempo limite para esperar um bloqueio no banco, para que uma transação lenta não segure as demais.
+- Código estável por regra de erro (ex.: `visit.scheduledDate.past`), para o painel reagir a erros específicos sem depender do texto e para facilitar traduções.
 - Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.

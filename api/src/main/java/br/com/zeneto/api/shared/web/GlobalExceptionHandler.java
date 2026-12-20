@@ -2,6 +2,7 @@ package br.com.zeneto.api.shared.web;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ConflictException;
+import br.com.zeneto.api.shared.exception.DomainException;
 import br.com.zeneto.api.shared.exception.ForbiddenActionException;
 import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
 import br.com.zeneto.api.shared.exception.PageOutOfRangeException;
@@ -53,8 +54,8 @@ import tools.jackson.databind.exc.MismatchedInputException;
  * Tradução global de exceções para respostas RFC 7807 ({@link ProblemDetail}).
  *
  * <p>Toda resposta de erro contém {@code type}, {@code title}, {@code status}, {@code detail},
- * {@code instance} e a propriedade {@code timestamp} (UTC). Erros de validação incluem
- * {@code errors}: lista de {@link FieldViolation}.
+ * {@code instance} e a propriedade {@code timestamp} (UTC). Erros de validação, e as
+ * recusas do domínio causadas por um campo, incluem {@code errors}: lista de {@link FieldViolation}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -168,13 +169,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
-        return withInstance(problem(HttpStatus.NOT_FOUND, "resource-not-found", "Recurso não encontrado",
-                ex.getMessage()), request);
+        return withInstance(domainProblem(HttpStatus.NOT_FOUND, "resource-not-found", "Recurso não encontrado", ex),
+                request);
     }
 
     @ExceptionHandler(ConflictException.class)
     ProblemDetail handleConflict(ConflictException ex, HttpServletRequest request) {
-        return withInstance(problem(HttpStatus.CONFLICT, "conflict", "Conflito", ex.getMessage()), request);
+        return withInstance(domainProblem(HttpStatus.CONFLICT, "conflict", "Conflito", ex), request);
     }
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
@@ -189,8 +190,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(BusinessRuleException.class)
     ProblemDetail handleBusinessRule(BusinessRuleException ex, HttpServletRequest request) {
-        return withInstance(problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule-violation",
-                "Regra de negócio violada", ex.getMessage()), request);
+        return withInstance(domainProblem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule-violation",
+                "Regra de negócio violada", ex), request);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
@@ -245,6 +246,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problemDetail = problem(HttpStatus.BAD_REQUEST, "validation-error",
                 "Dados inválidos", VALIDATION_DETAIL);
         problemDetail.setProperty("errors", errors);
+        return problemDetail;
+    }
+
+    /** Só traz {@code errors} quando a recusa vem de um campo da requisição. */
+    private ProblemDetail domainProblem(HttpStatus status, String type, String title, DomainException ex) {
+        ProblemDetail problemDetail = problem(status, type, title, ex.getMessage());
+        ex.getField().ifPresent(field ->
+                problemDetail.setProperty("errors", List.of(new FieldViolation(field, ex.getMessage()))));
         return problemDetail;
     }
 

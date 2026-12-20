@@ -67,23 +67,23 @@ public class VisitService {
     public VisitResponse schedule(ScheduleVisitRequest request, UUID supervisorId) {
         // Bloqueios: uma desativação simultânea espera este agendamento, e então cancela a visita criada aqui
         Store store = storeRepository.findByIdForShare(request.storeId())
-                .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("storeId", STORE_NOT_FOUND));
         User promoter = userRepository.findByIdForShare(request.promoterId())
-                .orElseThrow(() -> new ResourceNotFoundException(PROMOTER_NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("promoterId", PROMOTER_NOT_FOUND));
         User supervisor = getSupervisor(supervisorId);
         Visit visit = Visit.schedule(store, promoter, supervisor, request.scheduledDate(), request.notes(),
                 request.checklist(), calendar.today(), Instant.now(clock));
 
         if (visitRepository.existsByPromoterIdAndStoreIdAndScheduledDateAndStatusIn(request.promoterId(),
                 request.storeId(), request.scheduledDate(), VisitStatus.BLOCKING_NEW_VISIT)) {
-            throw new ConflictException(VISIT_ALREADY_SCHEDULED);
+            throw new ConflictException("scheduledDate", VISIT_ALREADY_SCHEDULED);
         }
         try {
             return visitMapper.toResponse(visitRepository.saveAndFlush(visit));
         } catch (DataIntegrityViolationException ex) {
             // Agendamentos simultâneos passam pela consulta acima: o índice único decide.
             if (ConstraintViolations.isViolationOf(ex, UNIQUE_VISIT_CONSTRAINT)) {
-                throw new ConflictException(VISIT_ALREADY_SCHEDULED);
+                throw new ConflictException("scheduledDate", VISIT_ALREADY_SCHEDULED);
             }
             throw ex;
         }

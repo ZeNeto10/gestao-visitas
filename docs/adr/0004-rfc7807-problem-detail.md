@@ -30,7 +30,7 @@ A RFC 7807 foi substituída pela **RFC 9457**, que mantém o mesmo formato e o m
 - **O campo `type` usa URN** (`urn:gestao-visitas:problem:<slug>`): é um identificador estável e legível por máquina, que o cliente pode usar em `switch`, sem depender de um domínio HTTP que o projeto não tem. Se houver documentação pública de erros no futuro, a migração para URL é aditiva.
 - **`timestamp` em UTC (ISO-8601)**, obtido do `Clock` injetado. É determinístico nos testes e consistente com o restante da API.
 - **`instance`** é preenchido com o path da requisição, para correlacionar com os logs.
-- **`errors[{field, message}]`** lista os campos inválidos.
+- **`errors[{field, message}]`** lista os campos inválidos. Também aparece nos erros 404, 409 e 422 quando a recusa vem de um campo da requisição, como a data passada no agendamento. Nesse caso, `message` repete o `detail`, e o cliente pode mostrar o erro junto do campo sem interpretar o texto. A exceção de domínio informa o campo; sem ele, a resposta não traz `errors`.
 
 **Mapeamento:**
 
@@ -45,10 +45,10 @@ A RFC 7807 foi substituída pela **RFC 9457**, que mantém o mesmo formato e o m
 | `AuthenticationException` (token ausente, inválido ou expirado) | 401 | `unauthenticated` |
 | `AccessDeniedException` (perfil sem permissão) | 403 | `access-denied` |
 | `ForbiddenActionException` (usuário desativado ou que mudou de perfil depois da emissão do token) | 403 | `access-denied` |
-| `ResourceNotFoundException` | 404 | `resource-not-found` |
-| `ConflictException` | 409 | `conflict` |
+| `ResourceNotFoundException` | 404 | `resource-not-found` (com `errors`, se a causa for um campo) |
+| `ConflictException` | 409 | `conflict` (com `errors`, se a causa for um campo) |
 | `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |
-| `BusinessRuleException` (inclui transição de estado inválida) | 422 | `business-rule-violation` |
+| `BusinessRuleException` (inclui transição de estado inválida) | 422 | `business-rule-violation` (com `errors`, se a causa for um campo) |
 | `TooManyRequestsException` (limite de senhas incorretas, no login e na troca de senha) | 429 | `too-many-requests` (com o header `Retry-After`) |
 | Qualquer outra exceção | 500 | `internal-error` |
 
