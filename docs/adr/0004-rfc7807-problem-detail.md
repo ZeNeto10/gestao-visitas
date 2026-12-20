@@ -11,6 +11,8 @@ A API é consumida por um painel React e por clientes de campo. Esses clientes p
 
 Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), produzidas pela classe `ProblemDetail` do Spring em um único `@RestControllerAdvice`: `shared/web/GlobalExceptionHandler`, que estende `ResponseEntityExceptionHandler`.
 
+A RFC 7807 foi substituída pela **RFC 9457**, que mantém o mesmo formato e o mesmo media type. O projeto usa o nome antigo, ainda o mais conhecido; as respostas atendem às duas.
+
 **Formato:**
 
 ```json
@@ -35,16 +37,19 @@ Todas as respostas de erro seguem a **RFC 7807** (`application/problem+json`), p
 | Origem | Status | `type` (slug) |
 |---|---|---|
 | `MethodArgumentNotValidException`, `HandlerMethodValidationException`, `ConstraintViolationException` | 400 | `validation-error` (com `errors`) |
+| `PageOutOfRangeException` (página além do limite) e `PropertyReferenceException` (ordenação por campo inexistente) | 400 | `validation-error` (com `errors`) |
 | `HttpMessageNotReadableException` com valor incompatível em um campo (ex.: enum inválido) | 400 | `validation-error` (com `errors` e, em enums, os valores aceitos) |
 | `HttpMessageNotReadableException` (JSON ausente ou malformado) | 400 | `malformed-request` |
 | `RequestRejectedException` (URL recusada pelo firewall do Spring Security) | 400 | `malformed-request` |
 | `InvalidCredentialsException` (login) | 401 | `invalid-credentials` |
 | `AuthenticationException` (token ausente, inválido ou expirado) | 401 | `unauthenticated` |
 | `AccessDeniedException` (perfil sem permissão) | 403 | `access-denied` |
+| `ForbiddenActionException` (usuário desativado ou que mudou de perfil depois da emissão do token) | 403 | `access-denied` |
 | `ResourceNotFoundException` | 404 | `resource-not-found` |
 | `ConflictException` | 409 | `conflict` |
 | `ObjectOptimisticLockingFailureException` | 409 | `concurrent-update` |
 | `BusinessRuleException` (inclui transição de estado inválida) | 422 | `business-rule-violation` |
+| `TooManyRequestsException` (limite de tentativas de login) | 429 | `too-many-requests` (com o header `Retry-After`) |
 | Qualquer outra exceção | 500 | `internal-error` |
 
 - **O 409 de optimistic locking** (`@Version` em `Visit`) informa que o recurso foi alterado por outra requisição e orienta recarregar e tentar de novo. Fica separado do `conflict` genérico porque a ação esperada do cliente é diferente.

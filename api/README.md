@@ -125,6 +125,7 @@ stateDiagram-v2
 - **Checklist e check-out:** só com a visita em andamento. Itens pendentes não impedem o check-out, mas ficam registrados na visita.
 - **Cancelamento e não realização:** só antes do check-in. Cancelar exige motivo; marcar como não realizada só vale a partir da data agendada.
 - **Desativação:** desativar uma loja ou um promotor cancela as visitas agendadas de hoje em diante, na mesma transação.
+- **Gestão de usuários:** exige um ADMIN ativo, conferido no banco. Ninguém desativa a si mesmo nem muda o próprio perfil, então sempre resta um ADMIN ativo, mesmo com requisições simultâneas.
 - **Fuso horário:** as regras de "dia" usam o fuso da operação (`America/Sao_Paulo` por padrão). Os horários são gravados em UTC.
 
 A lista completa está no [backlog](../docs/BACKLOG.md#regras-de-negócio).
@@ -202,7 +203,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **602 testes** (212 unitários e 390 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **615 testes** (215 unitários e 400 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 
@@ -221,4 +222,5 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.
+- Tempo limite para esperar um bloqueio no banco, para que uma transação lenta não segure as demais.
 - Horário da visita no agendamento, que hoje só tem data. Também ajudaria a previsão de risco.

@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Os ids das entidades aparecem nas URLs (`/api/v1/users/{id}`), no header `Location` e nas respostas. No JWT, o id do usuário será o `sub` (S1.2). Eles também são a chave primária no PostgreSQL e o alvo das chaves estrangeiras de visitas e checklist.
+Os ids das entidades aparecem nas URLs (`/api/v1/users/{id}`), no header `Location` e nas respostas. No JWT, o id do usuário é o `sub`. Eles também são a chave primária no PostgreSQL e o alvo das chaves estrangeiras de visitas e checklist.
 
 O identificador precisa, portanto:
 

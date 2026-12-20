@@ -10,6 +10,20 @@ Empresas com promotores em campo precisam saber se cada visita aconteceu de fato
 
 > **Em desenvolvimento.** A API já cobre todo o ciclo da visita. O painel web e o serviço de ML vêm depois.
 
+**Stack da API:** Java 25, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, PostgreSQL 16, Flyway, Testcontainers, Docker e GitHub Actions.
+
+## Destaques técnicos
+
+- **Presença validada no servidor.** O check-in calcula a distância até a loja e só é aceito dentro do raio dela. Se for recusado, a resposta diz a que distância o promotor está.
+- **Regras que valem com requisições simultâneas.** Os testes de concorrência usam transações reais no PostgreSQL: uma só termina depois que a outra está comprovadamente esperando ([ADR 0008](docs/adr/0008-concurrency-control.md)).
+- **Segurança além do login.** JWT assinado com RS256, limite de tentativas de login e conferência no banco antes das ações críticas, porque um token continua válido depois da desativação ([ADR 0006](docs/adr/0006-jwt-stateless-auth.md)).
+- **Mais de 600 testes, com 100% de cobertura** de linhas e branches no código medido. O ArchUnit também falha o build se uma funcionalidade depender de outra que não deveria.
+- **Swagger conferido por testes.** Cada erro documentado tem um exemplo completo, e boa parte deles é comparada com a resposta real da API.
+
+Um check-in recusado a 250 m da loja:
+
+<img src="docs/images/swagger-check-in.png" width="640" alt="Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja">
+
 ## Como as partes se encaixam
 
 ```mermaid

@@ -28,7 +28,7 @@
         <!-- Preenchido pelo JaCoCo; vazio garante que @{argLine} sempre resolva -->
         <argLine/>
 
-        <!-- Cobertura mínima geral (CLAUDE.md) -->
+        <!-- Cobertura mínima de linhas: geral e das regras de negócio (pacotes domain) -->
         <jacoco.minimum.line.coverage>0.80</jacoco.minimum.line.coverage>
         <jacoco.minimum.domain.coverage>1.00</jacoco.minimum.domain.coverage>
     </properties>

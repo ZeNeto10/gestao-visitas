@@ -8,7 +8,7 @@
 - Promotores realizarem check-in (com validação geográfica), preencherem checklist e fazerem check-out;
 - Supervisores acompanharem a execução das visitas.
 
-**Contexto do monorepo:** A API (`api/`) integra um produto com painel web (React) e serviço de previsão de risco de visitas (Python/ML). Nesta fase, construa apenas a API deixando a porta de integração com ML preparada (Sprint 5).
+**Contexto do monorepo:** A API (`api/`) integra um produto com painel web (React) e serviço de previsão de risco de visitas (Python/ML). O escopo atual é só a API, com a porta de integração com ML preparada (Sprint 5).
 
 **Perfis:**
 - **ADMIN:** gerencia usuários.
@@ -47,6 +47,7 @@
 11. Uma visita só pode ser agendada com até 1 ano de antecedência, contado a partir de hoje (`422`).
 12. Só visitas `SCHEDULED` podem ser canceladas, com motivo obrigatório, ou marcadas como não realizadas, com motivo opcional e somente a partir da data agendada (`422`). Visitas `IN_PROGRESS` não podem ser canceladas: o check-in aconteceu de fato e esse histórico será usado pelo serviço de ML.
 13. Desativar uma loja ou um promotor, ou mudar o perfil do promotor, cancela na mesma transação as visitas `SCHEDULED` de hoje em diante, com motivo iniciado por "Cancelamento automático:". As atrasadas continuam `SCHEDULED`, e reativar não restaura visitas canceladas.
+14. Cadastrar, alterar, desativar e reativar usuários exige um ADMIN ativo, conferido no banco (`403`). Como ninguém desativa a si mesmo nem muda o próprio perfil (`422`), sempre resta um ADMIN ativo, mesmo com requisições simultâneas (ADR 0006).
 
 ---
 
@@ -163,6 +164,28 @@ Ordem: S5.5, S5.2, S5.1, S5.6, S5.3 e S5.4.
   - Usa o IP da conexão. O README explica que, atrás de um proxy, a confiança no `X-Forwarded-For` precisa ser configurada explicitamente.
   - Contagem em memória (Caffeine), com a limitação para múltiplas instâncias registrada em `docs/adr/0010-login-rate-limiting.md`.
 
+### Revisão antes da publicação (v0.9.0)
+Ajustes encontrados na revisão completa do projeto:
+
+- Gestão de usuários só por um ADMIN ativo, sem risco de a plataforma ficar sem nenhum (regra 14), e log de quem alterou quem, só com os ids.
+- Quebras de linha normalizadas com `.gitattributes` e `.gitignore` ampliado.
+- CI também na `develop` e com disparo manual.
+- README, ADRs e backlog revisados.
+
+### Sprint 6 — Senhas e Versão 1.0.0
+- **S6.1** Como usuário autenticado, quero trocar a minha senha informando a atual.
+  - `PATCH /api/v1/auth/password`, para qualquer perfil ativo, retorna `204`. A nova senha segue as regras do cadastro.
+  - Senha atual incorreta retorna `422` e conta no limite de tentativas (S5.6).
+  - Tokens já emitidos continuam válidos até expirar (ADR 0006).
+- **S6.2** Como ADMIN, quero redefinir a senha de outro usuário.
+  - `PATCH /api/v1/users/{id}/password` retorna `204`. Para a própria senha, `422`: vale a S6.1.
+  - O log registra quem redefiniu e de quem, nunca a senha.
+- **S6.3** Adicionar a licença MIT na raiz e mencioná-la no README e no `pom.xml`.
+- **S6.4** Definir a versão 1.0.0 no `pom.xml` e criar o `CHANGELOG.md`.
+
+### Etapa futura — Deploy público
+- Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
+
 ---
 
 ## 5. Estratégia de Testes
@@ -176,4 +199,3 @@ Ordem: S5.5, S5.2, S5.1, S5.6, S5.3 e S5.4.
 
 ## 6. Tarefas Futuras (pós-MVP)
 - **CORS configurável por ambiente (no início do painel React):** origens permitidas por variável de ambiente. Hoje o navegador bloqueia chamadas de outro domínio.
-- **Perfil `demo` para o deploy do portfólio:** Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. O Swagger é público somente no perfil `dev` (S1.3) e o seed é exclusivo dele (S1.4).
