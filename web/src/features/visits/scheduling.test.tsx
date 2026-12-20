@@ -6,7 +6,7 @@ import { pageOf } from '@/test/page'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { problem, signInAs } from '@/test/session'
-import { MARIA, MERCADO, visit } from '@/test/visits'
+import { MARIA, MERCADO, PEDRO, visit } from '@/test/visits'
 
 const VISITS = '/api/v1/visits'
 
@@ -41,6 +41,8 @@ async function fillRequired() {
   fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-21' } })
 }
 
+/** A lista de opções tem o mesmo nome do campo. */
+const field = (label: string) => screen.getByLabelText(label, { selector: 'input' })
 const submit = () => userEvent.click(screen.getByRole('button', { name: 'Agendar visita' }))
 const addItem = () => userEvent.click(screen.getByRole('button', { name: 'Adicionar item' }))
 
@@ -144,6 +146,67 @@ describe('refused scheduling', () => {
     expect(screen.getByRole('combobox', { name: 'Loja' })).toHaveValue('Mercado Aurora')
     expect(screen.getByRole('combobox', { name: 'Promotor' })).toHaveValue('Maria Souza')
     expect(screen.getByLabelText('Item 1')).toHaveValue('Primeiro')
+  })
+
+  it.each([
+    [422, 'scheduledDate', 'Data', 'A visita não pode ser agendada para uma data passada.'],
+    [422, 'scheduledDate', 'Data', 'A visita só pode ser agendada com até 1 ano de antecedência.'],
+    [409, 'scheduledDate', 'Data', 'Este promotor já tem uma visita a esta loja nesta data.'],
+    [422, 'storeId', 'Loja', 'A loja está inativa e não pode receber visitas.'],
+    [404, 'storeId', 'Loja', 'Loja não encontrada.'],
+    [
+      422,
+      'promoterId',
+      'Promotor',
+      'A visita só pode ser agendada para um usuário ativo com perfil de promotor.',
+    ],
+    [404, 'promoterId', 'Promotor', 'Promotor não encontrado.'],
+  ])('shows a %i about %s in the field "%s": %s', async (status, name, label, message) => {
+    refuse(() =>
+      problem(status, 'business-rule-violation', message, { errors: [{ field: name, message }] }),
+    )
+    const { address } = renderApp('/visitas/nova')
+    await fillRequired()
+    await userEvent.type(screen.getByLabelText('Observações'), 'Levar catálogo')
+    await addItem()
+    await userEvent.keyboard('Fotografar')
+    await submit()
+
+    await waitFor(() => {
+      expect(field(label)).toHaveAccessibleDescription(message)
+    })
+    expect(field(label)).toBeInvalid()
+    expect(field(label)).toHaveFocus()
+    // Só junto do campo, sem repetir perto do botão
+    expect(screen.getAllByText(message)).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    expect(address()).toBe('/visitas/nova')
+    expect(field('Loja')).toHaveValue('Mercado Aurora')
+    expect(field('Promotor')).toHaveValue('Maria Souza')
+    expect(screen.getByLabelText('Data')).toHaveValue('2026-12-21')
+    expect(screen.getByLabelText('Observações')).toHaveValue('Levar catálogo')
+    expect(screen.getByLabelText('Item 1')).toHaveValue('Fotografar')
+  })
+
+  it('can be sent again after a conflict solved in another field', async () => {
+    const message = 'Este promotor já tem uma visita a esta loja nesta data.'
+    refuse(() =>
+      problem(409, 'conflict', message, { errors: [{ field: 'scheduledDate', message }] }),
+    )
+    renderApp('/visitas/nova')
+    await fillRequired()
+    await submit()
+    expect(await screen.findByText(message)).toBeVisible()
+
+    const bodies = accept()
+    server.use(http.get('/api/v1/promoters', () => pageOf([PEDRO])))
+    await userEvent.clear(field('Promotor'))
+    await choose('Promotor', 'pedro', new RegExp(PEDRO.name))
+    await submit()
+
+    expect(await screen.findByText(/Visita agendada/)).toBeVisible()
+    expect(bodies).toEqual([expect.objectContaining({ promoterId: PEDRO.id })])
   })
 
   it('shows near the button what belongs to no field', async () => {
