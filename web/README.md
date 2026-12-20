@@ -46,6 +46,8 @@ Cada tela é baixada só quando alguém com permissão a abre (`src/app/lazyPage
 
 O cadastro e a edição de lojas mostram a posição e o raio de check-in em um mapa do Leaflet. Ele é um apoio: tudo também se faz pelos campos, inclusive por teclado, e a tela continua funcionando se o mapa não carregar.
 
+O raio padrão e os limites do raio por loja vêm de `GET /api/v1/settings/check-in`. Se essa consulta falhar, o círculo não aparece, e quem confere o raio é a API, ao salvar.
+
 As imagens vêm dos servidores públicos do OpenStreetMap, sem chave de acesso. O navegador de quem abre a tela faz pedidos a eles, que veem o endereço IP e a região do mapa consultada. O uso desses servidores tem [limites](https://operations.osmfoundation.org/policies/tiles/), e a atribuição no canto do mapa é obrigatória.
 
 ## Comunicação com a API

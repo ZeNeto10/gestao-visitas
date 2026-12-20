@@ -56,7 +56,8 @@ public class SecurityConfig {
                         // Encaminhamento interno para /error: sem isso, o erro original viraria 401
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/promoters/**").hasAnyRole("ADMIN", "SUPERVISOR")
+                        .requestMatchers("/api/v1/promoters/**", "/api/v1/settings/**")
+                                .hasAnyRole("ADMIN", "SUPERVISOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/stores/**").authenticated()
                         .requestMatchers("/api/v1/stores/**").hasRole("SUPERVISOR")
                         .requestMatchers("/api/v1/visits/me/**").hasRole("PROMOTER")

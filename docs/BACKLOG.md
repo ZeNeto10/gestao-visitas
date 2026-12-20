@@ -209,6 +209,7 @@ Ajustes encontrados na revisão completa do projeto:
 - **S8.1.1** API: os filtros de cidade e região em `GET /api/v1/stores` deixam de diferenciar acentos, como já acontece com as maiúsculas. Continuam exigindo o nome completo.
 - **S8.2** Aviso 5 minutos antes de a sessão expirar, sem bloquear a tela.
 - **S8.3** Lojas, cadastro e edição: raio próprio ou padrão, desativação (mostrando quantas visitas foram canceladas) e reativação. Mapa com a localização e a atribuição do OpenStreetMap; a tela funciona sem ele.
+- **S8.3.1** API: `GET /api/v1/settings/check-in`, para SUPERVISOR e ADMIN, com o raio de check-in padrão e os limites do raio por loja. O painel passa a usar esses valores no mapa e na validação.
 - **S8.4** Visitas, consulta: listagem com filtros (período, promotor, loja e situação) e paginação, com a opção de incluir promotores inativos.
 - **S8.5** Agendamento com loja, promotor, data, observações e checklist, com as mensagens de erro da API.
 - **S8.6** Detalhe da visita: dados, linha do tempo, checklist, pendências e ações (cancelar, marcar como não realizada e encerrar).

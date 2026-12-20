@@ -71,9 +71,6 @@ function StoreEditor({ store, onSaved }: { store: Store; onSaved: (message: stri
   return (
     <StoreForm
       values={toFormValues(saved)}
-      {...(saved.checkInRadiusMeters === null && {
-        defaultRadius: saved.effectiveCheckInRadiusMeters,
-      })}
       submitLabel="Salvar alterações"
       pending={update.isPending}
       error={update.error}

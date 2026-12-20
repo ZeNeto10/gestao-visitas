@@ -1,17 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, type ComponentProps } from 'react'
+import { useEffect, useMemo, type ComponentProps } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { LazyStoreMap } from '@/features/stores/LazyStoreMap'
 import { maxLength } from '@/features/stores/storeSearch'
 import {
   parseCoordinate,
   parseRadius,
-  radiusLimits,
   states,
   storeSchema,
   type StoreData,
   type StoreFormValues,
 } from '@/features/stores/storeFields'
+import { useCheckInSettings, type CheckInSettings } from '@/features/stores/useCheckInSettings'
 import type { ApiError } from '@/shared/api/errors'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
@@ -21,8 +21,6 @@ import { TextField } from '@/shared/ui/TextField'
 interface StoreFormProps {
   /** Ao mudar, por exemplo depois de salvar, os campos passam a mostrar os novos valores. */
   values: StoreFormValues
-  /** Raio padrão da API, em metros, quando já é conhecido. */
-  defaultRadius?: number
   submitLabel: string
   pending: boolean
   error: ApiError | null
@@ -34,16 +32,11 @@ const stateOptions = [
   ...states.map((state) => ({ value: state, label: state })),
 ]
 
-export function StoreForm({
-  values,
-  defaultRadius,
-  submitLabel,
-  pending,
-  error,
-  onSubmit,
-}: StoreFormProps) {
+export function StoreForm({ values, submitLabel, pending, error, onSubmit }: StoreFormProps) {
+  const { data: settings, isError: settingsFailed } = useCheckInSettings()
+  const resolver = useMemo(() => zodResolver(storeSchema(settings)), [settings])
   const form = useForm<StoreFormValues, unknown, StoreData>({
-    resolver: zodResolver(storeSchema),
+    resolver,
     values,
   })
   const { register, setError, setValue, control } = form
@@ -66,7 +59,11 @@ export function StoreForm({
   const latitude = parseCoordinate(latitudeText, 90)
   const longitude = parseCoordinate(longitudeText, 180)
   const position = latitude === null || longitude === null ? null : { latitude, longitude }
-  const radius = radiusMode === 'own' ? parseRadius(ownRadius) : (defaultRadius ?? null)
+  const radius = settings
+    ? radiusMode === 'own'
+      ? parseRadius(ownRadius, settings)
+      : settings.defaultRadiusMeters
+    : null
 
   return (
     <form
@@ -129,7 +126,7 @@ export function StoreForm({
         <fieldset>
           <legend className="mb-1.5 font-medium">Raio de check-in</legend>
           <RadioOption value="default" {...register('radiusMode')}>
-            {defaultRadius === undefined ? 'Padrão' : `Padrão (${String(defaultRadius)} m)`}
+            {settings ? `Padrão (${String(settings.defaultRadiusMeters)} m)` : 'Padrão'}
           </RadioOption>
           <RadioOption value="own" {...register('radiusMode')}>
             Próprio desta loja
@@ -140,7 +137,9 @@ export function StoreForm({
                 label="Raio em metros"
                 inputMode="numeric"
                 autoComplete="off"
-                hint={`De ${String(radiusLimits.min)} a ${String(radiusLimits.max)}.`}
+                {...(settings && {
+                  hint: `De ${String(settings.minRadiusMeters)} a ${String(settings.maxRadiusMeters)}.`,
+                })}
                 error={errors.checkInRadiusMeters?.message}
                 {...register('checkInRadiusMeters')}
               />
@@ -163,7 +162,9 @@ export function StoreForm({
             setValue('longitude', String(chosen.longitude), options)
           }}
         />
-        <p className="mt-2 text-ink-muted">{describeArea(position !== null, radiusMode, radius)}</p>
+        <p className="mt-2 text-ink-muted">
+          {describeArea({ located: position !== null, settings, settingsFailed, radius })}
+        </p>
       </section>
 
       <div className="lg:col-span-2">
@@ -185,19 +186,25 @@ function RadioOption({ children, ...props }: ComponentProps<'input'>) {
   )
 }
 
+interface Area {
+  located: boolean
+  settings: CheckInSettings | undefined
+  settingsFailed: boolean
+  radius: number | null
+}
+
 /** O mesmo que o mapa mostra, em texto. */
-function describeArea(
-  located: boolean,
-  mode: StoreFormValues['radiusMode'],
-  radius: number | null,
-): string {
+function describeArea({ located, settings, settingsFailed, radius }: Area): string {
   if (!located) {
     return 'A loja ainda não tem uma posição válida.'
   }
   if (radius !== null) {
     return `O check-in será aceito a até ${radius.toLocaleString('pt-BR')} m do pino.`
   }
-  return mode === 'own'
-    ? 'O círculo aparece quando o raio for válido.'
-    : 'O círculo do raio padrão aparece depois de salvar.'
+  if (settings) {
+    return 'O círculo aparece quando o raio for válido.'
+  }
+  return settingsFailed
+    ? 'O círculo não aparece porque não foi possível consultar o raio padrão e os limites.'
+    : 'Carregando o raio padrão e os limites…'
 }

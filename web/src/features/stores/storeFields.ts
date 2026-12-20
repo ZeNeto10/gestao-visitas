@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { maxLength } from '@/features/stores/storeSearch'
+import type { CheckInSettings } from '@/features/stores/useCheckInSettings'
 import type { Store } from '@/features/stores/useStores'
 import type { components } from '@/shared/api/schema'
 
@@ -13,8 +14,7 @@ export const states = [
   'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
 ] as const satisfies readonly State[]
 
-export const radiusLimits = { min: 50, max: 1000 }
-const RADIUS_MESSAGE = `Informe um número inteiro de ${String(radiusLimits.min)} a ${String(radiusLimits.max)}.`
+type RadiusLimits = Pick<CheckInSettings, 'minRadiusMeters' | 'maxRadiusMeters'>
 
 const text = (missing: string, max: number) =>
   z
@@ -38,40 +38,49 @@ const coordinate = (name: string, limit: number) =>
     return number
   })
 
-/** Os nomes dos campos são os da API, para que os erros dela apareçam no lugar certo. */
-export const storeSchema = z.intersection(
-  z.object({
-    name: text('Informe o nome.', maxLength.name),
-    address: text('Informe o endereço.', 200),
-    city: text('Informe a cidade.', maxLength.city),
-    state: z.enum([...states, '']).transform((state, context) => {
-      if (state === '') {
-        context.addIssue({ code: 'custom', message: 'Escolha a UF.' })
-        return z.NEVER
-      }
-      return state
-    }),
-    region: text('Informe a região.', maxLength.region),
-    latitude: coordinate('latitude', 90),
-    longitude: coordinate('longitude', 180),
+const details = z.object({
+  name: text('Informe o nome.', maxLength.name),
+  address: text('Informe o endereço.', 200),
+  city: text('Informe a cidade.', maxLength.city),
+  state: z.enum([...states, '']).transform((state, context) => {
+    if (state === '') {
+      context.addIssue({ code: 'custom', message: 'Escolha a UF.' })
+      return z.NEVER
+    }
+    return state
   }),
-  // À parte, para o raio ser conferido mesmo com erros nos outros campos
-  z
-    .object({ radiusMode: z.enum(['default', 'own']), checkInRadiusMeters: z.string() })
-    .transform(({ radiusMode, checkInRadiusMeters: typed }, context) => {
-      const checkInRadiusMeters = radiusMode === 'own' ? parseRadius(typed) : null
-      if (radiusMode === 'own' && checkInRadiusMeters === null) {
-        context.addIssue({
-          code: 'custom',
-          path: ['checkInRadiusMeters'],
-          message: RADIUS_MESSAGE,
-        })
-        return z.NEVER
-      }
-      // Nulo: a loja usa o raio padrão
-      return { checkInRadiusMeters }
-    }),
-)
+  region: text('Informe a região.', maxLength.region),
+  latitude: coordinate('latitude', 90),
+  longitude: coordinate('longitude', 180),
+})
+
+/**
+ * Os nomes dos campos são os da API, para que os erros dela apareçam no lugar certo.
+ *
+ * @param limits sem eles, só se confere que o raio é um número inteiro
+ */
+export const storeSchema = (limits?: RadiusLimits) =>
+  z.intersection(
+    details,
+    // À parte, para o raio ser conferido mesmo com erros nos outros campos
+    z
+      .object({ radiusMode: z.enum(['default', 'own']), checkInRadiusMeters: z.string() })
+      .transform(({ radiusMode, checkInRadiusMeters: typed }, context) => {
+        const checkInRadiusMeters = radiusMode === 'own' ? parseRadius(typed, limits) : null
+        if (radiusMode === 'own' && checkInRadiusMeters === null) {
+          context.addIssue({
+            code: 'custom',
+            path: ['checkInRadiusMeters'],
+            message: limits
+              ? `Informe um número inteiro de ${String(limits.minRadiusMeters)} a ${String(limits.maxRadiusMeters)}.`
+              : 'Informe um número inteiro.',
+          })
+          return z.NEVER
+        }
+        // Nulo: a loja usa o raio padrão
+        return { checkInRadiusMeters }
+      }),
+  )
 
 /** O que está nos campos, como foi digitado. */
 export interface StoreFormValues {
@@ -87,7 +96,7 @@ export interface StoreFormValues {
 }
 
 /** Os dados já conferidos e convertidos. */
-export type StoreData = z.output<typeof storeSchema>
+export type StoreData = z.output<ReturnType<typeof storeSchema>>
 
 export const emptyValues: StoreFormValues = {
   name: '',
@@ -142,7 +151,12 @@ export function parseCoordinate(value: string, limit: number): number | null {
   return Math.abs(number) <= limit ? number : null
 }
 
-export function parseRadius(value: string): number | null {
-  const radius = /^\d+$/.test(value.trim()) ? Number(value) : 0
-  return radius >= radiusLimits.min && radius <= radiusLimits.max ? radius : null
+/** Nulo se não for um número inteiro dentro dos limites, quando eles são conhecidos. */
+export function parseRadius(value: string, limits?: RadiusLimits): number | null {
+  if (!/^\d+$/.test(value.trim())) {
+    return null
+  }
+  const radius = Number(value)
+  const allowed = !limits || (radius >= limits.minRadiusMeters && radius <= limits.maxRadiusMeters)
+  return allowed ? radius : null
 }

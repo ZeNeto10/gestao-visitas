@@ -7,7 +7,9 @@ import {
   toUpdateRequest,
   type StoreFormValues,
 } from '@/features/stores/storeFields'
-import { store } from '@/test/stores'
+import { checkInSettings, store } from '@/test/stores'
+
+const schema = storeSchema(checkInSettings)
 
 const filled: StoreFormValues = {
   name: ' Mercado ',
@@ -22,7 +24,7 @@ const filled: StoreFormValues = {
 }
 
 function messages(values: StoreFormValues) {
-  const { error } = storeSchema.safeParse(values)
+  const { error } = schema.safeParse(values)
   return Object.fromEntries(
     (error?.issues ?? []).map(({ path, message }) => [path.join('.'), message]),
   )
@@ -30,7 +32,7 @@ function messages(values: StoreFormValues) {
 
 describe('store fields', () => {
   it('become the data the API expects', () => {
-    expect(storeSchema.parse(filled)).toEqual({
+    expect(schema.parse(filled)).toEqual({
       name: 'Mercado',
       address: 'Rua A, 1',
       city: 'São Paulo',
@@ -41,7 +43,7 @@ describe('store fields', () => {
       checkInRadiusMeters: null,
     })
     expect(
-      storeSchema.parse({ ...filled, radiusMode: 'own', checkInRadiusMeters: ' 250 ' }),
+      schema.parse({ ...filled, radiusMode: 'own', checkInRadiusMeters: ' 250 ' }),
     ).toMatchObject({ checkInRadiusMeters: 250 })
   })
 
@@ -72,8 +74,27 @@ describe('store fields', () => {
     ['-100', false],
     ['1e2', false],
   ])('accept %s as a radius: %s', (checkInRadiusMeters, valid) => {
-    const result = storeSchema.safeParse({ ...filled, radiusMode: 'own', checkInRadiusMeters })
+    const result = schema.safeParse({ ...filled, radiusMode: 'own', checkInRadiusMeters })
     expect(result.success).toBe(valid)
+  })
+
+  it('follow the limits of the API', () => {
+    const own = (checkInRadiusMeters: string) => ({
+      ...filled,
+      radiusMode: 'own' as const,
+      checkInRadiusMeters,
+    })
+    const wider = storeSchema({ minRadiusMeters: 20, maxRadiusMeters: 2000 })
+    expect(wider.safeParse(own('2000')).success).toBe(true)
+    expect(wider.safeParse(own('2001')).error?.issues[0]?.message).toBe(
+      'Informe um número inteiro de 20 a 2000.',
+    )
+
+    // Limites desconhecidos: quem confere é a API
+    expect(storeSchema().safeParse(own('2001')).success).toBe(true)
+    expect(storeSchema().safeParse(own('abc')).error?.issues[0]?.message).toBe(
+      'Informe um número inteiro.',
+    )
   })
 
   it.each([
@@ -94,7 +115,7 @@ describe('store fields', () => {
 describe('update request', () => {
   const own = store('Mercado', { checkInRadiusMeters: 200, effectiveCheckInRadiusMeters: 200 })
   const change = (base: typeof own, changes: Partial<StoreFormValues>) =>
-    toUpdateRequest(base, storeSchema.parse({ ...toFormValues(base), ...changes }))
+    toUpdateRequest(base, schema.parse({ ...toFormValues(base), ...changes }))
 
   it('is empty when nothing changed', () => {
     expect(change(own, {})).toEqual({})

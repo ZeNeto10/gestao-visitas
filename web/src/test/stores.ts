@@ -1,4 +1,11 @@
+import type { CheckInSettings } from '@/features/stores/useCheckInSettings'
 import type { Store } from '@/features/stores/useStores'
+
+export const checkInSettings: CheckInSettings = {
+  defaultRadiusMeters: 100,
+  minRadiusMeters: 50,
+  maxRadiusMeters: 1000,
+}
 
 /** Loja de exemplo. O id é o próprio nome, para facilitar a leitura dos testes. */
 export function store(name: string, changes: Partial<Store> = {}): Store {
