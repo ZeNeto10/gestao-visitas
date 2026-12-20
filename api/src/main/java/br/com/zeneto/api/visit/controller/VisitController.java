@@ -66,27 +66,23 @@ public class VisitController {
                     + "fuso da operação. O checklist inicial é opcional.")
     @ApiResponse(responseCode = "201", description = "Visita agendada; header Location aponta para o recurso")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"storeId","message":"não deve ser nulo"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Loja ou promotor inexistente",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
-                            "status":404,"detail":"Loja não encontrada.",\
-                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Loja não encontrada."}""")))
     @ApiResponse(responseCode = "409", description = "O promotor já tem visita a esta loja nesta data (visitas canceladas ou não realizadas não contam)",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:conflict","title":"Conflito",\
-                            "status":409,"detail":"Este promotor já tem uma visita a esta loja nesta data.",\
-                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Este promotor já tem uma visita a esta loja nesta data."}""")))
     @ApiResponse(responseCode = "422", description = "Data passada ou a mais de 1 ano, loja inativa ou usuário que não é promotor ativo",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
-                            "status":422,"detail":"A visita não pode ser agendada para uma data passada.",\
-                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"A visita não pode ser agendada para uma data passada."}""")))
     public ResponseEntity<VisitResponse> schedule(@Valid @RequestBody ScheduleVisitRequest request,
             @CurrentUserId UUID currentUserId) {
         VisitResponse created = visitService.schedule(request, currentUserId);
@@ -106,10 +102,8 @@ public class VisitController {
     @ApiResponse(responseCode = "200", description = "Página de visitas")
     @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
-                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/visits",\
-                            "timestamp":"2026-12-19T15:00:00Z","errors":[{"field":"from",\
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"from",\
                             "message":"a data inicial não pode ser posterior à data final (to)"}]}""")))
     public PagedModel<VisitSummaryResponse> list(
             @ParameterObject @Valid VisitFilter filter,
@@ -128,7 +122,10 @@ public class VisitController {
                     + "createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.")
     @ApiResponse(responseCode = "200", description = "Página de visitas")
     @ApiResponse(responseCode = "400", description = "Paginação ou ordenação inválidas",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"sort",\
+                            "message":"ordenação permitida somente por: [scheduledDate, status, createdAt]"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     public PagedModel<VisitSummaryResponse> listToday(
@@ -146,7 +143,10 @@ public class VisitController {
                     + "createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.")
     @ApiResponse(responseCode = "200", description = "Página de visitas")
     @ApiResponse(responseCode = "400", description = "Paginação ou ordenação inválidas",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"sort",\
+                            "message":"ordenação permitida somente por: [scheduledDate, status, createdAt]"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     public PagedModel<VisitSummaryResponse> listCurrentWeek(
@@ -163,10 +163,8 @@ public class VisitController {
     @ApiResponse(responseCode = "200", description = "Visita encontrada")
     @ApiResponse(responseCode = "404", description = "Visita não encontrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
-                            "status":404,"detail":"Visita não encontrada.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92","timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
         return visitService.findById(id, currentUserId, canViewAll(authentication));
@@ -178,22 +176,28 @@ public class VisitController {
                     + "visita passa a IN_PROGRESS. A precisão do GPS é guardada só para auditoria.")
     @ApiResponse(responseCode = "200", description = "Visita iniciada")
     @ApiResponse(responseCode = "400", description = "Localização ausente ou inválida",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"longitude","message":"não deve ser nulo"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Seu usuário não está mais ativo como promotor."}""")))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"type":"urn:gestao-visitas:problem:concurrent-update",\
+                            "title":"Conflito de atualização concorrente",\
+                            "detail":"O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente."}""")))
     @ApiResponse(responseCode = "422", description = "Fora do raio, em outra data, visita já iniciada ou encerrada, "
             + "ou promotor com outra visita em andamento",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Você está a 500 m da loja. O check-in só é permitido a até 100 m de distância.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-in",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Você está a 500 m da loja. O check-in só é permitido a até 100 m de distância."}""")))
     public VisitResponse checkIn(@PathVariable UUID id, @Valid @RequestBody CheckInRequest request,
             @CurrentUserId UUID currentUserId) {
         return visitExecutionService.checkIn(id, currentUserId, request);
@@ -204,19 +208,21 @@ public class VisitController {
             description = "Somente o PROMOTER da visita, com ela em andamento. Repetir o mesmo valor não tem efeito.")
     @ApiResponse(responseCode = "200", description = "Visita com o checklist atualizado")
     @ApiResponse(responseCode = "400", description = "Campo done ausente ou inválido",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"done","message":"não deve ser nulo"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Seu usuário não está mais ativo como promotor."}""")))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor, ou item inexistente",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Item do checklist não encontrado."}""")))
     @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Só é possível alterar o checklist de uma visita em andamento.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/checklist/\
-                            019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d93","timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Só é possível alterar o checklist de uma visita em andamento."}""")))
     public VisitResponse markChecklistItem(@PathVariable UUID id, @PathVariable UUID itemId,
             @Valid @RequestBody MarkChecklistItemRequest request, @CurrentUserId UUID currentUserId) {
         return visitExecutionService.markChecklistItem(id, itemId, currentUserId, request.done());
@@ -229,19 +235,22 @@ public class VisitController {
                     + "corpo da requisição, é opcional e guardada só para auditoria.")
     @ApiResponse(responseCode = "200", description = "Visita concluída")
     @ApiResponse(responseCode = "400", description = "Localização inválida ou incompleta",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"longitude",\
+                            "message":"latitude e longitude devem ser informadas juntas"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER ou desativado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Seu usuário não está mais ativo como promotor."}""")))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada ou de outro promotor",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Só é possível fazer check-out de uma visita em andamento.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/check-out",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Só é possível fazer check-out de uma visita em andamento."}""")))
     public VisitResponse checkOut(@PathVariable UUID id,
             @Valid @RequestBody(required = false) CheckOutRequest request, @CurrentUserId UUID currentUserId) {
         return visitExecutionService.checkOut(id, currentUserId, request);
@@ -252,20 +261,25 @@ public class VisitController {
             description = "Somente SUPERVISOR. Só visitas SCHEDULED; o motivo é obrigatório.")
     @ApiResponse(responseCode = "200", description = "Visita cancelada")
     @ApiResponse(responseCode = "400", description = "Motivo ausente ou inválido",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"reason","message":"não deve estar em branco"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"type":"urn:gestao-visitas:problem:concurrent-update",\
+                            "title":"Conflito de atualização concorrente",\
+                            "detail":"O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente."}""")))
     @ApiResponse(responseCode = "422", description = "Visita já iniciada ou encerrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
-                            "status":422,"detail":"Só é possível cancelar uma visita agendada e ainda não iniciada.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/cancel",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Só é possível cancelar uma visita agendada e ainda não iniciada."}""")))
     public VisitResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelVisitRequest request) {
         return visitService.cancel(id, request.reason());
     }
@@ -276,20 +290,25 @@ public class VisitController {
                     + "O motivo é opcional, assim como o corpo da requisição.")
     @ApiResponse(responseCode = "200", description = "Visita marcada como não realizada")
     @ApiResponse(responseCode = "400", description = "Motivo inválido",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"reason","message":"não deve estar em branco"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     @ApiResponse(responseCode = "409", description = "A visita foi alterada por outra requisição ao mesmo tempo",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"type":"urn:gestao-visitas:problem:concurrent-update",\
+                            "title":"Conflito de atualização concorrente",\
+                            "detail":"O recurso foi alterado por outra requisição. Recarregue os dados e tente novamente."}""")))
     @ApiResponse(responseCode = "422", description = "Visita já iniciada ou encerrada, ou data agendada ainda não chegou",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
-                            "status":422,"detail":"A visita só pode ser marcada como não realizada a partir da data agendada.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/miss",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"A visita só pode ser marcada como não realizada a partir da data agendada."}""")))
     public VisitResponse miss(@PathVariable UUID id,
             @Valid @RequestBody(required = false) MissVisitRequest request) {
         return visitService.miss(id, request == null ? null : request.reason());
@@ -302,19 +321,19 @@ public class VisitController {
                     + "requisição.")
     @ApiResponse(responseCode = "200", description = "Visita encerrada")
     @ApiResponse(responseCode = "400", description = "Motivo inválido",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"reason","message":"não deve estar em branco"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Visita não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Visita não encontrada."}""")))
     @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Só é possível encerrar uma visita em andamento.",\
-                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Só é possível encerrar uma visita em andamento."}""")))
     public VisitResponse close(@PathVariable UUID id,
             @Valid @RequestBody(required = false) CloseVisitRequest request, @CurrentUserId UUID currentUserId) {
         return visitService.close(id, currentUserId, request == null ? null : request.reason());

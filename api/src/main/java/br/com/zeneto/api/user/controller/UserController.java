@@ -40,18 +40,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @Tag(name = "Usuários", description = "Gestão de usuários e perfis de acesso (ADMIN)")
 @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
         content = @Content(mediaType = UserController.PROBLEM_JSON,
-                schema = @Schema(implementation = ProblemDetail.class),
-                examples = @ExampleObject(value = """
-                        {"type":"urn:gestao-visitas:problem:unauthenticated","title":"Não autenticado","status":401,\
-                        "detail":"Token de acesso ausente, inválido ou expirado.","instance":"/api/v1/users",\
-                        "timestamp":"2026-12-19T15:00:00Z"}""")))
+                schema = @Schema(implementation = ProblemDetail.class)))
 @ApiResponse(responseCode = "403", description = "Usuário sem o perfil ADMIN",
         content = @Content(mediaType = UserController.PROBLEM_JSON,
-                schema = @Schema(implementation = ProblemDetail.class),
-                examples = @ExampleObject(value = """
-                        {"type":"urn:gestao-visitas:problem:access-denied","title":"Acesso negado","status":403,\
-                        "detail":"Você não tem permissão para acessar este recurso.","instance":"/api/v1/users",\
-                        "timestamp":"2026-12-19T15:00:00Z"}""")))
+                schema = @Schema(implementation = ProblemDetail.class)))
 public class UserController {
 
     static final String PROBLEM_JSON = "application/problem+json";
@@ -67,17 +59,12 @@ public class UserController {
     @ApiResponse(responseCode = "201", description = "Usuário criado; header Location aponta para o recurso")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
-                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/users",\
-                            "timestamp":"2026-12-09T15:00:00Z",\
-                            "errors":[{"field":"email","message":"deve ser um endereço de e-mail bem formado"}]}""")))
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"email","message":"deve ser um endereço de e-mail bem formado"}]}""")))
     @ApiResponse(responseCode = "409", description = "E-mail já cadastrado",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:conflict","title":"Conflito","status":409,\
-                            "detail":"Já existe um usuário cadastrado com este e-mail.",\
-                            "instance":"/api/v1/users","timestamp":"2026-12-09T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Já existe um usuário cadastrado com este e-mail."}""")))
     public ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest request) {
         UserResponse created = userService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -93,7 +80,10 @@ public class UserController {
                     + "por name, email, role, active ou createdAt. Padrão: 20 por página, ordenado por nome.")
     @ApiResponse(responseCode = "200", description = "Página de usuários")
     @ApiResponse(responseCode = "400", description = "Parâmetro de paginação ou ordenação inválido",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"sort",\
+                            "message":"ordenação permitida somente por: [name, email, role, active, createdAt]"}]}""")))
     public PagedModel<UserResponse> list(
             @ParameterObject @SortableBy({"name", "email", "role", "active", "createdAt"})
             @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
@@ -106,11 +96,8 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "Usuário encontrado")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
-                            "status":404,"detail":"Usuário não encontrado.",\
-                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
-                            "timestamp":"2026-12-09T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Usuário não encontrado."}""")))
     public UserResponse findById(@PathVariable UUID id) {
         return userService.findById(id);
     }
@@ -122,17 +109,18 @@ public class UserController {
                     + "SCHEDULED dele de hoje em diante são canceladas e contadas em canceledVisits.")
     @ApiResponse(responseCode = "200", description = "Usuário atualizado")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"role",\
+                            "message":"valor inválido; valores aceitos: ADMIN, SUPERVISOR, PROMOTER"}]}""")))
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Usuário não encontrado."}""")))
     @ApiResponse(responseCode = "422", description = "Tentativa de alterar o próprio perfil",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Você não pode alterar o próprio perfil de acesso.",\
-                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Você não pode alterar o próprio perfil de acesso."}""")))
     public UpdatedUserResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
             @CurrentUserId UUID currentUserId) {
         return userService.update(id, request, currentUserId);
@@ -144,15 +132,13 @@ public class UserController {
                     + "promotor de hoje em diante e informa quantas foram. Reativar não restaura essas visitas.")
     @ApiResponse(responseCode = "200", description = "Usuário inativo")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Usuário não encontrado."}""")))
     @ApiResponse(responseCode = "422", description = "Tentativa de desativar o próprio usuário",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Você não pode desativar o próprio usuário.",\
-                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90/deactivate",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Você não pode desativar o próprio usuário."}""")))
     public DeactivationResponse deactivate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
         return new DeactivationResponse(userService.deactivate(id, currentUserId));
     }
@@ -163,15 +149,13 @@ public class UserController {
             description = "Sem efeito se já estiver ativo; não restaura visitas canceladas.")
     @ApiResponse(responseCode = "204", description = "Usuário ativo")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Usuário não encontrado."}""")))
     @ApiResponse(responseCode = "422", description = "Tentativa de reativar o próprio usuário",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
-                            "title":"Regra de negócio violada","status":422,\
-                            "detail":"Você não pode reativar o próprio usuário.",\
-                            "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90/activate",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Você não pode reativar o próprio usuário."}""")))
     public void activate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
         userService.activate(id, currentUserId);
     }

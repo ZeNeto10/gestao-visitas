@@ -61,17 +61,10 @@ public class StoreController {
     @ApiResponse(responseCode = "201", description = "Loja criada; header Location aponta para o recurso")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
-                            "status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/v1/stores",\
-                            "timestamp":"2026-12-19T15:00:00Z",\
-                            "errors":[{"field":"latitude","message":"deve ser menor que ou igual a 90"}]}""")))
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"latitude","message":"deve ser menor que ou igual a 90"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:access-denied","title":"Acesso negado","status":403,\
-                            "detail":"Você não tem permissão para acessar este recurso.","instance":"/api/v1/stores",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<StoreResponse> create(@Valid @RequestBody CreateStoreRequest request) {
         StoreResponse created = storeService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -89,7 +82,10 @@ public class StoreController {
                     + "createdAt. Padrão: 20 por página (máx. 100), por nome.")
     @ApiResponse(responseCode = "200", description = "Página de lojas")
     @ApiResponse(responseCode = "400", description = "Filtro, paginação ou ordenação inválidos",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"sort",\
+                            "message":"ordenação permitida somente por: [name, city, state, region, createdAt]"}]}""")))
     public PagedModel<StoreResponse> list(
             @Parameter(description = "Nome completo da cidade", example = "São Paulo")
             @RequestParam(required = false) @Size(max = 100) @NoControlCharacters String city,
@@ -110,11 +106,8 @@ public class StoreController {
     @ApiResponse(responseCode = "200", description = "Loja encontrada")
     @ApiResponse(responseCode = "404", description = "Loja não encontrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
-                            "status":404,"detail":"Loja não encontrada.",\
-                            "instance":"/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
-                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+                    examples = @ExampleObject("""
+                            {"detail":"Loja não encontrada."}""")))
     public StoreResponse findById(@PathVariable UUID id, @Parameter(hidden = true) Authentication authentication) {
         return storeService.findById(id, canViewInactive(authentication));
     }
@@ -126,16 +119,15 @@ public class StoreController {
     @ApiResponse(responseCode = "200", description = "Loja atualizada")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = """
-                            {"type":"urn:gestao-visitas:problem:validation-error","title":"Dados inválidos",\
-                            "status":400,"detail":"Um ou mais campos são inválidos.",\
-                            "instance":"/api/v1/stores/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
-                            "timestamp":"2026-12-19T15:00:00Z","errors":[{"field":"longitude",\
+                    examples = @ExampleObject("""
+                            {"errors":[{"field":"longitude",\
                             "message":"latitude e longitude devem ser informadas juntas"}]}""")))
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Loja não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Loja não encontrada."}""")))
     public StoreResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateStoreRequest request) {
         return storeService.update(id, request);
     }
@@ -148,7 +140,9 @@ public class StoreController {
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Loja não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Loja não encontrada."}""")))
     public DeactivationResponse deactivate(@PathVariable UUID id) {
         return new DeactivationResponse(storeService.deactivate(id));
     }
@@ -161,7 +155,9 @@ public class StoreController {
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Loja não encontrada",
-            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject("""
+                            {"detail":"Loja não encontrada."}""")))
     public void activate(@PathVariable UUID id) {
         storeService.activate(id);
     }

@@ -82,6 +82,8 @@ management:
         enabled: true
 
 springdoc:
+  # Sem isso, as respostas de sucesso aparecem como */*
+  default-produces-media-type: application/json
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
