@@ -4,6 +4,8 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # ==========================================
 # Java / Maven (api/)
@@ -16,7 +18,7 @@ target/
 *.jar
 *.war
 *.ear
-*.logs
+*.log
 hs_err_pid*
 replay_pid*
 
@@ -45,6 +47,11 @@ out/
 .claude/
 CLAUDE.md
 CLAUDE.local.md
+
+# ==========================================
+# Relatórios de ferramentas
+# ==========================================
+.github/modernize/
 
 # ==========================================
 # Sistema Operacional
