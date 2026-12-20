@@ -6,6 +6,7 @@ import br.com.zeneto.api.shared.validation.SortableBy;
 import br.com.zeneto.api.visit.dto.CancelVisitRequest;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
 import br.com.zeneto.api.visit.dto.CheckOutRequest;
+import br.com.zeneto.api.visit.dto.CloseVisitRequest;
 import br.com.zeneto.api.visit.dto.MarkChecklistItemRequest;
 import br.com.zeneto.api.visit.dto.MissVisitRequest;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
@@ -292,6 +293,31 @@ public class VisitController {
     public VisitResponse miss(@PathVariable UUID id,
             @Valid @RequestBody(required = false) MissVisitRequest request) {
         return visitService.miss(id, request == null ? null : request.reason());
+    }
+
+    @PatchMapping("/{id}/close")
+    @Operation(summary = "Encerra uma visita cujo check-out foi esquecido",
+            description = "Somente SUPERVISOR. Só visitas IN_PROGRESS, que passam a COMPLETED com closedBySupervisor. O "
+                    + "horário fica em closure, e checkOut continua nulo. O motivo é opcional, assim como o corpo da "
+                    + "requisição.")
+    @ApiResponse(responseCode = "200", description = "Visita encerrada")
+    @ApiResponse(responseCode = "400", description = "Motivo inválido",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Visita ainda não iniciada ou já encerrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation",\
+                            "title":"Regra de negócio violada","status":422,\
+                            "detail":"Só é possível encerrar uma visita em andamento.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92/close",\
+                            "timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse close(@PathVariable UUID id,
+            @Valid @RequestBody(required = false) CloseVisitRequest request, @CurrentUserId UUID currentUserId) {
+        return visitService.close(id, currentUserId, request == null ? null : request.reason());
     }
 
     private static boolean canViewAll(Authentication authentication) {

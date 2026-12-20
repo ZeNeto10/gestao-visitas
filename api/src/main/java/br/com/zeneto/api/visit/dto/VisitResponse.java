@@ -26,8 +26,8 @@ public record VisitResponse(
         @Schema(example = "SCHEDULED")
         VisitStatus status,
 
-        @Schema(description = "Motivo do cancelamento ou da não realização", example = "Loja em reforma",
-                nullable = true)
+        @Schema(description = "Motivo do cancelamento, da não realização ou do encerramento pelo supervisor",
+                example = "Loja em reforma", nullable = true)
         String statusReason,
 
         @Schema(example = "Conferir a gôndola de bebidas", nullable = true)
@@ -38,8 +38,14 @@ public record VisitResponse(
         @Schema(description = "Nulo enquanto a visita não for iniciada", nullable = true)
         CheckIn checkIn,
 
-        @Schema(description = "Nulo enquanto a visita não for concluída", nullable = true)
+        @Schema(description = "Nulo enquanto o promotor não fizer o check-out", nullable = true)
         CheckOut checkOut,
+
+        @Schema(description = "Se o supervisor encerrou a visita no lugar do check-out", example = "false")
+        boolean closedBySupervisor,
+
+        @Schema(description = "Nulo se a visita não foi encerrada pelo supervisor", nullable = true)
+        Closure closure,
 
         @Schema(description = "Se a visita foi concluída com itens pendentes; nulo enquanto não for concluída",
                 example = "true", nullable = true)
@@ -73,6 +79,12 @@ public record VisitResponse(
             @Schema(example = "-23.561414", nullable = true) Double latitude,
             @Schema(example = "-46.655881", nullable = true) Double longitude,
             @Schema(description = "Precisão do GPS em metros", example = "12.5", nullable = true) Double accuracy) {
+    }
+
+    @Schema(name = "VisitClosure", description = "Encerramento pelo supervisor")
+    public record Closure(
+            @Schema(description = "Horário em UTC (ISO-8601)", example = "2026-12-22T11:00:00Z") Instant at,
+            Reference by) {
     }
 
     @Schema(name = "ChecklistItem", description = "Item do checklist")

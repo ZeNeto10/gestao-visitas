@@ -24,7 +24,7 @@
 ### Entidades
 - **User:** `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN`, `SUPERVISOR`, `PROMOTER`), `active`, `createdAt`.
 - **Store:** `id`, `name`, `address`, `city`, `state`, `region`, `latitude`, `longitude`, `checkInRadiusMeters` (opcional), `active`, `createdAt`.
-- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `status`, `notes`, `version` (`@Version`), `createdAt`.
+- **Visit:** `id`, `store`, `promoter` (`User` com role `PROMOTER`), `supervisor` (quem agendou), `scheduledDate` (`LocalDate`), `checkInAt` (`Instant`), `checkInLatitude`, `checkInLongitude`, `checkInAccuracyMeters` (opcional), `checkOutAt` (`Instant`), `checkOutLatitude`, `checkOutLongitude`, `checkOutAccuracyMeters` (opcionais), `pendingItemsCount`, `closedAt` e `closedBy` (só no encerramento pelo supervisor), `status`, `notes`, `version` (`@Version`), `createdAt`.
 - **ChecklistItem** (agregado de `Visit`): `id`, `visit`, `description`, `done`.
 
 ### Máquina de Estados (`VisitStatus`)
@@ -136,7 +136,10 @@
   - O check-out depois da meia-noite é permitido.
 - **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância e o risco aceito de falsificação de localização. Última história da sprint, depois da S4.5.
 - **S4.5** Encerramento pelo supervisor: como SUPERVISOR, quero encerrar uma visita `IN_PROGRESS` cujo check-out foi esquecido, para o promotor poder iniciar outra (regra 6).
-  - A visita passa a `COMPLETED`, com a marcação "encerrada pelo supervisor" e o horário do encerramento.
+  - `PATCH /api/v1/visits/{id}/close`: a visita passa a `COMPLETED`, com `closedBySupervisor` na consulta e na listagem, e registra o horário, quem encerrou e os itens pendentes.
+  - O horário fica separado do check-out, que continua vazio: não se sabe quando o promotor saiu, e misturar os dois distorceria a duração da visita para o serviço de ML.
+  - O motivo é opcional, com até 200 caracteres. Fora de uma visita `IN_PROGRESS`, `422`.
+  - Se o check-out chegar ao mesmo tempo, vale o primeiro; o outro retorna `422`.
 
 ### Sprint 5 — Qualidade, Integração e Entrega
 - **S5.1** Criar interface `VisitRiskPredictor` no domínio de `visit` com implementação stub retornando risco desconhecido. Criar `docs/adr/0008-ml-risk-predictor-port.md`.

@@ -36,6 +36,9 @@ public record VisitSummaryResponse(
                 example = "1", nullable = true)
         Integer pendingItemsCount,
 
+        @Schema(description = "Se o supervisor encerrou a visita no lugar do check-out", example = "false")
+        boolean closedBySupervisor,
+
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
 }

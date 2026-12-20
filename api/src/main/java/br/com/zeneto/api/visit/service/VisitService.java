@@ -22,6 +22,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +43,8 @@ public class VisitService {
     static final String VISIT_ALREADY_SCHEDULED = "Este promotor já tem uma visita a esta loja nesta data.";
 
     private static final String UNIQUE_VISIT_CONSTRAINT = "uk_visits_promoter_store_date";
+
+    private static final Logger log = LoggerFactory.getLogger(VisitService.class);
 
     private final VisitRepository visitRepository;
     private final StoreRepository storeRepository;
@@ -65,8 +70,7 @@ public class VisitService {
                 .orElseThrow(() -> new ResourceNotFoundException(STORE_NOT_FOUND));
         User promoter = userRepository.findByIdForShare(request.promoterId())
                 .orElseThrow(() -> new ResourceNotFoundException(PROMOTER_NOT_FOUND));
-        User supervisor = userRepository.findById(supervisorId)
-                .orElseThrow(() -> new ResourceNotFoundException(SUPERVISOR_NOT_FOUND));
+        User supervisor = getSupervisor(supervisorId);
         Visit visit = Visit.schedule(store, promoter, supervisor, request.scheduledDate(), request.notes(),
                 request.checklist(), calendar.today(), Instant.now(clock));
 
@@ -141,6 +145,28 @@ public class VisitService {
         Visit visit = getVisit(id);
         visit.miss(reason, calendar.today());
         return visitMapper.toResponse(visit);
+    }
+
+    /**
+     * Encerra uma visita em andamento, no lugar do check-out. Espera uma ação simultânea do promotor: se ela for o
+     * check-out, é ele que vale.
+     *
+     * @param reason opcional
+     */
+    @Transactional
+    public VisitResponse close(UUID id, UUID supervisorId, String reason) {
+        visitRepository.findByIdForUpdate(id);
+        Visit visit = getVisit(id);
+        visit.closeBySupervisor(getSupervisor(supervisorId), reason, Instant.now(clock));
+        try (MDC.MDCCloseable _ = MDC.putCloseable("userId", supervisorId.toString());
+                MDC.MDCCloseable _ = MDC.putCloseable("visitId", id.toString())) {
+            log.info("Visita encerrada pelo supervisor");
+        }
+        return visitMapper.toResponse(visit);
+    }
+
+    private User getSupervisor(UUID id) {
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(SUPERVISOR_NOT_FOUND));
     }
 
     private Visit getVisit(UUID id) {

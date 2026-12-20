@@ -51,6 +51,7 @@ public class Visit {
             "Você está a %d m da loja. O check-in só é permitido a até %d m de distância.";
 
     static final String CANNOT_CHECK_OUT = "Só é possível fazer check-out de uma visita em andamento.";
+    static final String CANNOT_CLOSE = "Só é possível encerrar uma visita em andamento.";
     static final String CHECKLIST_LOCKED = "Só é possível alterar o checklist de uma visita em andamento.";
     static final String ITEM_NOT_FOUND = "Item do checklist não encontrado.";
 
@@ -106,11 +107,19 @@ public class Visit {
     @Column(name = "check_out_accuracy_meters")
     private Double checkOutAccuracyMeters;
 
+    /** Preenchido, com {@code closedBy}, só quando o supervisor encerra a visita no lugar do check-out. */
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "closed_by_id")
+    private User closedBy;
+
     /** Nulo enquanto a visita não for concluída. O banco calcula {@code completed_with_pending_items} a partir dele. */
     @Column(name = "pending_items_count")
     private Integer pendingItemsCount;
 
-    /** Motivo do cancelamento ou da não realização. */
+    /** Motivo do cancelamento, da não realização ou do encerramento pelo supervisor. */
     @Column(name = "status_reason", length = 200)
     private String statusReason;
 
@@ -224,13 +233,35 @@ public class Visit {
      * @throws BusinessRuleException se a visita não estiver em andamento
      */
     public void checkOut(CheckOutLocation location, Instant now) {
-        requireTransitionTo(VisitStatus.COMPLETED, CANNOT_CHECK_OUT);
-        this.status = VisitStatus.COMPLETED;
+        complete(CANNOT_CHECK_OUT);
         this.checkOutAt = now;
         this.checkOutLatitude = location.latitude();
         this.checkOutLongitude = location.longitude();
         this.checkOutAccuracyMeters = location.accuracyMeters();
+    }
+
+    /**
+     * Encerra uma visita cujo check-out não foi feito. O check-out continua vazio, porque não se sabe quando o
+     * promotor saiu da loja.
+     *
+     * @param reason opcional
+     * @throws BusinessRuleException se a visita não estiver em andamento
+     */
+    public void closeBySupervisor(User closingSupervisor, String reason, Instant now) {
+        complete(CANNOT_CLOSE);
+        this.closedAt = now;
+        this.closedBy = closingSupervisor;
+        this.statusReason = trimOrNull(reason);
+    }
+
+    private void complete(String invalidTransitionMessage) {
+        requireTransitionTo(VisitStatus.COMPLETED, invalidTransitionMessage);
+        this.status = VisitStatus.COMPLETED;
         this.pendingItemsCount = (int) checklist.stream().filter(item -> !item.isDone()).count();
+    }
+
+    private static String trimOrNull(String text) {
+        return text == null ? null : text.trim();
     }
 
     /** @throws BusinessRuleException se a visita já tiver sido iniciada ou encerrada */
@@ -253,7 +284,7 @@ public class Visit {
             throw new BusinessRuleException(MISSED_TOO_EARLY);
         }
         this.status = VisitStatus.MISSED;
-        this.statusReason = reason == null ? null : reason.trim();
+        this.statusReason = trimOrNull(reason);
     }
 
     private void requireTransitionTo(VisitStatus target, String invalidTransitionMessage) {
@@ -320,6 +351,18 @@ public class Visit {
 
     public Double getCheckOutAccuracyMeters() {
         return checkOutAccuracyMeters;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+
+    public User getClosedBy() {
+        return closedBy;
+    }
+
+    public boolean isClosedBySupervisor() {
+        return closedAt != null;
     }
 
     public Integer getPendingItemsCount() {

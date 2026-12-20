@@ -25,6 +25,8 @@ public class VisitMapper {
                         .toList(),
                 toCheckIn(visit),
                 toCheckOut(visit),
+                visit.isClosedBySupervisor(),
+                toClosure(visit),
                 visit.isCompletedWithPendingItems(),
                 visit.getPendingItemsCount(),
                 visit.getCreatedAt());
@@ -41,6 +43,7 @@ public class VisitMapper {
                 visit.getNotes(),
                 visit.isCompletedWithPendingItems(),
                 visit.getPendingItemsCount(),
+                visit.isClosedBySupervisor(),
                 visit.getCreatedAt());
     }
 
@@ -52,6 +55,11 @@ public class VisitMapper {
     private static VisitResponse.CheckOut toCheckOut(Visit visit) {
         return visit.getCheckOutAt() == null ? null : new VisitResponse.CheckOut(visit.getCheckOutAt(),
                 visit.getCheckOutLatitude(), visit.getCheckOutLongitude(), visit.getCheckOutAccuracyMeters());
+    }
+
+    private static VisitResponse.Closure toClosure(Visit visit) {
+        return visit.isClosedBySupervisor()
+                ? new VisitResponse.Closure(visit.getClosedAt(), toReference(visit.getClosedBy())) : null;
     }
 
     private static VisitResponse.Reference toReference(Store store) {
