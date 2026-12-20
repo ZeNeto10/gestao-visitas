@@ -63,6 +63,7 @@ As chamadas passam por `request(api.GET(...))`, em `src/shared/api/client.ts`, q
 
 - O token fica em memória e no `sessionStorage`, para a sessão continuar depois de recarregar a página. Ele nunca vai para o `localStorage`, e cada aba tem a própria sessão.
 - A sessão termina quando a pessoa sai, quando o token expira ou quando a API o recusa. Os dados carregados são descartados. Se a sessão terminou sozinha, o login explica o motivo e, depois dele, a pessoa volta à tela em que estava, se o perfil puder abri-la.
+- Nos últimos 5 minutos, um aviso no topo mostra quanto tempo falta. Ele não renova a sessão, porque a API não tem refresh token.
 - O perfil vem do token. O painel o compara com o de `GET /api/v1/auth/me` ao abrir e ao voltar para a aba, no máximo uma vez a cada 30 segundos, e encerra a sessão se o perfil tiver mudado ou se a pessoa tiver sido desativada.
 - As telas de cada perfil estão em `src/app/access.ts`, que define o menu, a tela inicial e o acesso às rotas. A permissão de verdade é sempre a da API.
 

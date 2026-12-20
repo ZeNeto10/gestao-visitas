@@ -46,4 +46,4 @@ A última situação é conferida em `GET /api/v1/auth/me`, ao abrir o painel e 
 - **Sair só apaga o token do navegador.** Como a API não tem revogação, uma cópia dele continuaria valendo até expirar.
 - Abrir o painel em uma nova aba pede outro login, e sair em uma aba não encerra as outras. Ao duplicar uma aba, o navegador copia a sessão para ela.
 - Restaurar o navegador depois de fechá-lo pode trazer de volta o `sessionStorage`. A validade do token limita o efeito.
-- A cada hora, na configuração padrão, a pessoa precisa entrar de novo, mesmo no meio de uma tarefa. O painel volta à tela em que ela estava, mas o que não foi enviado se perde.
+- A cada hora, na configuração padrão, a pessoa precisa entrar de novo, mesmo no meio de uma tarefa. O painel volta à tela em que ela estava, mas o que não foi enviado se perde. Um aviso nos 5 minutos finais dá tempo de salvar (S8.2).
