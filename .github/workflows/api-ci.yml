@@ -62,6 +62,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Só confere se a imagem é construída; nada é publicado em registro
+      - uses: docker/setup-buildx-action@v4
+
+      # Só confere se a imagem é construída; nada é publicado em registro. O cache evita baixar as dependências de
+      # novo a cada execução, e uma falha ao gravá-lo não derruba o build.
       - name: Constrói a imagem, sem publicar
-        run: docker build --tag gestao-visitas-api:ci api
+        uses: docker/build-push-action@v7
+        with:
+          context: api
+          push: false
+          tags: gestao-visitas-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
