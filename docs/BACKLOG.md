@@ -103,6 +103,8 @@
   - PROMOTER vê apenas as próprias visitas; o filtro por outro promotor é ignorado, sem erro.
   - Datas extremas ou mal formatadas retornam `400` ou `422`, nunca `500`, na listagem e no agendamento.
 - **S3.3** Como PROMOTER, quero listar apenas minhas visitas do dia e da semana.
+  - `GET /api/v1/visits/me/today` e `GET /api/v1/visits/me/week`, só para PROMOTER, da data mais próxima para a mais distante.
+  - O servidor calcula o dia (regra 10); a semana é a atual, de segunda a domingo, incluindo os dias que já passaram.
 - **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
 - **S3.5** Como SUPERVISOR ou ADMIN, quero que desativar uma loja ou um promotor cancele automaticamente as visitas futuras correspondentes.
   - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo registrado: "loja desativada" ou "promotor desativado".

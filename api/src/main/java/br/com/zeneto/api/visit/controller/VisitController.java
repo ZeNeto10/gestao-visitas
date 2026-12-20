@@ -111,6 +111,42 @@ public class VisitController {
         return new PagedModel<>(visitService.findAll(filter, currentUserId, canViewAll(authentication), pageable));
     }
 
+    @GetMapping("/me/today")
+    @Operation(summary = "Lista as visitas de hoje do promotor autenticado",
+            description = "Somente PROMOTER. O dia é o do servidor, no fuso da operação. "
+                    + "Inclui todas as situações e não traz o checklist. Ordenação por scheduledDate, status ou "
+                    + "createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.")
+    @ApiResponse(responseCode = "200", description = "Página de visitas")
+    @ApiResponse(responseCode = "400", description = "Paginação ou ordenação inválidas",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public PagedModel<VisitSummaryResponse> listToday(
+            @ParameterObject @SortableBy({"scheduledDate", "status", "createdAt"})
+            @PageableDefault(size = 20, sort = "scheduledDate", direction = Sort.Direction.ASC)
+            Pageable pageable,
+            @CurrentUserId UUID currentUserId) {
+        return new PagedModel<>(visitService.findToday(currentUserId, pageable));
+    }
+
+    @GetMapping("/me/week")
+    @Operation(summary = "Lista as visitas da semana do promotor autenticado",
+            description = "Somente PROMOTER. Semana atual, de segunda a domingo, no fuso da operação. "
+                    + "Inclui todas as situações e não traz o checklist. Ordenação por scheduledDate, status ou "
+                    + "createdAt. Padrão: 20 por página (máx. 100), da data mais próxima para a mais distante.")
+    @ApiResponse(responseCode = "200", description = "Página de visitas")
+    @ApiResponse(responseCode = "400", description = "Paginação ou ordenação inválidas",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil PROMOTER",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    public PagedModel<VisitSummaryResponse> listCurrentWeek(
+            @ParameterObject @SortableBy({"scheduledDate", "status", "createdAt"})
+            @PageableDefault(size = 20, sort = "scheduledDate", direction = Sort.Direction.ASC)
+            Pageable pageable,
+            @CurrentUserId UUID currentUserId) {
+        return new PagedModel<>(visitService.findCurrentWeek(currentUserId, pageable));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulta uma visita pelo id",
             description = "PROMOTER só consulta as próprias visitas; as demais respondem 404.")

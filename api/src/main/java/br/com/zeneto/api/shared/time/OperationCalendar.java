@@ -1,8 +1,10 @@
 package br.com.zeneto.api.shared.time;
 
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,5 +22,10 @@ public class OperationCalendar {
 
     public LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    /** Segunda-feira da semana atual; a semana vai de segunda a domingo. */
+    public LocalDate startOfWeek() {
+        return today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 }
