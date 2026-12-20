@@ -1,0 +1,96 @@
+package br.com.zeneto.api.visit.controller;
+
+import br.com.zeneto.api.shared.security.CurrentUserId;
+import br.com.zeneto.api.shared.security.Roles;
+import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
+import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.service.VisitService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+@RestController
+@RequestMapping("/api/v1/visits")
+@Tag(name = "Visitas", description = "Agendamento e acompanhamento de visitas")
+@ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
+        content = @Content(mediaType = VisitController.PROBLEM_JSON,
+                schema = @Schema(implementation = ProblemDetail.class)))
+public class VisitController {
+
+    static final String PROBLEM_JSON = "application/problem+json";
+
+    private final VisitService visitService;
+
+    public VisitController(VisitService visitService) {
+        this.visitService = visitService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Agenda uma visita",
+            description = "Somente SUPERVISOR. Exige loja ativa, promotor ativo e data de hoje em diante, no fuso "
+                    + "da operação. O checklist inicial é opcional.")
+    @ApiResponse(responseCode = "201", description = "Visita agendada; header Location aponta para o recurso")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Loja ou promotor inexistente",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
+                            "status":404,"detail":"Loja não encontrada.",\
+                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+    @ApiResponse(responseCode = "409", description = "O promotor já tem visita a esta loja nesta data (visitas canceladas ou não realizadas não contam)",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:conflict","title":"Conflito",\
+                            "status":409,"detail":"Este promotor já tem uma visita a esta loja nesta data.",\
+                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+    @ApiResponse(responseCode = "422", description = "Data passada, loja inativa ou usuário que não é promotor ativo",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:business-rule-violation","title":"Regra de negócio violada",\
+                            "status":422,"detail":"A visita não pode ser agendada para uma data passada.",\
+                            "instance":"/api/v1/visits","timestamp":"2026-12-19T15:00:00Z"}""")))
+    public ResponseEntity<VisitResponse> schedule(@Valid @RequestBody ScheduleVisitRequest request,
+            @CurrentUserId UUID currentUserId) {
+        VisitResponse created = visitService.schedule(request, currentUserId);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.id())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulta uma visita pelo id",
+            description = "PROMOTER só consulta as próprias visitas; as demais respondem 404.")
+    @ApiResponse(responseCode = "200", description = "Visita encontrada")
+    @ApiResponse(responseCode = "404", description = "Visita não encontrada",
+            content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class),
+                    examples = @ExampleObject(value = """
+                            {"type":"urn:gestao-visitas:problem:resource-not-found","title":"Recurso não encontrado",\
+                            "status":404,"detail":"Visita não encontrada.",\
+                            "instance":"/api/v1/visits/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92","timestamp":"2026-12-19T15:00:00Z"}""")))
+    public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
+            @Parameter(hidden = true) Authentication authentication) {
+        return visitService.findById(id, currentUserId, Roles.hasAny(authentication, "ADMIN", "SUPERVISOR"));
+    }
+}

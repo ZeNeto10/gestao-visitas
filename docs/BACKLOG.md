@@ -40,8 +40,10 @@
 4. Apenas o promotor dono da visita pode fazer check-in, marcar checklist e fazer check-out.
 5. Check-in só é permitido em visita `SCHEDULED` e na data agendada (`LocalDate.now(clock)` no `ZoneId` da operação).
 6. Um promotor não pode ter mais de uma visita `IN_PROGRESS` simultaneamente (retornar `422` ou `409`).
-7. Check-out só é permitido em visita `IN_PROGRESS` e somente quando todos os itens do checklist estiverem marcados (`done = true`). Se houver itens pendentes, retornar `422`.
+7. Check-out só é permitido em visita `IN_PROGRESS`. Itens do checklist pendentes não impedem o check-out, mas a visita fica marcada como concluída com pendências.
 8. Lojas com visitas vinculadas não podem ser excluídas fisicamente: usar desativação (soft delete via `active = false`).
+9. Um promotor não pode ter duas visitas à mesma loja no mesmo dia (`409`). Só contam visitas `SCHEDULED`, `IN_PROGRESS` ou `COMPLETED`: `CANCELED` e `MISSED` permitem reagendar no mesmo dia.
+10. Toda regra de "dia" (hoje, semana, mesmo dia, visitas futuras) usa o fuso da operação (`America/Sao_Paulo` por padrão), nunca UTC. "Visitas futuras" incluem as de hoje ainda não iniciadas.
 
 ---
 
@@ -94,15 +96,16 @@
 - **S2.4** Expandir o seed do perfil `dev` com 10 lojas (9 ativas e 1 inativa) contendo coordenadas reais de São Paulo, conferidas no OpenStreetMap.
 
 ### Sprint 3 — Visitas
-- **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1 e 2). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
+- **S3.1** Como SUPERVISOR, quero agendar uma visita para um promotor em uma loja, podendo informar os itens iniciais do checklist (regras 1, 2, 9 e 10), e consultar uma visita pelo id (PROMOTER só as próprias). Migration Flyway com tabelas `visits` (incluindo coluna `version`) e `checklist_items`, com índices compostos `(promoter_id, scheduled_date)` e `(store_id, status)`.
 - **S3.2** Como SUPERVISOR, quero listar visitas com paginação e filtros por data, promotor, loja e status usando `JpaSpecificationExecutor` e `@EntityGraph`.
 - **S3.3** Como PROMOTER, quero listar apenas minhas visitas do dia e da semana.
 - **S3.4** Como SUPERVISOR, quero cancelar (`CANCELED`) ou marcar uma visita como não realizada (`MISSED`), respeitando a máquina de estados.
-- **S3.5** Como SUPERVISOR, quero que desativar uma loja cancele automaticamente as visitas futuras dela.
-  - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo "loja desativada" registrado.
+- **S3.5** Como SUPERVISOR ou ADMIN, quero que desativar uma loja ou um promotor cancele automaticamente as visitas futuras correspondentes.
+  - Visitas futuras `SCHEDULED` passam a `CANCELED`, com o motivo registrado: "loja desativada" ou "promotor desativado".
+  - Mudar o perfil de um promotor tem o mesmo efeito que desativá-lo.
   - Visitas em andamento ou concluídas não são afetadas.
-  - A resposta da desativação informa quantas visitas foram canceladas (deixa de ser `204` sem corpo).
-  - `store` continua sem depender de `visit` (ADR 0002 e S5.2): a integração usa uma interface definida em `store` e implementada em `visit`.
+  - A resposta informa quantas visitas foram canceladas (a desativação passa de `204` para `200` com corpo).
+  - `store` e `user` continuam sem depender de `visit` (ADR 0002 e S5.2): a integração usa interfaces definidas neles e implementadas em `visit`.
 
 ### Sprint 4 — Execução da Visita
 - **S4.1** Como PROMOTER, quero fazer check-in na loja enviando latitude e longitude (regras 3, 4, 5 e 6).
@@ -111,6 +114,7 @@
   - Promotor já com outra visita `IN_PROGRESS`: retorna `422`.
 - **S4.2** Como PROMOTER, quero marcar/desmarcar itens do checklist da minha visita em andamento.
 - **S4.3** Como PROMOTER, quero fazer check-out, encerrando a visita como `COMPLETED` (regra 7).
+  - Com itens pendentes, o check-out é permitido e a visita fica marcada como concluída com pendências.
 - **S4.4** Criar `docs/adr/0007-haversine-geolocation.md` explicando a escolha do cálculo de distância.
 
 ### Sprint 5 — Qualidade, Integração e Entrega

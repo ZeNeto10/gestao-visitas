@@ -25,7 +25,7 @@ Dentro de cada funcionalidade, os subpacotes são `controller`, `service`, `repo
 
 Regras associadas:
 
-- **`ChecklistItem` faz parte do agregado `Visit`.** Ele fica em `visit/domain`, não tem repository próprio e só é alterado por meio de `Visit`, que é a raiz do agregado. Isso mantém em um só lugar a invariante "check-out exige todos os itens concluídos" (regra 7) e coloca o checklist sob o mesmo `@Version` (optimistic locking) da visita.
+- **`ChecklistItem` faz parte do agregado `Visit`.** Ele fica em `visit/domain`, não tem repository próprio e só é alterado por meio de `Visit`, que é a raiz do agregado. Isso mantém em um só lugar a regra que marca a visita como concluída com pendências no check-out (regra 7) e coloca o checklist sob o mesmo `@Version` (optimistic locking) da visita.
 - **As dependências entre funcionalidades têm direção única:** `visit` pode depender de `store` e `user`, mas não o contrário. `config` e `shared` não dependem de nenhuma funcionalidade.
 - **Entidades JPA não saem da funcionalidade.** Os controllers recebem e devolvem `record`s de `dto`.
 - **Controller não acessa repository.** O acesso passa sempre pelo service.

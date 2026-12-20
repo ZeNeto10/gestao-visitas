@@ -1,0 +1,157 @@
+package br.com.zeneto.api.visit.domain;
+
+import br.com.zeneto.api.shared.exception.BusinessRuleException;
+import br.com.zeneto.api.store.domain.Store;
+import br.com.zeneto.api.user.domain.Role;
+import br.com.zeneto.api.user.domain.User;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import org.hibernate.annotations.UuidGenerator;
+
+/** Visita de um promotor a uma loja. Raiz do agregado que inclui o checklist. */
+@Entity
+@Table(name = "visits")
+public class Visit {
+
+    static final String DATE_IN_THE_PAST = "A visita não pode ser agendada para uma data passada.";
+    static final String STORE_INACTIVE = "A loja está inativa e não pode receber visitas.";
+    static final String INVALID_PROMOTER =
+            "A visita só pode ser agendada para um usuário ativo com perfil de promotor.";
+
+    @Id
+    @GeneratedValue
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "store_id", nullable = false, updatable = false)
+    private Store store;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "promoter_id", nullable = false, updatable = false)
+    private User promoter;
+
+    /** Quem agendou. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "supervisor_id", nullable = false, updatable = false)
+    private User supervisor;
+
+    /** Data local no fuso da operação. */
+    @Column(name = "scheduled_date", nullable = false)
+    private LocalDate scheduledDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private VisitStatus status;
+
+    @Column(length = 1000)
+    private String notes;
+
+    @OneToMany(mappedBy = "visit", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    private List<ChecklistItem> checklist = new ArrayList<>();
+
+    @Version
+    @Column(nullable = false)
+    private long version;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    protected Visit() {
+        // exigido pelo JPA
+    }
+
+    private Visit(Store store, User promoter, User supervisor, LocalDate scheduledDate, String notes,
+            Instant createdAt) {
+        this.store = store;
+        this.promoter = promoter;
+        this.supervisor = supervisor;
+        this.scheduledDate = scheduledDate;
+        this.status = VisitStatus.SCHEDULED;
+        this.notes = notes;
+        this.createdAt = createdAt;
+    }
+
+    /**
+     * Agenda uma visita.
+     *
+     * @param today data atual no fuso da operação
+     * @throws BusinessRuleException se a data já passou, a loja estiver inativa ou o usuário não for promotor ativo
+     */
+    public static Visit schedule(Store store, User promoter, User supervisor, LocalDate scheduledDate, String notes,
+            List<String> checklist, LocalDate today, Instant createdAt) {
+        if (scheduledDate.isBefore(today)) {
+            throw new BusinessRuleException(DATE_IN_THE_PAST);
+        }
+        if (!store.isActive()) {
+            throw new BusinessRuleException(STORE_INACTIVE);
+        }
+        if (!promoter.isActive() || promoter.getRole() != Role.PROMOTER) {
+            throw new BusinessRuleException(INVALID_PROMOTER);
+        }
+        Visit visit = new Visit(store, promoter, supervisor, scheduledDate, notes, createdAt);
+        for (String description : checklist) {
+            visit.checklist.add(new ChecklistItem(visit, visit.checklist.size(), description));
+        }
+        return visit;
+    }
+
+    public boolean belongsTo(UUID promoterId) {
+        return promoter.getId().equals(promoterId);
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public Store getStore() {
+        return store;
+    }
+
+    public User getPromoter() {
+        return promoter;
+    }
+
+    public User getSupervisor() {
+        return supervisor;
+    }
+
+    public LocalDate getScheduledDate() {
+        return scheduledDate;
+    }
+
+    public VisitStatus getStatus() {
+        return status;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public List<ChecklistItem> getChecklist() {
+        return Collections.unmodifiableList(checklist);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}
