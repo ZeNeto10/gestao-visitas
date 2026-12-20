@@ -75,6 +75,7 @@ flowchart TB
 | [0007](../docs/adr/0007-haversine-geolocation.md) | Validação do check-in por distância |
 | [0008](../docs/adr/0008-concurrency-control.md) | Controle de concorrência nas visitas |
 | [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
+| [0010](../docs/adr/0010-login-rate-limiting.md) | Limite de tentativas de login |
 
 ## Endpoints
 
@@ -141,6 +142,9 @@ Principais variáveis opcionais, além das do banco:
 | Variável | Descrição | Padrão |
 |---|---|---|
 | `JWT_EXPIRATION` | Validade do token | `1h` |
+| `LOGIN_MAX_FAILURES_PER_EMAIL` | Falhas de login aceitas por e-mail + IP em cada janela | `5` |
+| `LOGIN_MAX_FAILURES_PER_IP` | Falhas de login aceitas por IP em cada janela | `30` |
+| `LOGIN_FAILURE_WINDOW` | Duração da janela de falhas de login | `15m` |
 | `CHECK_IN_DEFAULT_RADIUS_METERS` | Raio de check-in das lojas sem raio próprio, de 50 a 1000 m | `100` |
 | `APP_TIME_ZONE_ID` | Fuso da operação | `America/Sao_Paulo` |
 
@@ -156,6 +160,14 @@ Em `dev` e `test` as chaves são geradas na inicialização, então reiniciar a 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ```
 
+### Limite de login e deploy atrás de proxy
+
+Depois de 5 falhas por e-mail + IP, ou 30 por IP, em 15 minutos, o login responde `429` com o tempo de espera em `Retry-After`. A contagem fica na memória de cada instância ([ADR 0010](../docs/adr/0010-login-rate-limiting.md)).
+
+> **Atrás de um proxy ou balanceador, configure `SERVER_FORWARD_HEADERS_STRATEGY=native`.** Por padrão, a API usa o IP da conexão e ignora o `X-Forwarded-For`, que qualquer cliente pode forjar. Sem essa configuração, todos os usuários parecem ter o IP do proxy, dividem o mesmo limite, e os links do header `Location` usam o endereço interno.
+
+Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço interno (redes privadas, por padrão). Se o proxy tiver um IP público, informe-o em `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`. Não use `framework`, que aceita o cabeçalho de qualquer origem, e não deixe a API acessível sem passar pelo proxy.
+
 ## Testes
 
 ```bash
@@ -163,7 +175,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **575 testes** (192 unitários e 383 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **592 testes** (205 unitários e 387 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

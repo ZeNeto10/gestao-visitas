@@ -11,9 +11,6 @@ app:
       # Obrigatória: sem ela a inicialização falha com mensagem própria (JwtConfig)
       private-key: ${JWT_PRIVATE_KEY:}
 
-server:
-  forward-headers-strategy: framework
-
 springdoc:
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}

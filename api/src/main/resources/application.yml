@@ -64,6 +64,8 @@ spring:
 
 server:
   shutdown: graceful
+  # X-Forwarded-For pode ser forjado: só confiar nele atrás de um proxy, com SERVER_FORWARD_HEADERS_STRATEGY=native
+  forward-headers-strategy: none
   error:
     include-stacktrace: never
   compression:
@@ -99,3 +101,7 @@ app:
   security:
     jwt:
       expiration: ${JWT_EXPIRATION:1h}
+    login-rate-limit:
+      max-failures-per-email-and-ip: ${LOGIN_MAX_FAILURES_PER_EMAIL:5}
+      max-failures-per-ip: ${LOGIN_MAX_FAILURES_PER_IP:30}
+      window: ${LOGIN_FAILURE_WINDOW:15m}

@@ -116,9 +116,16 @@ Campos novos podem entrar nos dois sentidos, e quem recebe ignora os que não co
 
 ### O que o modelo deve aprender
 
-- **Não realizada:** visitas `MISSED`. **Realizada:** visitas `COMPLETED`, inclusive as encerradas pelo supervisor, porque o check-in aconteceu.
-- **Fora do treino:** visitas `CANCELED`, que deixaram de ser esperadas, e as ainda abertas (`SCHEDULED` e `IN_PROGRESS`).
-- O histórico do promotor deve ser recalculado como era antes de cada visita. Usar dados posteriores faria o modelo parecer melhor do que é.
+O rótulo de treino vem da situação da visita:
+
+| Situação | Rótulo | Motivo |
+|---|---|---|
+| `MISSED` | **Positivo (1):** não realizada | É o evento que o modelo prevê. `noShowProbability` é a probabilidade desta classe. |
+| `COMPLETED` | **Negativo (0):** realizada | Inclui as encerradas pelo supervisor (`closedBySupervisor`), porque o check-in aconteceu. |
+| `CANCELED` | Fora do treino | A visita deixou de ser esperada; não houve chance de realizá-la. |
+| `SCHEDULED`, `IN_PROGRESS` | Fora do treino | Ainda abertas, sem resultado conhecido. |
+
+O histórico do promotor deve ser recalculado como era antes de cada visita. Usar dados posteriores faria o modelo parecer melhor do que é.
 
 ## Alternativas consideradas
 
