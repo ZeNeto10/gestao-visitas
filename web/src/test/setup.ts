@@ -7,6 +7,8 @@ import { api } from '@/shared/api/client'
 import { server } from '@/test/server'
 
 beforeAll(() => {
+  // O jsdom não rola a página e avisa no console
+  window.scrollTo = () => undefined
   api.use(sessionMiddleware)
   server.listen({ onUnhandledFrame: 'error' })
 })

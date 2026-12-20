@@ -1,8 +1,10 @@
-import { NavLink, Outlet } from 'react-router'
+import { Suspense } from 'react'
+import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { sectionsOf } from '@/app/access'
 import type { Session } from '@/features/auth/session'
 import { UserMenu } from '@/features/auth/UserMenu'
 import { Brand } from '@/shared/ui/Brand'
+import { Loading } from '@/shared/ui/Loading'
 
 /** Moldura das telas: menu lateral no desktop; no celular, usuário no topo e menu em linha. */
 export function AppLayout({ session }: { session: Session }) {
@@ -39,8 +41,11 @@ export function AppLayout({ session }: { session: Session }) {
       </header>
 
       <main id="conteudo" tabIndex={-1} className="min-w-0 px-4 py-5 outline-none md:px-8 md:py-7">
-        <Outlet />
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </main>
+      <ScrollRestoration />
     </div>
   )
 }

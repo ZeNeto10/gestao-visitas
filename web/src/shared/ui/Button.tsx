@@ -18,7 +18,7 @@ export function Button({ pending = false, onClick, ...props }: ButtonProps) {
         }
         onClick?.(event)
       }}
-      className="min-h-11 cursor-pointer rounded-sm bg-brand px-4 font-medium text-white hover:bg-brand-strong aria-disabled:cursor-progress aria-disabled:opacity-80 md:min-h-9"
+      className="min-h-11 cursor-pointer rounded-sm bg-brand px-4 font-medium text-white hover:bg-brand-strong aria-disabled:cursor-progress aria-disabled:opacity-80 md:min-h-10"
     />
   )
 }
