@@ -217,7 +217,7 @@ Com `native`, o cabeçalho só é aceito se a conexão vier de um endereço inte
 ./mvnw verify   # unitários, integração (exige Docker) e cobertura
 ```
 
-São **725 testes** (233 unitários e 492 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
+São **727 testes** (233 unitários e 494 de integração, com PostgreSQL real via Testcontainers), com **100% de cobertura** de linhas e branches.
 
 O JaCoCo falha o build abaixo de 80% no geral ou de 100% nas regras de negócio (`domain`). DTOs, configuração, a classe principal e as exceções simples ficam fora da medição.
 

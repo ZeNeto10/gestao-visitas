@@ -962,7 +962,7 @@
             "type" : [ "string", "null" ]
           },
           "store" : {
-            "$ref" : "#/components/schemas/VisitReference"
+            "$ref" : "#/components/schemas/VisitStore"
           },
           "supervisor" : {
             "$ref" : "#/components/schemas/VisitReference",
@@ -970,6 +970,36 @@
           }
         },
         "required" : [ "checkIn", "checkOut", "checklist", "closedBySupervisor", "closure", "completedWithPendingItems", "createdAt", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "statusReason", "store", "supervisor" ],
+        "type" : "object"
+      },
+      "VisitStore" : {
+        "description" : "Loja da visita, com os dados atuais do cadastro",
+        "properties" : {
+          "address" : {
+            "example" : "Avenida Paulista, 1578",
+            "type" : "string"
+          },
+          "city" : {
+            "example" : "São Paulo",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Mercado Aurora",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Sigla da UF",
+            "enum" : [ "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO" ],
+            "example" : "SP",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "city", "id", "name", "state" ],
         "type" : "object"
       },
       "VisitSummaryResponse" : {
@@ -1021,7 +1051,7 @@
             "type" : "string"
           },
           "store" : {
-            "$ref" : "#/components/schemas/VisitReference"
+            "$ref" : "#/components/schemas/VisitStore"
           },
           "supervisor" : {
             "$ref" : "#/components/schemas/VisitReference",
@@ -2874,8 +2904,11 @@
                     "scheduledDate" : "2026-12-22",
                     "status" : "SCHEDULED",
                     "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                      "name" : "Mercado Aurora"
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
                     },
                     "supervisor" : {
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -2895,8 +2928,11 @@
                     "scheduledDate" : "2026-12-21",
                     "status" : "COMPLETED",
                     "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                      "name" : "Mercado Aurora"
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
                     },
                     "supervisor" : {
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3005,8 +3041,11 @@
                   "status" : "SCHEDULED",
                   "statusReason" : null,
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3193,8 +3232,11 @@
                     "scheduledDate" : "2026-12-21",
                     "status" : "IN_PROGRESS",
                     "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                      "name" : "Mercado Aurora"
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
                     },
                     "supervisor" : {
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3334,8 +3376,11 @@
                     "scheduledDate" : "2026-12-21",
                     "status" : "COMPLETED",
                     "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                      "name" : "Mercado Aurora"
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
                     },
                     "supervisor" : {
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3355,8 +3400,11 @@
                     "scheduledDate" : "2026-12-22",
                     "status" : "SCHEDULED",
                     "store" : {
+                      "address" : "Avenida Paulista, 1578",
+                      "city" : "São Paulo",
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                      "name" : "Mercado Aurora"
+                      "name" : "Mercado Aurora",
+                      "state" : "SP"
                     },
                     "supervisor" : {
                       "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3486,8 +3534,11 @@
                       "status" : "SCHEDULED",
                       "statusReason" : null,
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3523,8 +3574,11 @@
                       "status" : "CANCELED",
                       "statusReason" : "Loja em reforma",
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3570,8 +3624,11 @@
                       "status" : "COMPLETED",
                       "statusReason" : null,
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3612,8 +3669,11 @@
                       "status" : "IN_PROGRESS",
                       "statusReason" : null,
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3660,8 +3720,11 @@
                       "status" : "COMPLETED",
                       "statusReason" : "Promotor esqueceu o check-out",
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3697,8 +3760,11 @@
                       "status" : "MISSED",
                       "statusReason" : "Promotor não compareceu",
                       "store" : {
+                        "address" : "Avenida Paulista, 1578",
+                        "city" : "São Paulo",
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                        "name" : "Mercado Aurora"
+                        "name" : "Mercado Aurora",
+                        "state" : "SP"
                       },
                       "supervisor" : {
                         "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -3809,8 +3875,11 @@
                   "status" : "CANCELED",
                   "statusReason" : "Loja em reforma",
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -4000,8 +4069,11 @@
                   "status" : "IN_PROGRESS",
                   "statusReason" : null,
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -4195,8 +4267,11 @@
                   "status" : "COMPLETED",
                   "statusReason" : null,
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -4376,8 +4451,11 @@
                   "status" : "IN_PROGRESS",
                   "statusReason" : null,
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -4554,8 +4632,11 @@
                   "status" : "COMPLETED",
                   "statusReason" : "Promotor esqueceu o check-out",
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",
@@ -4721,8 +4802,11 @@
                   "status" : "MISSED",
                   "statusReason" : "Promotor não compareceu",
                   "store" : {
+                    "address" : "Avenida Paulista, 1578",
+                    "city" : "São Paulo",
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",
-                    "name" : "Mercado Aurora"
+                    "name" : "Mercado Aurora",
+                    "state" : "SP"
                   },
                   "supervisor" : {
                     "id" : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94",

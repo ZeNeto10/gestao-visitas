@@ -13,7 +13,7 @@ public class VisitMapper {
     public VisitResponse toResponse(Visit visit) {
         return new VisitResponse(
                 visit.getId(),
-                toReference(visit.getStore()),
+                toStore(visit.getStore()),
                 toReference(visit.getPromoter()),
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
@@ -35,7 +35,7 @@ public class VisitMapper {
     public VisitSummaryResponse toSummary(Visit visit) {
         return new VisitSummaryResponse(
                 visit.getId(),
-                toReference(visit.getStore()),
+                toStore(visit.getStore()),
                 toReference(visit.getPromoter()),
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
@@ -62,8 +62,9 @@ public class VisitMapper {
                 ? new VisitResponse.Closure(visit.getClosedAt(), toReference(visit.getClosedBy())) : null;
     }
 
-    private static VisitResponse.Reference toReference(Store store) {
-        return new VisitResponse.Reference(store.getId(), store.getName());
+    private static VisitResponse.StoreReference toStore(Store store) {
+        return new VisitResponse.StoreReference(
+                store.getId(), store.getName(), store.getAddress(), store.getCity(), store.getState());
     }
 
     private static VisitResponse.Reference toReference(User user) {

@@ -223,6 +223,7 @@ Ajustes encontrados na revisão completa do projeto:
 
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).
+- O banco de produção precisa permitir as extensões `unaccent` e `pg_trgm`, criadas pela migration V12 (S7.0.4). Conferir isso antes de escolher a hospedagem.
 
 ---
 

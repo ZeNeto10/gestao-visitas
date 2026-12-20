@@ -5,6 +5,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- Endereço, cidade e UF da loja nas respostas de visita.
 - Busca de lojas por trecho do nome, sem diferenciar maiúsculas nem acentos, com o filtro `name` em `GET /api/v1/stores`.
 - Lista de promotores em `GET /api/v1/promoters`, só com id e nome e com a mesma busca, para ADMIN e SUPERVISOR.
 - Consulta do usuário logado em `GET /api/v1/auth/me`.

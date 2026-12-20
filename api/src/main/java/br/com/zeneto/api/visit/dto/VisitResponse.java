@@ -1,5 +1,6 @@
 package br.com.zeneto.api.visit.dto;
 
+import br.com.zeneto.api.store.domain.BrazilianState;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -13,7 +14,7 @@ public record VisitResponse(
         @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d92")
         UUID id,
 
-        Reference store,
+        StoreReference store,
 
         Reference promoter,
 
@@ -57,6 +58,15 @@ public record VisitResponse(
 
         @Schema(description = "Data de criação em UTC (ISO-8601)", example = "2026-12-19T15:00:00Z")
         Instant createdAt) {
+
+    @Schema(name = "VisitStore", description = "Loja da visita, com os dados atuais do cadastro")
+    public record StoreReference(
+            @Schema(example = "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90") UUID id,
+            @Schema(example = "Mercado Aurora") String name,
+            @Schema(example = "Avenida Paulista, 1578") String address,
+            @Schema(example = "São Paulo") String city,
+            @Schema(description = "Sigla da UF", example = "SP") BrazilianState state) {
+    }
 
     @Schema(name = "VisitReference", description = "Identificação resumida")
     public record Reference(
