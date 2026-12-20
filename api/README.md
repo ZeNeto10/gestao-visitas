@@ -230,6 +230,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Redefinição pelo ADMIN também zera a contagem de tentativas de login do usuário: o caso típico é alguém bloqueado pedindo ajuda.
 - Perfil `demo` para o deploy do portfólio, com Swagger liberado e dados fictícios.
 - Busca de lojas sem diferenciar acentos ("sao paulo" encontrar "São Paulo"), com a extensão `unaccent` do PostgreSQL.
+- Ex-promotores no filtro de visitas: quem mudou de perfil não aparece em `GET /promoters`, nem com `active=false`, mesmo tendo visitas antigas.
 - Alerta de possível loja duplicada no cadastro: mesmo nome a poucos metros de distância.
 - Reatribuição de visitas agendadas para outro promotor, por exemplo quando um promotor é desativado.
 - Categorias estruturadas de motivo para visitas canceladas ou não realizadas (ex.: loja fechada, promotor ausente, outro), pensando no serviço de ML.
