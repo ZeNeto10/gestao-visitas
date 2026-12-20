@@ -5,9 +5,11 @@ import br.com.zeneto.api.shared.exception.ConflictException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.shared.persistence.ConstraintViolations;
 import br.com.zeneto.api.shared.persistence.StableOrder;
+import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
+import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
@@ -37,13 +39,15 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final PromoterVisitCanceler visitCanceler;
     private final Clock clock;
 
     public UserService(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder,
-            Clock clock) {
+            PromoterVisitCanceler visitCanceler, Clock clock) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.visitCanceler = visitCanceler;
         this.clock = clock;
     }
 
@@ -77,27 +81,44 @@ public class UserService {
         return userMapper.toResponse(getUser(id));
     }
 
-    /** Altera só os campos informados. Ninguém muda o próprio perfil, para não perder o acesso por engano. */
+    /**
+     * Altera só os campos informados. Ninguém muda o próprio perfil, para não perder o acesso por engano. Quem deixa
+     * de ser promotor tem as visitas agendadas de hoje em diante canceladas, na mesma transação.
+     */
     @Transactional
-    public UserResponse update(UUID id, UpdateUserRequest request, UUID currentUserId) {
-        User user = getUser(id);
+    public UpdatedUserResponse update(UUID id, UpdateUserRequest request, UUID currentUserId) {
+        User user = getUserForUpdate(id);
+        int canceledVisits = 0;
         if (request.role() != null && request.role() != user.getRole()) {
             rejectSelf(id, currentUserId, CANNOT_CHANGE_OWN_ROLE);
+            boolean wasPromoter = user.getRole() == Role.PROMOTER;
             user.changeRole(request.role());
+            if (wasPromoter) {
+                canceledVisits = visitCanceler.cancelFutureVisitsOfPromoter(id);
+            }
         }
         if (request.name() != null) {
             user.rename(request.name());
         }
-        return userMapper.toResponse(user);
+        return userMapper.toUpdatedResponse(user, canceledVisits);
     }
 
+    /**
+     * Desativa o usuário e cancela as visitas dele agendadas de hoje em diante, na mesma transação.
+     *
+     * @return quantidade de visitas canceladas
+     */
     @Transactional
-    public void deactivate(UUID id, UUID currentUserId) {
+    public int deactivate(UUID id, UUID currentUserId) {
         rejectSelf(id, currentUserId, CANNOT_DEACTIVATE_SELF);
-        getUser(id).deactivate();
+        getUserForUpdate(id).deactivate();
+        return visitCanceler.cancelFutureVisitsOfPromoter(id);
     }
 
-    /** A restrição impede que um ADMIN desativado se reative com um token ainda não expirado. */
+    /**
+     * A restrição impede que um ADMIN desativado se reative com um token ainda não expirado. Não restaura as visitas
+     * canceladas pela desativação.
+     */
     @Transactional
     public void activate(UUID id, UUID currentUserId) {
         rejectSelf(id, currentUserId, CANNOT_ACTIVATE_SELF);
@@ -106,6 +127,10 @@ public class UserService {
 
     private User getUser(UUID id) {
         return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
+    }
+
+    private User getUserForUpdate(UUID id) {
+        return userRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
     }
 
     private static void rejectSelf(UUID id, UUID currentUserId, String message) {

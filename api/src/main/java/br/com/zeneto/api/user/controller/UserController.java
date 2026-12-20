@@ -2,8 +2,10 @@ package br.com.zeneto.api.user.controller;
 
 import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.validation.SortableBy;
+import br.com.zeneto.api.shared.web.DeactivationResponse;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
+import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -116,7 +118,8 @@ public class UserController {
     @PatchMapping("/{id}")
     @Operation(summary = "Altera nome e perfil de um usuário",
             description = "Alteração parcial: campos ausentes ou nulos não são alterados. "
-                    + "Um ADMIN não pode alterar o próprio perfil.")
+                    + "Um ADMIN não pode alterar o próprio perfil. Se um promotor mudar de perfil, as visitas "
+                    + "SCHEDULED dele de hoje em diante são canceladas e contadas em canceledVisits.")
     @ApiResponse(responseCode = "200", description = "Usuário atualizado")
     @ApiResponse(responseCode = "400", description = "Dados inválidos",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
@@ -130,16 +133,16 @@ public class UserController {
                             "detail":"Você não pode alterar o próprio perfil de acesso.",\
                             "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90",\
                             "timestamp":"2026-12-19T15:00:00Z"}""")))
-    public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
+    public UpdatedUserResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
             @CurrentUserId UUID currentUserId) {
         return userService.update(id, request, currentUserId);
     }
 
     @PatchMapping("/{id}/deactivate")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Desativa um usuário",
-            description = "Impede novos logins; um token já emitido vale até expirar. Sem efeito se já estiver inativo.")
-    @ApiResponse(responseCode = "204", description = "Usuário inativo")
+            description = "Impede novos logins; um token já emitido vale até expirar. Cancela as visitas SCHEDULED do "
+                    + "promotor de hoje em diante e informa quantas foram. Reativar não restaura essas visitas.")
+    @ApiResponse(responseCode = "200", description = "Usuário inativo")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "422", description = "Tentativa de desativar o próprio usuário",
@@ -150,13 +153,14 @@ public class UserController {
                             "detail":"Você não pode desativar o próprio usuário.",\
                             "instance":"/api/v1/users/019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d90/deactivate",\
                             "timestamp":"2026-12-19T15:00:00Z"}""")))
-    public void deactivate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
-        userService.deactivate(id, currentUserId);
+    public DeactivationResponse deactivate(@PathVariable UUID id, @CurrentUserId UUID currentUserId) {
+        return new DeactivationResponse(userService.deactivate(id, currentUserId));
     }
 
     @PatchMapping("/{id}/activate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Reativa um usuário", description = "Sem efeito se já estiver ativo.")
+    @Operation(summary = "Reativa um usuário",
+            description = "Sem efeito se já estiver ativo; não restaura visitas canceladas.")
     @ApiResponse(responseCode = "204", description = "Usuário ativo")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))

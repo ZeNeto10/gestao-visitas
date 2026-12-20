@@ -64,8 +64,8 @@ class VisitServiceTest {
     @BeforeEach
     void setUp() {
         Store store = Store.create("Mercado", "Rua A, 1", "São Paulo", BrazilianState.SP, "Centro", 0, 0, MIDNIGHT);
-        lenient().when(storeRepository.findById(STORE_ID)).thenReturn(Optional.of(store));
-        lenient().when(userRepository.findById(PROMOTER_ID)).thenReturn(Optional.of(user(PROMOTER_ID, Role.PROMOTER)));
+        lenient().when(storeRepository.findByIdForShare(STORE_ID)).thenReturn(Optional.of(store));
+        lenient().when(userRepository.findByIdForShare(PROMOTER_ID)).thenReturn(Optional.of(user(PROMOTER_ID, Role.PROMOTER)));
         lenient().when(userRepository.findById(SUPERVISOR_ID))
                 .thenReturn(Optional.of(user(SUPERVISOR_ID, Role.SUPERVISOR)));
         lenient().when(visitRepository.saveAndFlush(any(Visit.class)))
@@ -136,7 +136,7 @@ class VisitServiceTest {
     void shouldAllowMissingVisitOnlyAfterMidnightOfScheduledDateInSaoPaulo() {
         UUID id = UUID.randomUUID();
         LocalDate dec20 = DEC_19.plusDays(1);
-        Visit visit = Visit.schedule(storeRepository.findById(STORE_ID).orElseThrow(),
+        Visit visit = Visit.schedule(storeRepository.findByIdForShare(STORE_ID).orElseThrow(),
                 user(PROMOTER_ID, Role.PROMOTER), user(SUPERVISOR_ID, Role.SUPERVISOR), dec20, null, List.of(),
                 DEC_19, MIDNIGHT);
         when(visitRepository.findWithDetailsById(id)).thenReturn(Optional.of(visit));

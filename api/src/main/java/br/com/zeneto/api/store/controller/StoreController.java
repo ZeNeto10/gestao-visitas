@@ -3,6 +3,7 @@ package br.com.zeneto.api.store.controller;
 import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.NoControlCharacters;
 import br.com.zeneto.api.shared.validation.SortableBy;
+import br.com.zeneto.api.shared.web.DeactivationResponse;
 import br.com.zeneto.api.store.dto.CreateStoreRequest;
 import br.com.zeneto.api.store.dto.StoreFilter;
 import br.com.zeneto.api.store.dto.StoreResponse;
@@ -140,20 +141,22 @@ public class StoreController {
     }
 
     @PatchMapping("/{id}/deactivate")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Desativa uma loja", description = "Somente SUPERVISOR. Sem efeito se já estiver inativa.")
-    @ApiResponse(responseCode = "204", description = "Loja inativa")
+    @Operation(summary = "Desativa uma loja",
+            description = "Somente SUPERVISOR. Cancela as visitas SCHEDULED de hoje em diante e informa quantas foram. "
+                    + "Reativar a loja não restaura essas visitas.")
+    @ApiResponse(responseCode = "200", description = "Loja inativa")
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Loja não encontrada",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
-    public void deactivate(@PathVariable UUID id) {
-        storeService.deactivate(id);
+    public DeactivationResponse deactivate(@PathVariable UUID id) {
+        return new DeactivationResponse(storeService.deactivate(id));
     }
 
     @PatchMapping("/{id}/activate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Reativa uma loja", description = "Somente SUPERVISOR. Sem efeito se já estiver ativa.")
+    @Operation(summary = "Reativa uma loja",
+            description = "Somente SUPERVISOR. Sem efeito se já estiver ativa; não restaura visitas canceladas.")
     @ApiResponse(responseCode = "204", description = "Loja ativa")
     @ApiResponse(responseCode = "403", description = "Usuário sem o perfil SUPERVISOR",
             content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))

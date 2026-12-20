@@ -2,6 +2,7 @@ package br.com.zeneto.api.visit.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.zeneto.api.DatabaseLocks;
 import br.com.zeneto.api.TestcontainersConfiguration;
 import br.com.zeneto.api.auth.service.TokenService;
 import br.com.zeneto.api.shared.time.OperationCalendar;
@@ -14,7 +15,6 @@ import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.repository.VisitRepository;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -186,21 +186,12 @@ class VisitClosingIT {
             jdbcTemplate.update("UPDATE visits SET status = 'IN_PROGRESS', version = version + 1 WHERE id = ?", id);
             CompletableFuture<MvcTestResult> request =
                     CompletableFuture.supplyAsync(() -> patch(supervisor, id, "cancel", REASON));
-            awaitBlockedTransaction();
+            DatabaseLocks.awaitBlockedTransaction(jdbcTemplate);
             return request;
         });
 
         assertThat(cancellation.orTimeout(10, TimeUnit.SECONDS).join()).hasStatus(HttpStatus.CONFLICT);
         assertThat(visitRepository.findById(id).orElseThrow().getStatus()).isEqualTo(VisitStatus.IN_PROGRESS);
-    }
-
-    private void awaitBlockedTransaction() {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(10));
-        while (Boolean.FALSE.equals(jdbcTemplate.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)", Boolean.class))) {
-            assertThat(Instant.now()).as("o cancelamento deveria esperar pela linha").isBefore(deadline);
-            Thread.onSpinWait();
-        }
     }
 
     private UUID saveVisit(LocalDate date) {
