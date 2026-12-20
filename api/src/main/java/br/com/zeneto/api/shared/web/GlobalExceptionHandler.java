@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -96,6 +97,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
         return withInstance(validationProblem(ex.getConstraintViolations().stream()
                 .map(violation -> new FieldViolation(fieldName(violation), violation.getMessage()))), request);
+    }
+
+    /** Ordenação por propriedade inexistente (ex.: {@code sort=foo}) é erro do cliente, não 500. */
+    @ExceptionHandler(PropertyReferenceException.class)
+    ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex, HttpServletRequest request) {
+        return withInstance(validationProblem(Stream.of(new FieldViolation("sort",
+                "propriedade de ordenação inválida: " + ex.getPropertyName()))), request);
     }
 
     @Override
