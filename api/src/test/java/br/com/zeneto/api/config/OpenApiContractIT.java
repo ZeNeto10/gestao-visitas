@@ -74,8 +74,8 @@ class OpenApiContractIT {
 
     @ParameterizedTest
     @ValueSource(strings = {"VisitResponse", "VisitSummaryResponse", "VisitReference", "ChecklistItem", "VisitCheckOut",
-            "StoreResponse", "UserResponse", "UpdatedUserResponse", "LoginResponse", "CurrentUserResponse",
-            "DeactivationResponse", "PagedModelVisitSummaryResponse", "PageMetadata"})
+            "StoreResponse", "UserResponse", "PromoterResponse", "UpdatedUserResponse",
+            "LoginResponse", "CurrentUserResponse", "DeactivationResponse", "PagedModelVisitSummaryResponse", "PageMetadata"})
     void shouldRequireEveryFieldOfResponses(String schema) {
         assertThat(strings(schema(schema).path("required")))
                 .containsExactlyInAnyOrderElementsOf(schema(schema).path("properties").propertyNames())

@@ -9,12 +9,14 @@ import br.com.zeneto.api.shared.persistence.StableOrder;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.PromoterResponse;
 import br.com.zeneto.api.user.dto.ResetPasswordRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
 import br.com.zeneto.api.user.mapper.UserMapper;
 import br.com.zeneto.api.user.repository.UserRepository;
+import br.com.zeneto.api.user.repository.UserSpecifications;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -24,9 +26,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * Gestão de usuários.
@@ -101,6 +105,16 @@ public class UserService {
 
     public Page<UserResponse> findAll(Pageable pageable) {
         return userRepository.findAll(StableOrder.of(pageable)).map(userMapper::toResponse);
+    }
+
+    /** @param name trecho do nome; nulo ou em branco para não filtrar */
+    public Page<PromoterResponse> findPromoters(String name, boolean active, Pageable pageable) {
+        Specification<User> specification = UserSpecifications.roleIs(Role.PROMOTER)
+                .and(UserSpecifications.activeIs(active));
+        if (StringUtils.hasText(name)) {
+            specification = specification.and(UserSpecifications.nameContains(name));
+        }
+        return userRepository.findAll(specification, StableOrder.of(pageable)).map(userMapper::toPromoterResponse);
     }
 
     public UserResponse findById(UUID id) {
