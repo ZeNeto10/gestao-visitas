@@ -1,13 +1,9 @@
 # Configuração comum a todos os perfis.
 # Valores específicos ficam em application-{dev,test,prod}.yml.
+# Não há perfil padrão: sem um perfil ativo a inicialização falha (RequiredProfileEnvironmentPostProcessor).
 spring:
   application:
     name: gestao-visitas-api
-  profiles:
-    default: dev
-  autoconfigure:
-    # Evita o usuário em memória com senha gerada; a autenticação será via JWT (Sprint 1).
-    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -45,11 +41,31 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+  # API somente em português: mensagens padrão do Bean Validation e do ProblemDetail em pt_BR,
+  # independentemente do Accept-Language.
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+
   jackson:
     time-zone: UTC
+    # Sem isso, uma data aceitaria "2026-12-21T02:00:00Z" (descartando hora e fuso: em São Paulo ainda é dia 20)
+    # e números (20808 = dias desde 1970)
+    default-leniency: false
+    datatype:
+      enum:
+        # Sem isso, "role": 0 seria aceito como o primeiro valor do enum (ADMIN)
+        fail-on-numbers-for-enums: true
 
 server:
   shutdown: graceful
+  # X-Forwarded-For pode ser forjado: só confiar nele atrás de um proxy, com SERVER_FORWARD_HEADERS_STRATEGY=native
+  forward-headers-strategy: none
   error:
     include-stacktrace: never
   compression:
@@ -68,6 +84,8 @@ management:
         enabled: true
 
 springdoc:
+  # Sem isso, as respostas de sucesso aparecem como */*
+  default-produces-media-type: application/json
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
@@ -75,5 +93,15 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  check-in:
+    # Para lojas sem raio próprio
+    default-radius-meters: ${CHECK_IN_DEFAULT_RADIUS_METERS:100}
   time:
     zone-id: ${APP_TIME_ZONE_ID:America/Sao_Paulo}
+  security:
+    jwt:
+      expiration: ${JWT_EXPIRATION:1h}
+    login-rate-limit:
+      max-failures-per-email-and-ip: ${LOGIN_MAX_FAILURES_PER_EMAIL:5}
+      max-failures-per-ip: ${LOGIN_MAX_FAILURES_PER_IP:30}
+      window: ${LOGIN_FAILURE_WINDOW:15m}

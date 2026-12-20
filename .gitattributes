@@ -1,0 +1,7 @@
+# Texto sempre com LF, no repositório e na pasta de trabalho: o mvnw não executa em Linux com CRLF
+* text=auto eol=lf
+
+# Scripts do Windows
+*.cmd text eol=crlf
+
+*.png binary

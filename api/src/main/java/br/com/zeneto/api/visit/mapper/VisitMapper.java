@@ -1,0 +1,72 @@
+package br.com.zeneto.api.visit.mapper;
+
+import br.com.zeneto.api.store.domain.Store;
+import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.visit.domain.Visit;
+import br.com.zeneto.api.visit.dto.VisitResponse;
+import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
+import org.springframework.stereotype.Component;
+
+@Component
+public class VisitMapper {
+
+    public VisitResponse toResponse(Visit visit) {
+        return new VisitResponse(
+                visit.getId(),
+                toReference(visit.getStore()),
+                toReference(visit.getPromoter()),
+                toReference(visit.getSupervisor()),
+                visit.getScheduledDate(),
+                visit.getStatus(),
+                visit.getStatusReason(),
+                visit.getNotes(),
+                visit.getChecklist().stream()
+                        .map(item -> new VisitResponse.Item(item.getId(), item.getDescription(), item.isDone()))
+                        .toList(),
+                toCheckIn(visit),
+                toCheckOut(visit),
+                visit.isClosedBySupervisor(),
+                toClosure(visit),
+                visit.isCompletedWithPendingItems(),
+                visit.getPendingItemsCount(),
+                visit.getCreatedAt());
+    }
+
+    public VisitSummaryResponse toSummary(Visit visit) {
+        return new VisitSummaryResponse(
+                visit.getId(),
+                toReference(visit.getStore()),
+                toReference(visit.getPromoter()),
+                toReference(visit.getSupervisor()),
+                visit.getScheduledDate(),
+                visit.getStatus(),
+                visit.getNotes(),
+                visit.isCompletedWithPendingItems(),
+                visit.getPendingItemsCount(),
+                visit.isClosedBySupervisor(),
+                visit.getCreatedAt());
+    }
+
+    private static VisitResponse.CheckIn toCheckIn(Visit visit) {
+        return visit.getCheckInAt() == null ? null : new VisitResponse.CheckIn(visit.getCheckInAt(),
+                visit.getCheckInLatitude(), visit.getCheckInLongitude(), visit.getCheckInAccuracyMeters());
+    }
+
+    private static VisitResponse.CheckOut toCheckOut(Visit visit) {
+        return visit.getCheckOutAt() == null ? null : new VisitResponse.CheckOut(visit.getCheckOutAt(),
+                visit.getCheckOutLatitude(), visit.getCheckOutLongitude(), visit.getCheckOutAccuracyMeters());
+    }
+
+    private static VisitResponse.Closure toClosure(Visit visit) {
+        return visit.isClosedBySupervisor()
+                ? new VisitResponse.Closure(visit.getClosedAt(), toReference(visit.getClosedBy())) : null;
+    }
+
+    private static VisitResponse.Reference toReference(Store store) {
+        return new VisitResponse.Reference(store.getId(), store.getName());
+    }
+
+    private static VisitResponse.Reference toReference(User user) {
+        return new VisitResponse.Reference(user.getId(), user.getName());
+    }
+}

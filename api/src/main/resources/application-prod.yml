@@ -5,8 +5,16 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
-server:
-  forward-headers-strategy: framework
+app:
+  # Obrigatórias só enquanto não existir nenhum ADMIN (FirstAdminInitializer)
+  first-admin:
+    name: ${ADMIN_NAME:}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  security:
+    jwt:
+      # Obrigatória: sem ela a inicialização falha com mensagem própria (JwtConfig)
+      private-key: ${JWT_PRIVATE_KEY:}
 
 springdoc:
   api-docs:
