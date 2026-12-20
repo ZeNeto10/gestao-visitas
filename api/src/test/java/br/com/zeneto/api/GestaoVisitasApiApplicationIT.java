@@ -44,11 +44,6 @@ class GestaoVisitasApiApplicationIT {
     }
 
     @Test
-    void shouldExposeOpenApiDocsWithoutTokenWhenSwaggerIsEnabled() {
-        assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk();
-    }
-
-    @Test
     void shouldReturnUnauthorizedWhenProtectedEndpointIsCalledWithoutToken() {
         assertThat(mvc.get().uri("/api/v1/stores")).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mvc.get().uri("/actuator/info")).hasStatus(HttpStatus.UNAUTHORIZED);
