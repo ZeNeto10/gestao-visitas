@@ -2,4 +2,5 @@ org.springframework.boot.EnvironmentPostProcessor=\
 br.com.zeneto.api.config.RequiredProfileEnvironmentPostProcessor
 
 org.springframework.boot.diagnostics.FailureAnalyzer=\
-br.com.zeneto.api.config.MissingActiveProfileFailureAnalyzer
+br.com.zeneto.api.config.MissingActiveProfileFailureAnalyzer,\
+br.com.zeneto.api.user.bootstrap.FirstAdminFailureAnalyzer
