@@ -223,6 +223,7 @@ Ajustes encontrados na revisão completa do projeto:
 - **Encerramento:** versão 1.2.0 da API.
 
 ### Sprint 9 — Painel web: promotor no celular
+- **S9.0** Teste da geolocalização no iPhone durante o desenvolvimento: `npm run dev:celular` abre o painel na rede local com HTTPS, com um certificado do mkcert criado por `npm run certificado`.
 - **S9.1** Minhas visitas: hoje e semana.
 - **S9.2** Check-in com a geolocalização do navegador, mostrando a distância quando a API recusar. Mensagens claras para permissão negada e GPS indisponível.
 - **S9.3** Checklist durante a visita e check-out, com aviso de itens pendentes.
@@ -236,6 +237,7 @@ Ajustes encontrados na revisão completa do projeto:
 - **S11.1** Dockerfile do painel (nginx sem root) e painel no docker compose: `--profile app` sobe banco, API e painel.
 - **S11.2** Testes de ponta a ponta com Playwright: login, agendamento, check-in, checklist e check-out.
 - **S11.3** `web/README.md` e atualização do README da raiz.
+- **Encerramento:** primeira versão do painel, com tags prefixadas (`web-v1.0.0`). As tags `vX.Y.Z` continuam sendo as da API.
 
 ### Etapa futura — Deploy público
 - Publicar a API em um ambiente acessível, com o perfil `demo`: Swagger liberado e dados fictícios, sem afrouxar o perfil `prod`. Hoje o Swagger é público somente no perfil `dev` (S1.3), e o seed é exclusivo dele (S1.4).

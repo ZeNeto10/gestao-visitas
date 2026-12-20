@@ -66,6 +66,10 @@ Para desenvolver a API com o Maven, suba só o banco com `docker compose up -d` 
 - [Backlog](docs/BACKLOG.md): planejamento por sprint.
 - [Changelog](CHANGELOG.md): o que mudou em cada versão.
 
+## Versões
+
+A API segue o [versionamento semântico](https://semver.org/lang/pt-BR/), com tags `vX.Y.Z` (ex.: `v1.2.0`), e o [CHANGELOG](CHANGELOG.md) registra cada versão. O painel web ainda não tem versão: suas mudanças ficam em "Não lançado". A partir da Sprint 11, ele terá tags próprias, com o prefixo `web-` (ex.: `web-v1.0.0`), e as tags da API continuam como estão.
+
 ## Licença
 
 [MIT](LICENSE). As coordenadas das lojas de teste vêm do OpenStreetMap e seguem a [licença ODbL](api/README.md#lojas-de-teste).

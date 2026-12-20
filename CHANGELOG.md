@@ -4,6 +4,9 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+### Adicionado
+- Teste do painel no iPhone durante o desenvolvimento, com `npm run dev:celular`: rede local e HTTPS, para o navegador liberar a localização.
+
 ## [1.2.0] - 2026-12-20
 
 ### Adicionado

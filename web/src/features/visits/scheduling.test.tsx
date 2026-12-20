@@ -64,7 +64,10 @@ describe('scheduling a visit', () => {
 
     await submit()
 
-    expect(await screen.findByText('Visita agendada.')).toHaveFocus()
+    const notice = await screen.findByText('Visita agendada.')
+    await waitFor(() => {
+      expect(notice).toHaveFocus()
+    })
     expect(address()).toBe('/visitas/visita')
     expect(screen.getByRole('heading', { name: 'Visita: Mercado Aurora' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Voltar às visitas' })).toHaveAttribute(

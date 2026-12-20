@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:celular": "vite --mode celular",
+    "certificado": "node scripts/certificate.ts",
     "build": "npm run typecheck && npm run lint && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --build",
