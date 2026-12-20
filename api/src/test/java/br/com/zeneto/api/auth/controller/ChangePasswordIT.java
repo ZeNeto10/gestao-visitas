@@ -171,6 +171,27 @@ class ChangePasswordIT {
         assertThat(login(NEW_PASSWORD)).hasStatusOk();
     }
 
+    @Test
+    void shouldKeepPasswordResetByAdminWhenUserChangesItAtTheSameTime() {
+        User admin = userRepository.saveAndFlush(User.create("Alice", "alice@example.com",
+                passwordEncoder.encode(PASSWORD), Role.ADMIN, Instant.parse("2026-12-19T15:00:00Z")));
+
+        CompletableFuture<MvcTestResult> change = transactionTemplate.execute(_ -> {
+            assertThat(mvc.patch().uri("/api/v1/users/{id}/password", user.getId())
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.issue(admin).accessToken())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"newPassword\": \"R3definida!\"}"))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+            userRepository.flush();
+            CompletableFuture<MvcTestResult> request =
+                    CompletableFuture.supplyAsync(() -> change(PASSWORD, NEW_PASSWORD));
+            DatabaseLocks.awaitBlockedTransaction(jdbcTemplate);
+            return request;
+        });
+
+        assertBusinessRule(change.orTimeout(10, TimeUnit.SECONDS).join(), "A senha atual está incorreta.");
+        assertThat(login("R3definida!")).hasStatusOk();
+    }
+
     private void save(Role role) {
         userRepository.deleteAllInBatch();
         user = userRepository.saveAndFlush(User.create("Maria", EMAIL, passwordEncoder.encode(PASSWORD), role,

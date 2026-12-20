@@ -18,6 +18,7 @@ import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
 import br.com.zeneto.api.user.domain.Role;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.dto.CreateUserRequest;
+import br.com.zeneto.api.user.dto.ResetPasswordRequest;
 import br.com.zeneto.api.user.dto.UpdateUserRequest;
 import br.com.zeneto.api.user.dto.UpdatedUserResponse;
 import br.com.zeneto.api.user.dto.UserResponse;
@@ -58,6 +59,8 @@ class UserServiceTest {
     private static final UUID ADMIN_ID = UUID.randomUUID();
     private static final CreateUserRequest REQUEST =
             new CreateUserRequest("Maria Souza", " Maria.Souza@Example.com ", "S3nh@Forte", Role.PROMOTER);
+
+    private static final ResetPasswordRequest RESET = new ResetPasswordRequest("N0va@Senha");
 
     @Mock
     private UserRepository userRepository;
@@ -274,15 +277,31 @@ class UserServiceTest {
             userService.update(USER_ID, new UpdateUserRequest("Ana Lima", null), ADMIN_ID);
             userService.deactivate(USER_ID, ADMIN_ID);
             userService.activate(USER_ID, ADMIN_ID);
+            userService.resetPassword(USER_ID, RESET, ADMIN_ID);
         } finally {
             logger.detachAppender(appender);
         }
 
         assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
-                .containsExactly("Usuário alterado", "Usuário desativado", "Usuário reativado");
+                .containsExactly("Usuário alterado", "Usuário desativado", "Usuário reativado", "Senha redefinida");
         assertThat(appender.list).allSatisfy(event -> assertThat(event.getKeyValuePairs())
                 .extracting(pair -> pair.key, pair -> pair.value)
                 .containsExactly(tuple("userId", ADMIN_ID), tuple("changedUserId", USER_ID)));
+    }
+
+    @Test
+    void shouldResetPasswordOfAnotherUserButNotOwn() {
+        User user = existingUser(Role.PROMOTER);
+        when(passwordEncoder.encode("N0va@Senha")).thenReturn("{bcrypt}novo");
+
+        userService.resetPassword(USER_ID, RESET, ADMIN_ID);
+        assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}novo");
+
+        User self = existingAdmin(ADMIN_ID);
+        assertThatThrownBy(() -> userService.resetPassword(ADMIN_ID, RESET, ADMIN_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage(UserService.CANNOT_RESET_OWN_PASSWORD);
+        assertThat(self.getPasswordHash()).isEqualTo("{bcrypt}hash");
     }
 
     @Test
@@ -312,6 +331,7 @@ class UserServiceTest {
         assertForbidden(() -> userService.update(USER_ID, new UpdateUserRequest("Outro", Role.ADMIN), ADMIN_ID));
         assertForbidden(() -> userService.deactivate(USER_ID, ADMIN_ID));
         assertForbidden(() -> userService.activate(USER_ID, ADMIN_ID));
+        assertForbidden(() -> userService.resetPassword(USER_ID, RESET, ADMIN_ID));
     }
 
     private static void assertForbidden(ThrowingCallable change) {
