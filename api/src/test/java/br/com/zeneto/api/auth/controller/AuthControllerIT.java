@@ -59,6 +59,8 @@ class AuthControllerIT {
     @Autowired
     private TransactionTemplate transactionTemplate;
 
+    /** Próprio de cada teste: as falhas de login são contadas por IP e o contexto é compartilhado. */
+    private final String ip = LoginClients.uniqueIp();
     private User user;
 
     @BeforeEach
@@ -140,6 +142,7 @@ class AuthControllerIT {
 
     private MvcTestResult login(String email, String password) {
         return mvc.post().uri("/api/v1/auth/login")
+                .with(LoginClients.from(ip))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(email, password))
                 .exchange();

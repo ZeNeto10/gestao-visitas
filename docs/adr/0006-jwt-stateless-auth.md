@@ -56,7 +56,7 @@ A própria API autentica com e-mail e senha em `POST /api/v1/auth/login`, emite 
 - Sem refresh token, o usuário precisa fazer login de novo a cada expiração.
 - Trocar a chave invalida todos os tokens emitidos, porque não há suporte a mais de uma chave ativa.
 - O conteúdo do JWT é legível por quem o possui. Nenhum dado sensível além do e-mail deve entrar nas claims.
-- A API fica responsável por guardar senhas e não limita tentativas de login.
+- A API fica responsável por guardar senhas e por conter ataques de força bruta no login (ADR 0010).
 
 ## Mitigações futuras
 

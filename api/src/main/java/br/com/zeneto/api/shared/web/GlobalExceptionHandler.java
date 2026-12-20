@@ -6,6 +6,7 @@ import br.com.zeneto.api.shared.exception.ForbiddenActionException;
 import br.com.zeneto.api.shared.exception.InvalidCredentialsException;
 import br.com.zeneto.api.shared.exception.PageOutOfRangeException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
+import br.com.zeneto.api.shared.exception.TooManyRequestsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -139,7 +140,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 REJECTED_URL_DETAIL), request);
     }
 
-    // ---------------------------------------------------------------- 401 / 403 / 404 / 409 / 422
+    // ---------------------------------------------------------------- 401 / 403 / 404 / 409 / 422 / 429
 
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
@@ -190,6 +191,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleBusinessRule(BusinessRuleException ex, HttpServletRequest request) {
         return withInstance(problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule-violation",
                 "Regra de negócio violada", ex.getMessage()), request);
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex, HttpServletRequest request) {
+        ProblemDetail body = withInstance(problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests",
+                "Muitas requisições", ex.getMessage()), request);
+        // Arredonda para cima: quem esperar o tempo informado não pode encontrar o bloqueio ainda ativo
+        long seconds = ex.getRetryAfter().plusNanos(999_999_999).toSeconds();
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(body);
     }
 
     // ---------------------------------------------------------------- 500

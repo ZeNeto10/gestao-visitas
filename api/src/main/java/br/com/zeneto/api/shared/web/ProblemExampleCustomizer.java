@@ -29,7 +29,8 @@ class ProblemExampleCustomizer implements OpenApiCustomizer {
             "403", new Defaults("access-denied", "Acesso negado", GlobalExceptionHandler.ACCESS_DENIED_DETAIL),
             "404", new Defaults("resource-not-found", "Recurso não encontrado", null),
             "409", new Defaults("conflict", "Conflito", null),
-            "422", new Defaults("business-rule-violation", "Regra de negócio violada", null));
+            "422", new Defaults("business-rule-violation", "Regra de negócio violada", null),
+            "429", new Defaults("too-many-requests", "Muitas requisições", null));
 
     @Override
     public void customise(OpenAPI openApi) {
