@@ -1,4 +1,4 @@
-# ADR 0008 — Controle de concorrência nas visitas
+# ADR 0008 — Controle de concorrência
 
 - **Status:** Aceito
 - **Data:** 2026-12-19
@@ -18,6 +18,7 @@ O **controle otimista é o padrão**. O bloqueio pessimista entra onde esperar �
 | Check-in, cancelamento e registro de visita não realizada | Otimista (`@Version` em `Visit`) | `409`, para recarregar e tentar de novo |
 | Checklist, check-out e encerramento pelo supervisor | Pessimista na visita (`findByIdForUpdate`) | Espera, e a regra é avaliada com o estado novo |
 | Agendamento e ações do promotor contra desativação ou mudança de perfil | Pessimista na loja e no usuário: leitura para quem age (`findByIdForShare`), escrita para quem desativa | Espera; depois é recusado, ou a visita é cancelada pela desativação |
+| ADMIN que altera outro usuário contra a própria desativação ou mudança de perfil | Pessimista nos dois usuários, em ordem de id: leitura para quem altera, escrita para quem é alterado | Espera; se não for mais um ADMIN ativo, recebe `403` |
 | Cancelamento automático em lote | Pessimista nas visitas, em ordem de id | Espera |
 | Um promotor, uma loja e um dia; uma visita em andamento por promotor | Índice único parcial | `409` no agendamento, `422` no check-in |
 | Edição simultânea de loja ou usuário | `@DynamicUpdate`, sem versão | As duas são gravadas se os campos forem diferentes; no mesmo campo, vale a última |
@@ -27,7 +28,7 @@ O **controle otimista é o padrão**. O bloqueio pessimista entra onde esperar �
 - O modo é `PESSIMISTIC_FORCE_INCREMENT`. Com a linha já bloqueada, o Hibernate ignora `OPTIMISTIC_FORCE_INCREMENT`, por considerá-lo um bloqueio mais fraco, e a versão não muda.
 
 **Ordem dos bloqueios**
-- Sempre na mesma sequência: loja, usuário e, por último, visitas em ordem de id. Duas transações que seguem a ordem não ficam esperando uma pela outra.
+- Sempre na mesma sequência: loja, usuários em ordem de id e, por último, visitas em ordem de id. Duas transações que seguem a ordem não ficam esperando uma pela outra.
 
 ## Alternativas consideradas
 

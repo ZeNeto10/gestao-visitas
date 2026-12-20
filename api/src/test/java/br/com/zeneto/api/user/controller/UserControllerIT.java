@@ -1,6 +1,7 @@
 package br.com.zeneto.api.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import br.com.zeneto.api.TestcontainersConfiguration;
@@ -25,6 +26,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -252,7 +254,10 @@ class UserControllerIT {
     // ---------------------------------------------------------------- apoio
 
     private MvcTestResult createUser(String json) {
-        return mvc.post().uri(USERS).with(ADMIN)
+        User admin = saveUser("Alice", "alice@example.com", Role.ADMIN);
+        return mvc.post().uri(USERS)
+                .with(jwt().jwt(token -> token.subject(admin.getId().toString()))
+                        .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json)
                 .exchange();

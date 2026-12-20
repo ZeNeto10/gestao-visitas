@@ -2,6 +2,7 @@ package br.com.zeneto.api.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.zeneto.api.DatabaseLocks;
 import br.com.zeneto.api.TestcontainersConfiguration;
 import br.com.zeneto.api.auth.service.TokenService;
 import br.com.zeneto.api.user.domain.Role;
@@ -9,27 +10,36 @@ import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Edição, desativação e reativação de usuários, com tokens reais. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class UserManagementIT {
 
     private static final String USERS = "/api/v1/users/";
@@ -46,6 +56,12 @@ class UserManagementIT {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     private User admin;
     private User promoter;
@@ -125,17 +141,57 @@ class UserManagementIT {
     }
 
     @Test
-    void shouldKeepIssuedTokenValidAfterDeactivationButRejectSelfActivation() {
+    void shouldOnlyAllowReadingWithTokenIssuedBeforeDeactivation(CapturedOutput output) {
         User otherAdmin = save("Bia", "bia@example.com", Role.ADMIN);
         String issuedToken = tokenService.issue(otherAdmin).accessToken();
         action(admin, otherAdmin.getId(), "deactivate");
 
-        // Trade-off aceito no ADR 0006: o token vale até expirar
+        // Trade-off aceito no ADR 0006: para leitura, o token vale até expirar
         assertThat(mvc.get().uri("/api/v1/users").header(HttpHeaders.AUTHORIZATION, "Bearer " + issuedToken))
                 .hasStatusOk();
-        assertBusinessRule(action(otherAdmin, otherAdmin.getId(), "activate"),
-                "Você não pode reativar o próprio usuário.");
+        assertNotActiveAdmin(action(otherAdmin, otherAdmin.getId(), "activate"));
+        assertNotActiveAdmin(action(otherAdmin, promoter.getId(), "deactivate"));
+        assertNotActiveAdmin(patch(otherAdmin, promoter.getId(), "{\"role\": \"ADMIN\"}"));
+        assertNotActiveAdmin(create(otherAdmin, "novo@example.com"));
         assertThat(reload(otherAdmin).isActive()).isFalse();
+        assertThat(reload(promoter)).extracting(User::getRole, User::isActive).containsExactly(Role.PROMOTER, true);
+        assertThat(userRepository.existsByEmail("novo@example.com")).isFalse();
+        assertThat(output).contains("Gestão de usuários recusada: ADMIN inativo");
+    }
+
+    @Test
+    void shouldRejectAdminActivatingSelf() {
+        assertBusinessRule(action(admin, admin.getId(), "activate"), "Você não pode reativar o próprio usuário.");
+    }
+
+    /** Dois ADMINs, os únicos ativos, tentam remover um ao outro ao mesmo tempo: só o primeiro consegue. */
+    @ParameterizedTest
+    @CsvSource({"true, deactivate", "true, demote", "false, deactivate", "false, demote"})
+    void shouldAlwaysKeepOneActiveAdminWhenAdminsRemoveEachOther(boolean olderFirst, String removal) {
+        User newer = save("Bia", "bia@example.com", Role.ADMIN);
+        User winner = olderFirst ? admin : newer;
+        User loser = olderFirst ? newer : admin;
+
+        CompletableFuture<MvcTestResult> pending = transactionTemplate.execute(_ -> {
+            assertThat(remove(winner, loser, removal)).hasStatusOk();
+            CompletableFuture<MvcTestResult> request =
+                    CompletableFuture.supplyAsync(() -> remove(loser, winner, removal));
+            DatabaseLocks.awaitBlockedTransaction(jdbcTemplate);
+            return request;
+        });
+
+        assertNotActiveAdmin(pending.orTimeout(10, TimeUnit.SECONDS).join());
+        assertThat(userRepository.findAll()).filteredOn(user -> user.isActive() && user.getRole() == Role.ADMIN)
+                .singleElement().extracting(User::getId).isEqualTo(winner.getId());
+    }
+
+    /** O único ADMIN ativo só poderia ser removido por ele mesmo. */
+    @Test
+    void shouldRejectRemovingTheLastActiveAdmin() {
+        assertThat(remove(admin, admin, "deactivate")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(remove(admin, admin, "demote")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+
+        assertThat(reload(admin)).extracting(User::getRole, User::isActive).containsExactly(Role.ADMIN, true);
     }
 
     @Test
@@ -177,6 +233,19 @@ class UserManagementIT {
         return mvc.patch().uri(USERS + id + "/" + action).header(HttpHeaders.AUTHORIZATION, bearer(actor)).exchange();
     }
 
+    private MvcTestResult create(User actor, String email) {
+        return mvc.post().uri("/api/v1/users").header(HttpHeaders.AUTHORIZATION, bearer(actor))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Novo", "email": "%s", "password": "%s", "role": "ADMIN"}""".formatted(email, PASSWORD))
+                .exchange();
+    }
+
+    private MvcTestResult remove(User actor, User target, String removal) {
+        return "demote".equals(removal)
+                ? patch(actor, target.getId(), "{\"role\": \"SUPERVISOR\"}")
+                : action(actor, target.getId(), removal);
+    }
+
     private MvcTestResult login(User user) {
         return mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(user.getEmail(), PASSWORD))
@@ -186,6 +255,12 @@ class UserManagementIT {
     private static void assertFieldError(MvcTestResult result, String field) {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly(field);
+    }
+
+    private static void assertNotActiveAdmin(MvcTestResult result) {
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("Seu usuário não está mais ativo como administrador.");
     }
 
     private static void assertBusinessRule(MvcTestResult result, String detail) {

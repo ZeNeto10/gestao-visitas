@@ -5,10 +5,15 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import br.com.zeneto.api.TestcontainersConfiguration;
+import br.com.zeneto.api.user.domain.Role;
+import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.user.repository.UserRepository;
 import java.io.UnsupportedEncodingException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,11 +44,26 @@ class OpenApiExamplesIT {
     @Autowired
     private MockMvcTester mvc;
 
+    @Autowired
+    private UserRepository userRepository;
+
     private JsonNode docs;
+    private User admin;
 
     @BeforeEach
     void readDocs() throws UnsupportedEncodingException {
         docs = body(mvc.get().uri("/v3/api-docs").with(user("ana@example.com")).exchange());
+    }
+
+    @BeforeEach
+    void saveAdmin() {
+        admin = userRepository.saveAndFlush(
+                User.create("Alice", "alice.docs@example.com", "{bcrypt}hash", Role.ADMIN, Instant.now()));
+    }
+
+    @AfterEach
+    void deleteAdmin() {
+        userRepository.delete(admin);
     }
 
     @Test
@@ -79,9 +99,13 @@ class OpenApiExamplesIT {
             GET   | /api/v1/users                            | 403 | PROMOTER   | -       | -
             POST  | /api/v1/users                            | 400 | ADMIN      | -       | {"name":"Ana","email":"ana","password":"S3nh@Forte","role":"ADMIN"}
             GET   | /api/v1/users/{id}                       | 404 | ADMIN      | -       | -
+            POST  | /api/v1/users                            | 403 | EX_ADMIN   | -       | {"name":"Ana","email":"ana@example.com","password":"S3nh@Forte","role":"ADMIN"}
             PATCH | /api/v1/users/{id}                       | 400 | ADMIN      | -       | {"role":"X"}
+            PATCH | /api/v1/users/{id}                       | 403 | EX_ADMIN   | -       | {}
             PATCH | /api/v1/users/{id}                       | 404 | ADMIN      | -       | {}
+            PATCH | /api/v1/users/{id}/deactivate            | 403 | EX_ADMIN   | -       | -
             PATCH | /api/v1/users/{id}/deactivate            | 404 | ADMIN      | -       | -
+            PATCH | /api/v1/users/{id}/activate              | 403 | EX_ADMIN   | -       | -
             PATCH | /api/v1/users/{id}/activate              | 404 | ADMIN      | -       | -
             GET   | /api/v1/stores                           | 400 | SUPERVISOR | ?sort=x | -
             GET   | /api/v1/stores/{id}                      | 404 | SUPERVISOR | -       | -
@@ -119,8 +143,10 @@ class OpenApiExamplesIT {
             request.contentType(MediaType.APPLICATION_JSON).content(requestBody);
         }
         if (role != null) {
-            request.with(jwt().jwt(token -> token.subject("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d99"))
-                    .authorities(new SimpleGrantedAuthority("ROLE_" + role)));
+            // EX_ADMIN tem o perfil no token, mas não é um ADMIN ativo no banco
+            String subject = "ADMIN".equals(role) ? admin.getId().toString() : "019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d99";
+            request.with(jwt().jwt(token -> token.subject(subject))
+                    .authorities(new SimpleGrantedAuthority("ROLE_" + role.replace("EX_", ""))));
         }
         ObjectNode returned = (ObjectNode) body(request.exchange());
 
