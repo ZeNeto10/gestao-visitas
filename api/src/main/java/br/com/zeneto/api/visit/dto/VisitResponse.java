@@ -1,7 +1,9 @@
 package br.com.zeneto.api.visit.dto;
 
 import br.com.zeneto.api.store.domain.BrazilianState;
+import br.com.zeneto.api.visit.domain.VisitAction;
 import br.com.zeneto.api.visit.domain.VisitStatus;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,6 +28,12 @@ public record VisitResponse(
 
         @Schema(example = "SCHEDULED")
         VisitStatus status,
+
+        @ArraySchema(arraySchema = @Schema(description = "Ações que o usuário autenticado pode executar agora. "
+                + "Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar "
+                + "uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento."),
+                schema = @Schema(implementation = VisitAction.class))
+        List<VisitAction> allowedActions,
 
         @Schema(description = "Motivo do cancelamento, da não realização ou do encerramento pelo supervisor",
                 example = "Loja em reforma", nullable = true)

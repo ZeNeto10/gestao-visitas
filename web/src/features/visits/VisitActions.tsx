@@ -1,10 +1,17 @@
 import { useRef, useState } from 'react'
-import { formatDate, today } from '@/features/visits/formatDate'
+import { formatDate } from '@/features/visits/formatDate'
 import { useVisitAction, type Visit, type VisitAction } from '@/features/visits/useVisit'
 import type { ApiError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { TextField } from '@/shared/ui/TextField'
+
+/** As ações do supervisor, entre as que a API permite, com o endereço do endpoint de cada uma. */
+const supervisorActions: Partial<Record<Visit['allowedActions'][number], VisitAction>> = {
+  CANCEL: 'cancel',
+  MISS: 'miss',
+  CLOSE: 'close',
+}
 
 interface ActionText {
   button: string
@@ -47,20 +54,22 @@ interface VisitActionsProps {
   onReload: () => Promise<unknown>
 }
 
-/** O que o supervisor pode fazer com a visita na situação atual. Quem decide é a API. */
+/** O que o supervisor pode fazer com a visita agora, segundo a API. */
 export function VisitActions({ visit, onDone, onReload }: VisitActionsProps) {
   const [confirming, setConfirming] = useState<VisitAction | null>(null)
-  const tooEarlyToMiss = visit.scheduledDate > today()
+  const actions = visit.allowedActions.flatMap((allowed) => supervisorActions[allowed] ?? [])
+  // Uma visita que pode ser cancelada, mas não marcada como não realizada, ainda não chegou à data
+  const missLater = actions.includes('cancel') && !actions.includes('miss')
   const close = () => {
     setConfirming(null)
   }
 
   return (
     <>
-      {actionsFor(visit, tooEarlyToMiss).length > 0 && (
+      {actions.length > 0 && (
         <section aria-label="Ações" className="mb-6">
           <div className="flex flex-wrap gap-3">
-            {actionsFor(visit, tooEarlyToMiss).map((action) => (
+            {actions.map((action) => (
               <Button
                 key={action}
                 variant="secondary"
@@ -72,7 +81,7 @@ export function VisitActions({ visit, onDone, onReload }: VisitActionsProps) {
               </Button>
             ))}
           </div>
-          {visit.status === 'SCHEDULED' && tooEarlyToMiss && (
+          {missLater && (
             <p className="mt-2 text-xs text-ink-muted">
               A visita só pode ser marcada como não realizada a partir de{' '}
               {formatDate(visit.scheduledDate)}.
@@ -98,17 +107,6 @@ export function VisitActions({ visit, onDone, onReload }: VisitActionsProps) {
       )}
     </>
   )
-}
-
-function actionsFor({ status }: Visit, tooEarlyToMiss: boolean): VisitAction[] {
-  switch (status) {
-    case 'SCHEDULED':
-      return tooEarlyToMiss ? ['cancel'] : ['cancel', 'miss']
-    case 'IN_PROGRESS':
-      return ['close']
-    default:
-      return []
-  }
 }
 
 interface ActionDialogProps {

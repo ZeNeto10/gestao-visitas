@@ -11,6 +11,7 @@ import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
 import br.com.zeneto.api.visit.domain.CheckInLocation;
 import br.com.zeneto.api.visit.domain.CheckOutLocation;
+import br.com.zeneto.api.visit.domain.Viewer;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
@@ -81,7 +82,7 @@ public class VisitExecutionService {
             visit.checkOut(request == null ? CheckOutLocation.UNKNOWN
                     : new CheckOutLocation(request.latitude(), request.longitude(), request.accuracy()),
                     Instant.now(clock));
-            return visitMapper.toResponse(visit);
+            return visitMapper.toResponse(visit, Viewer.promoter(promoterId), calendar.today());
         });
     }
 
@@ -94,7 +95,7 @@ public class VisitExecutionService {
             // O modo otimista seria ignorado: a visita já tem um bloqueio mais forte
             entityManager.lock(visit, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
         }
-        return visitMapper.toResponse(visit);
+        return visitMapper.toResponse(visit, Viewer.promoter(promoterId), calendar.today());
     }
 
     private VisitResponse start(UUID visitId, UUID promoterId, CheckInRequest request) {
@@ -117,7 +118,7 @@ public class VisitExecutionService {
             }
             throw ex;
         }
-        return visitMapper.toResponse(visit);
+        return visitMapper.toResponse(visit, Viewer.promoter(promoterId), calendar.today());
     }
 
     /** Os logs não incluem coordenadas: a localização do promotor é um dado pessoal. */

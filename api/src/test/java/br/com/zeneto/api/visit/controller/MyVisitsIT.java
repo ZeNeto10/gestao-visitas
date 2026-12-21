@@ -120,6 +120,20 @@ class MyVisitsIT {
         assertThat(dates(serviceAt(now).findCurrentWeek(diego.getId(), BY_DATE))).containsExactly(monday, sunday);
     }
 
+    /** O dia do check-in é o de São Paulo, e não o do UTC nem o do navegador. */
+    @ParameterizedTest
+    @CsvSource({
+        "2026-12-20T02:59:59Z, CHECK_IN",
+        "2026-12-20T03:00:00Z, ''"
+    })
+    void shouldAllowCheckInOnlyOnTheScheduledDayInSaoPaulo(Instant now, String expected) {
+        saveVisits(diego, "2026-12-19");
+
+        assertThat(serviceAt(now).findCurrentWeek(diego.getId(), BY_DATE).getContent())
+                .singleElement().extracting(visit -> visit.allowedActions().stream().map(Enum::name).toList())
+                .isEqualTo(expected.isEmpty() ? List.of() : List.of(expected));
+    }
+
     @Test
     void shouldListWeekAcrossYears() {
         saveVisits(diego, "2026-12-27", "2026-12-28", "2027-01-03", "2027-01-04");

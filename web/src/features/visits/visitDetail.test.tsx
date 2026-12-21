@@ -19,7 +19,6 @@ vi.mock('@/features/stores/StoreMap', () => ({
 }))
 
 const VISIT = '/api/v1/visits/:id'
-const PAST = '2020-01-06'
 const FUTURE = '2999-01-01'
 const checkIn = {
   at: '2026-12-21T13:05:00Z',
@@ -150,14 +149,14 @@ describe('visit detail', () => {
     renderApp('/visitas/visita')
     expect(await screen.findByText('Autor: Um supervisor')).toBeVisible()
 
-    serve(visitDetail({ id: 'outra', scheduledDate: PAST }))
+    serve(visitDetail({ id: 'outra' }))
     renderApp('/visitas/outra')
     expect(await screen.findByText('Agendada', { selector: 'span' })).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Ações' })).not.toBeInTheDocument()
   })
 
   it('keeps working without the position of the store', async () => {
-    serve(visitDetail({ scheduledDate: PAST }))
+    serve(visitDetail({ allowedActions: ['CANCEL', 'MISS'] }))
     server.use(http.get('/api/v1/stores/:id', () => problem(403, 'access-denied', 'Sem acesso.')))
     renderApp('/visitas/visita')
 
@@ -197,7 +196,7 @@ describe('actions on a visit', () => {
       button: 'Cancelar visita',
       question: 'Cancelar esta visita?',
       field: 'Motivo',
-      before: visitDetail({ scheduledDate: PAST }),
+      before: visitDetail({ allowedActions: ['CANCEL', 'MISS'] }),
       after: 'CANCELED',
       notice: 'Visita cancelada.',
     },
@@ -206,7 +205,7 @@ describe('actions on a visit', () => {
       button: 'Marcar como não realizada',
       question: 'Marcar como não realizada?',
       field: 'Motivo (opcional)',
-      before: visitDetail({ scheduledDate: PAST }),
+      before: visitDetail({ allowedActions: ['CANCEL', 'MISS'] }),
       after: 'MISSED',
       notice: 'Visita marcada como não realizada.',
     },
@@ -215,7 +214,7 @@ describe('actions on a visit', () => {
       button: 'Encerrar visita',
       question: 'Encerrar esta visita?',
       field: 'Motivo (opcional)',
-      before: visitDetail({ status: 'IN_PROGRESS', checkIn }),
+      before: visitDetail({ status: 'IN_PROGRESS', checkIn, allowedActions: ['CLOSE'] }),
       after: 'COMPLETED',
       notice: 'Visita encerrada.',
     },
@@ -225,7 +224,7 @@ describe('actions on a visit', () => {
     server.use(
       http.patch(`${VISIT}/${example.action}`, async ({ request }) => {
         bodies.push(await request.json())
-        served.visit = { ...served.visit, status: example.after }
+        served.visit = { ...served.visit, status: example.after, allowedActions: [] }
         return HttpResponse.json(served.visit)
       }),
     )
@@ -243,7 +242,7 @@ describe('actions on a visit', () => {
   })
 
   it('needs a reason only to cancel', async () => {
-    serve(visitDetail({ scheduledDate: PAST }))
+    serve(visitDetail({ allowedActions: ['CANCEL', 'MISS'] }))
     const bodies: unknown[] = []
     server.use(
       http.patch(`${VISIT}/:action`, async ({ request, params }) => {
@@ -269,8 +268,26 @@ describe('actions on a visit', () => {
     expect(bodies).toEqual([['miss', { reason: null }]])
   })
 
+  it('offers only the actions of the supervisor that the API allows', async () => {
+    serve(visitDetail({ allowedActions: ['CHECK_IN', 'MISS', 'UPDATE_CHECKLIST'] }))
+    renderApp('/visitas/visita')
+
+    const actions = within(await screen.findByRole('region', { name: 'Ações' }))
+    expect(actions.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Marcar como não realizada',
+    ])
+  })
+
+  it('shows no actions when the API allows none', async () => {
+    serve(visitDetail({ allowedActions: ['CHECK_IN'] }))
+    renderApp('/visitas/visita')
+
+    expect(await screen.findByText('Agendada', { selector: 'span' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Ações' })).not.toBeInTheDocument()
+  })
+
   it('does not offer to mark as missed before the date', async () => {
-    serve(visitDetail({ scheduledDate: FUTURE }))
+    serve(visitDetail({ scheduledDate: FUTURE, allowedActions: ['CANCEL'] }))
     renderApp('/visitas/visita')
 
     expect(await screen.findByRole('button', { name: 'Cancelar visita' })).toBeVisible()
@@ -282,7 +299,7 @@ describe('actions on a visit', () => {
 
   it('shows a refused reason in the field and keeps it', async () => {
     const message = 'não deve conter caracteres de controle'
-    serve(visitDetail())
+    serve(visitDetail({ allowedActions: ['CANCEL'] }))
     refuse('cancel', () =>
       problem(400, 'validation-error', 'Um ou mais campos são inválidos.', {
         errors: [{ field: 'reason', message }],
@@ -316,7 +333,7 @@ describe('actions on a visit', () => {
       shown: 'Só é possível cancelar uma visita agendada e ainda não iniciada.',
     },
   ])('offers to reload after a $status', async ({ status, type, detail, shown }) => {
-    const served = serve(visitDetail({ scheduledDate: PAST }))
+    const served = serve(visitDetail({ allowedActions: ['CANCEL', 'MISS'] }))
     refuse('cancel', () => problem(status, type, detail))
     renderApp('/visitas/visita')
     const { dialog, confirm } = await ask('Cancelar visita', 'Cancelar esta visita?')
@@ -325,7 +342,7 @@ describe('actions on a visit', () => {
     expect(await dialog.findByRole('alert')).toHaveTextContent(shown)
     expect(dialog.queryByRole('button', { name: 'Cancelar visita' })).not.toBeInTheDocument()
 
-    served.visit = visitDetail({ status: 'IN_PROGRESS', checkIn })
+    served.visit = visitDetail({ status: 'IN_PROGRESS', checkIn, allowedActions: ['CLOSE'] })
     await click('Recarregar dados')
 
     expect(await screen.findByText('Dados da visita atualizados.')).toHaveFocus()
@@ -334,7 +351,7 @@ describe('actions on a visit', () => {
   })
 
   it('tells when the reload fails', async () => {
-    serve(visitDetail())
+    serve(visitDetail({ allowedActions: ['CANCEL'] }))
     refuse('cancel', () => problem(409, 'concurrent-update', 'Alterado.'))
     renderApp('/visitas/visita')
     const { dialog, confirm } = await ask('Cancelar visita', 'Cancelar esta visita?')
@@ -350,7 +367,7 @@ describe('actions on a visit', () => {
   })
 
   it('can be tried again after a failure, and runs once', async () => {
-    serve(visitDetail())
+    serve(visitDetail({ allowedActions: ['CANCEL'] }))
     refuse('cancel', () => problem(500, 'internal-error', 'Erro inesperado.'))
     renderApp('/visitas/visita')
     const { dialog, confirm } = await ask('Cancelar visita', 'Cancelar esta visita?')

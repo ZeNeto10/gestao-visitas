@@ -117,7 +117,7 @@ class VisitQueryIT {
         MvcTestResult result = list(supervisor, "?storeId=" + aurora.getId() + "&promoterId=" + diego.getId());
 
         assertThat(result).bodyJson().extractingPath("$.content[0]").asMap().containsOnlyKeys(
-                "id", "store", "promoter", "supervisor", "scheduledDate", "status", "notes",
+                "id", "store", "promoter", "supervisor", "scheduledDate", "status", "allowedActions", "notes",
                 "completedWithPendingItems", "pendingItemsCount", "closedBySupervisor", "createdAt");
         assertThat(result).bodyJson().extractingPath("$.content[0].store").asMap()
                 .containsOnlyKeys("id", "name", "address", "city", "state").containsEntry("name", "Aurora");

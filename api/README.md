@@ -78,6 +78,7 @@ flowchart TB
 | [0008](../docs/adr/0008-concurrency-control.md) | Controle de concorrência |
 | [0009](../docs/adr/0009-ml-risk-predictor-port.md) | Porta e contrato para o serviço de previsão de risco |
 | [0010](../docs/adr/0010-login-rate-limiting.md) | Limite de tentativas de login |
+| [0014](../docs/adr/0014-allowed-actions.md) | Ações permitidas calculadas pela API |
 
 As decisões do painel, dos ADRs 0011 a 0013, estão no [README dele](../web/README.md#decisões-de-arquitetura-adrs).
 
@@ -111,7 +112,7 @@ Todos começam com `/api/v1` e, exceto o login, exigem token. Os detalhes e exem
 | `PATCH /visits/{id}/cancel`, `/miss` | Cancela ou marca como não realizada | SUPERVISOR |
 | `PATCH /visits/{id}/close` | Encerra uma visita sem check-out | SUPERVISOR |
 
-As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. As recusas do agendamento também indicam o campo que as causou. Um check-in recusado, por exemplo, informa a distância até a loja:
+As listagens têm paginação, ordenação e limite de 100 itens por página. Todo erro segue a RFC 7807, com mensagem em português, e os de validação listam os campos inválidos. As recusas do agendamento também indicam o campo que as causou. Cada visita informa em `allowedActions` o que o usuário autenticado pode fazer com ela agora ([ADR 0014](../docs/adr/0014-allowed-actions.md)). Um check-in recusado, por exemplo, informa a distância até a loja:
 
 ![Requisição de check-in no Swagger com a resposta 422, que informa a distância até a loja](../docs/images/swagger-check-in.png)
 

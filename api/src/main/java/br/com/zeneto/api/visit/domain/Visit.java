@@ -22,6 +22,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -312,6 +313,31 @@ public class Visit {
         if (!status.canChangeTo(target)) {
             throw new BusinessRuleException(invalidTransitionMessage);
         }
+    }
+
+    /**
+     * Ações que quem consulta pode executar agora, na ordem de {@link VisitAction}. Seguem as mesmas regras das
+     * ações; não consideram o que depende de outros dados ou do momento da ação: a distância até a loja, outra
+     * visita em andamento ou um usuário desativado depois do login.
+     *
+     * @param today data atual no fuso da operação
+     */
+    public List<VisitAction> allowedActionsFor(Viewer viewer, LocalDate today) {
+        return Arrays.stream(VisitAction.values())
+                .filter(action -> action.performedBy() == viewer.role())
+                .filter(action -> action.performedBy() != Role.PROMOTER || belongsTo(viewer.id()))
+                .filter(action -> allows(action, today))
+                .toList();
+    }
+
+    private boolean allows(VisitAction action, LocalDate today) {
+        return switch (action) {
+            case CHECK_IN -> status.canChangeTo(VisitStatus.IN_PROGRESS) && scheduledDate.equals(today);
+            case UPDATE_CHECKLIST -> status == VisitStatus.IN_PROGRESS;
+            case CHECK_OUT, CLOSE -> status.canChangeTo(VisitStatus.COMPLETED);
+            case CANCEL -> status.canChangeTo(VisitStatus.CANCELED);
+            case MISS -> status.canChangeTo(VisitStatus.MISSED) && !scheduledDate.isAfter(today);
+        };
     }
 
     public boolean belongsTo(UUID promoterId) {
