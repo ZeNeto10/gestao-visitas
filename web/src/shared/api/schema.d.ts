@@ -1166,6 +1166,8 @@ export interface components {
         };
         /** @description Visita com seu checklist */
         VisitResponse: {
+            /** @description Ações que o usuário autenticado pode executar agora. Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento. */
+            allowedActions: ("CHECK_IN" | "UPDATE_CHECKLIST" | "CHECK_OUT" | "CANCEL" | "MISS" | "CLOSE")[];
             /** @description Nulo enquanto a visita não for iniciada */
             checkIn: components["schemas"]["VisitCheckIn"] | null;
             /** @description Nulo enquanto o promotor não fizer o check-out */
@@ -1247,6 +1249,8 @@ export interface components {
         };
         /** @description Visita na listagem, sem o checklist */
         VisitSummaryResponse: {
+            /** @description Ações que o usuário autenticado pode executar agora. Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento. */
+            allowedActions: ("CHECK_IN" | "UPDATE_CHECKLIST" | "CHECK_OUT" | "CANCEL" | "MISS" | "CLOSE")[];
             /**
              * @description Se o supervisor encerrou a visita no lugar do check-out
              * @example false
@@ -3069,6 +3073,9 @@ export interface operations {
                      * @example {
                      *       "content": [
                      *         {
+                     *           "allowedActions": [
+                     *             "CANCEL"
+                     *           ],
                      *           "closedBySupervisor": false,
                      *           "completedWithPendingItems": null,
                      *           "createdAt": "2026-12-19T15:00:00Z",
@@ -3094,6 +3101,7 @@ export interface operations {
                      *           }
                      *         },
                      *         {
+                     *           "allowedActions": [],
                      *           "closedBySupervisor": false,
                      *           "completedWithPendingItems": true,
                      *           "createdAt": "2026-12-19T15:00:00Z",
@@ -3197,6 +3205,10 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [
+                     *         "CANCEL",
+                     *         "MISS"
+                     *       ],
                      *       "checkIn": null,
                      *       "checkOut": null,
                      *       "checklist": [
@@ -3408,6 +3420,10 @@ export interface operations {
                      * @example {
                      *       "content": [
                      *         {
+                     *           "allowedActions": [
+                     *             "UPDATE_CHECKLIST",
+                     *             "CHECK_OUT"
+                     *           ],
                      *           "closedBySupervisor": false,
                      *           "completedWithPendingItems": null,
                      *           "createdAt": "2026-12-19T15:00:00Z",
@@ -3535,6 +3551,7 @@ export interface operations {
                      * @example {
                      *       "content": [
                      *         {
+                     *           "allowedActions": [],
                      *           "closedBySupervisor": false,
                      *           "completedWithPendingItems": true,
                      *           "createdAt": "2026-12-19T15:00:00Z",
@@ -3560,6 +3577,7 @@ export interface operations {
                      *           }
                      *         },
                      *         {
+                     *           "allowedActions": [],
                      *           "closedBySupervisor": false,
                      *           "completedWithPendingItems": null,
                      *           "createdAt": "2026-12-19T15:00:00Z",
@@ -3744,6 +3762,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [],
                      *       "checkIn": null,
                      *       "checkOut": null,
                      *       "checklist": [
@@ -3937,6 +3956,10 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [
+                     *         "UPDATE_CHECKLIST",
+                     *         "CHECK_OUT"
+                     *       ],
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
@@ -4132,6 +4155,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [],
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
@@ -4314,6 +4338,10 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [
+                     *         "UPDATE_CHECKLIST",
+                     *         "CHECK_OUT"
+                     *       ],
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
@@ -4490,6 +4518,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [],
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
@@ -4672,6 +4701,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "allowedActions": [],
                      *       "checkIn": null,
                      *       "checkOut": null,
                      *       "checklist": [

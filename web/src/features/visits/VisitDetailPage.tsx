@@ -43,17 +43,15 @@ export function VisitDetailPage() {
       {!visit && !error && <Loading>Carregando a visita…</Loading>}
       {visit && session && (
         <>
-          {session.role === 'SUPERVISOR' && (
-            <VisitActions
-              key={visit.id}
-              visit={visit}
-              onDone={notify}
-              onReload={async () => {
-                const { isSuccess } = await refetch()
-                if (isSuccess) notify('Dados da visita atualizados.')
-              }}
-            />
-          )}
+          <VisitActions
+            key={visit.id}
+            visit={visit}
+            onDone={notify}
+            onReload={async () => {
+              const { isSuccess } = await refetch()
+              if (isSuccess) notify('Dados da visita atualizados.')
+            }}
+          />
           <VisitDetail visit={visit} session={session} />
         </>
       )}

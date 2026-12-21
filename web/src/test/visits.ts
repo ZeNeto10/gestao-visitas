@@ -17,6 +17,7 @@ export function visit(changes: Partial<VisitSummary> = {}): VisitSummary {
     supervisor: { id: '2', name: 'Bruno Barbosa' },
     scheduledDate: '2026-12-21',
     status: 'SCHEDULED',
+    allowedActions: [],
     notes: null,
     completedWithPendingItems: null,
     pendingItemsCount: null,
