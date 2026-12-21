@@ -55,8 +55,14 @@ public class VisitMapper {
     }
 
     private static VisitResponse.CheckIn toCheckIn(Visit visit) {
-        return visit.getCheckInAt() == null ? null : new VisitResponse.CheckIn(visit.getCheckInAt(),
-                visit.getCheckInLatitude(), visit.getCheckInLongitude(), visit.getCheckInAccuracyMeters());
+        if (visit.getCheckInAt() == null) {
+            return null;
+        }
+        Double distance = visit.getCheckInDistanceMeters();
+        return new VisitResponse.CheckIn(visit.getCheckInAt(), visit.getCheckInLatitude(),
+                visit.getCheckInLongitude(), visit.getCheckInAccuracyMeters(),
+                // Arredonda para cima, como a recusa do check-in: 100,2 m não pode aparecer como "100 m"
+                distance == null ? null : (int) Math.ceil(distance), visit.getCheckInRadiusMeters());
     }
 
     private static VisitResponse.CheckOut toCheckOut(Visit visit) {

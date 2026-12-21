@@ -140,7 +140,7 @@ stateDiagram-v2
 ```
 
 - **Agendamento:** só para loja ativa e promotor ativo, de hoje até 1 ano à frente. Um promotor não pode ter duas visitas à mesma loja no mesmo dia.
-- **Check-in:** só na data agendada e dentro do raio da loja. O promotor só pode ter uma visita em andamento por vez.
+- **Check-in:** só na data agendada e dentro do raio da loja. O promotor só pode ter uma visita em andamento por vez. A distância calculada e o raio aplicado ficam registrados na visita.
 - **Checklist e check-out:** só com a visita em andamento. Itens pendentes não impedem o check-out, mas ficam registrados na visita.
 - **Cancelamento e não realização:** só antes do check-in. Cancelar exige motivo; marcar como não realizada só vale a partir da data agendada.
 - **Desativação:** desativar uma loja ou um promotor cancela as visitas agendadas de hoje em diante, na mesma transação.
@@ -241,8 +241,7 @@ O [workflow de CI](../.github/workflows/api-ci.yml) roda o `./mvnw verify` e con
 - Processo diário que marca como não realizadas (`MISSED`) as visitas que ficaram `SCHEDULED` no dia anterior.
 - Alerta para visitas com mais de 12 horas entre check-in e check-out.
 - Nome de quem cancelou ou marcou como não realizada no detalhe da visita. Hoje a resposta traz só o id, em `dismissal.byId`.
-- Cópia do endereço da loja no momento do check-in, para auditoria. Hoje a visita mostra o endereço atual do cadastro, mesmo que a loja tenha mudado.
-- Distância calculada no check-in (`checkInDistanceMeters`), guardada junto com essa cópia do endereço, para auditoria. O detalhe da visita no painel deixaria de calcular a distância com a posição atual da loja.
+- Cópia do endereço e da posição da loja no momento do check-in, para auditoria. A visita já guarda a distância e o raio, mas mostra o endereço e o mapa do cadastro atual, mesmo que a loja tenha mudado.
 - Detecção de localização simulada no aplicativo, para dificultar check-ins falsos.
 - Foto georreferenciada no check-in, como evidência adicional da presença na loja.
 - Circuit breaker na chamada ao serviço de ML, para não esperar o tempo limite a cada listagem quando ele estiver fora do ar.

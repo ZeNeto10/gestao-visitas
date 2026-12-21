@@ -50,7 +50,7 @@ class VisitExampleCustomizer implements OpenApiCustomizer {
     private static final Reference SUPERVISOR = reference("019b0a7e-5c1f-7cc2-9d3e-2f6a1b4c8d94", "Bruno Barbosa");
 
     private static final LocalDate MONDAY = LocalDate.of(2026, 12, 21);
-    private static final CheckIn CHECK_IN = new CheckIn(Instant.parse("2026-12-21T13:05:00Z"), -23.561414, -46.655881, 12.5);
+    private static final CheckIn CHECK_IN = new CheckIn(Instant.parse("2026-12-21T13:05:00Z"), -23.561414, -46.655881, 12.5, 42, 100);
     private static final CheckOut CHECK_OUT = new CheckOut(Instant.parse("2026-12-21T14:20:00Z"), -23.561414, -46.655881, 12.5);
     private static final Closure CLOSURE = new Closure(Instant.parse("2026-12-22T11:00:00Z"), SUPERVISOR);
     private static final Dismissal DISMISSAL =

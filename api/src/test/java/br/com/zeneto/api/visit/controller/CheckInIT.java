@@ -1,6 +1,7 @@
 package br.com.zeneto.api.visit.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.zeneto.api.DatabaseLocks;
 import br.com.zeneto.api.TestcontainersConfiguration;
@@ -33,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -135,6 +137,49 @@ class CheckInIT {
         UUID narrow = saveVisit(saveStore(50));
         assertBusinessRule(checkIn(promoter, narrow, location(79.5, ", \"accuracy\": 5000")),
                 "Você está a 80 m da loja. O check-in só é permitido a até 50 m de distância.");
+    }
+
+    @Test
+    void shouldKeepDistanceAndRadiusOfTheCheckInAfterTheStoreChanges() {
+        Store wide = saveStore(600);
+        UUID id = saveVisit(wide);
+
+        assertThat(checkIn(promoter, id, location(449.5, ""))).hasStatusOk()
+                .bodyJson().extractingPath("$.checkIn").asMap()
+                .containsEntry("distanceMeters", 450).containsEntry("radiusMeters", 600);
+
+        transactionTemplate.executeWithoutResult(_ -> jdbcTemplate.update(
+                "UPDATE stores SET latitude = latitude + 1, check_in_radius_meters = 50 WHERE id = ?", wide.getId()));
+        assertThat(detail(id)).bodyJson().extractingPath("$.checkIn").asMap()
+                .containsEntry("distanceMeters", 450).containsEntry("radiusMeters", 600);
+    }
+
+    @Test
+    void shouldShowCheckInWithoutDistanceWhenItStartedBeforeTheDistanceWasRecorded() {
+        UUID id = saveVisit(store);
+        assertThat(checkIn(promoter, id, location(50, ""))).hasStatusOk()
+                .bodyJson().extractingPath("$.checkIn.radiusMeters").isEqualTo(100);
+
+        transactionTemplate.executeWithoutResult(_ -> jdbcTemplate.update(
+                "UPDATE visits SET check_in_distance_meters = NULL, check_in_radius_meters = NULL WHERE id = ?", id));
+
+        assertThat(detail(id)).bodyJson().extractingPath("$.checkIn").asMap()
+                .containsEntry("distanceMeters", null).containsEntry("radiusMeters", null)
+                .containsEntry("longitude", LONGITUDE);
+    }
+
+    @Test
+    void shouldRequireDistanceAndRadiusTogetherInTheDatabase() {
+        UUID id = saveVisit(store);
+        assertThat(checkIn(promoter, id, location(50, ""))).hasStatusOk();
+
+        for (String change : List.of("check_in_radius_meters = NULL", "check_in_distance_meters = -1",
+                "check_in_radius_meters = 0")) {
+            assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(_ ->
+                    jdbcTemplate.update("UPDATE visits SET " + change + " WHERE id = ?", id)))
+                    .as(change).isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ck_visits_check_in_distance");
+        }
     }
 
     @Test
@@ -288,6 +333,10 @@ class CheckInIT {
     }
 
     /** Corpo com a posição a tantos metros ao norte das lojas. */
+    private MvcTestResult detail(UUID id) {
+        return mvc.get().uri("/api/v1/visits/" + id).header(HttpHeaders.AUTHORIZATION, bearer(supervisor)).exchange();
+    }
+
     private static String location(double metersAway, String extraFields) {
         return "{\"latitude\": " + (LATITUDE + metersAway / METERS_PER_DEGREE) + ", \"longitude\": " + LONGITUDE
                 + extraFields + "}";
