@@ -3,6 +3,8 @@ package br.com.zeneto.api.visit.controller;
 import br.com.zeneto.api.shared.security.CurrentUserId;
 import br.com.zeneto.api.shared.security.Roles;
 import br.com.zeneto.api.shared.validation.SortableBy;
+import br.com.zeneto.api.user.domain.Role;
+import br.com.zeneto.api.visit.domain.Viewer;
 import br.com.zeneto.api.visit.dto.CancelVisitRequest;
 import br.com.zeneto.api.visit.dto.CheckInRequest;
 import br.com.zeneto.api.visit.dto.CheckOutRequest;
@@ -24,6 +26,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.Arrays;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -116,7 +119,7 @@ public class VisitController {
             Pageable pageable,
             @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
-        return new PagedModel<>(visitService.findAll(filter, currentUserId, canViewAll(authentication), pageable));
+        return new PagedModel<>(visitService.findAll(filter, viewer(currentUserId, authentication), pageable));
     }
 
     @GetMapping("/me/today")
@@ -171,7 +174,7 @@ public class VisitController {
                             {"detail":"Visita não encontrada."}""")))
     public VisitResponse findById(@PathVariable UUID id, @CurrentUserId UUID currentUserId,
             @Parameter(hidden = true) Authentication authentication) {
-        return visitService.findById(id, currentUserId, canViewAll(authentication));
+        return visitService.findById(id, viewer(currentUserId, authentication));
     }
 
     @PatchMapping("/{id}/check-in")
@@ -346,7 +349,12 @@ public class VisitController {
         return visitService.close(id, currentUserId, request == null ? null : request.reason());
     }
 
-    private static boolean canViewAll(Authentication authentication) {
-        return Roles.hasAny(authentication, "ADMIN", "SUPERVISOR");
+    /** O perfil é o do token, o mesmo que a configuração de segurança confere. */
+    private static Viewer viewer(UUID userId, Authentication authentication) {
+        Role role = Arrays.stream(Role.values())
+                .filter(candidate -> Roles.hasAny(authentication, candidate.name()))
+                .findFirst()
+                .orElseThrow();
+        return new Viewer(userId, role);
     }
 }

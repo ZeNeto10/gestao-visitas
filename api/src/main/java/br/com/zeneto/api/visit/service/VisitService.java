@@ -9,6 +9,7 @@ import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.store.repository.StoreRepository;
 import br.com.zeneto.api.user.domain.User;
 import br.com.zeneto.api.user.repository.UserRepository;
+import br.com.zeneto.api.visit.domain.Viewer;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.domain.VisitStatus;
 import br.com.zeneto.api.visit.dto.ScheduleVisitRequest;
@@ -79,7 +80,8 @@ public class VisitService {
             throw new ConflictException("scheduledDate", VISIT_ALREADY_SCHEDULED);
         }
         try {
-            return visitMapper.toResponse(visitRepository.saveAndFlush(visit));
+            return visitMapper.toResponse(visitRepository.saveAndFlush(visit), Viewer.supervisor(supervisorId),
+                    calendar.today());
         } catch (DataIntegrityViolationException ex) {
             // Agendamentos simultâneos passam pela consulta acima: o índice único decide.
             if (ConstraintViolations.isViolationOf(ex, UNIQUE_VISIT_CONSTRAINT)) {
@@ -92,16 +94,17 @@ public class VisitService {
     /**
      * Lista visitas, sem o checklist.
      *
-     * @param canViewAll se {@code false}, só as visitas do próprio usuário, qualquer que seja o filtro de promotor
+     * <p>Quem não vê todas as visitas recebe só as próprias, qualquer que seja o filtro de promotor.
      */
-    public Page<VisitSummaryResponse> findAll(VisitFilter filter, UUID currentUserId, boolean canViewAll,
-            Pageable pageable) {
+    public Page<VisitSummaryResponse> findAll(VisitFilter filter, Viewer viewer, Pageable pageable) {
         Specification<Visit> specification = Specification.allOf(
-                VisitSpecifications.promoterIs(canViewAll ? filter.promoterId() : currentUserId),
+                VisitSpecifications.promoterIs(viewer.canViewAll() ? filter.promoterId() : viewer.id()),
                 VisitSpecifications.scheduledBetween(filter.from(), filter.to()),
                 VisitSpecifications.storeIs(filter.storeId()),
                 VisitSpecifications.statusIs(filter.status()));
-        return visitRepository.findAll(specification, StableOrder.of(pageable)).map(visitMapper::toSummary);
+        LocalDate today = calendar.today();
+        return visitRepository.findAll(specification, StableOrder.of(pageable))
+                .map(visit -> visitMapper.toSummary(visit, viewer, today));
     }
 
     /** Visitas do promotor na data de hoje, no fuso da operação. */
@@ -118,17 +121,17 @@ public class VisitService {
 
     private Page<VisitSummaryResponse> findOwnBetween(LocalDate from, LocalDate to, UUID promoterId,
             Pageable pageable) {
-        return findAll(new VisitFilter(from, to, promoterId, null, null), promoterId, false, pageable);
+        return findAll(new VisitFilter(from, to, promoterId, null, null), Viewer.promoter(promoterId), pageable);
     }
 
     /**
      * Consulta uma visita. Para quem só vê as próprias, a visita de outro promotor é indistinguível de uma
      * inexistente.
      */
-    public VisitResponse findById(UUID id, UUID currentUserId, boolean canViewAll) {
+    public VisitResponse findById(UUID id, Viewer viewer) {
         return visitRepository.findWithDetailsById(id)
-                .filter(visit -> canViewAll || visit.belongsTo(currentUserId))
-                .map(visitMapper::toResponse)
+                .filter(visit -> viewer.canViewAll() || visit.belongsTo(viewer.id()))
+                .map(visit -> visitMapper.toResponse(visit, viewer, calendar.today()))
                 .orElseThrow(() -> new ResourceNotFoundException(VISIT_NOT_FOUND));
     }
 
@@ -136,7 +139,7 @@ public class VisitService {
     public VisitResponse cancel(UUID id, UUID supervisorId, String reason) {
         Visit visit = getVisit(id);
         visit.cancel(reason, supervisorId, Instant.now(clock));
-        return visitMapper.toResponse(visit);
+        return visitMapper.toResponse(visit, Viewer.supervisor(supervisorId), calendar.today());
     }
 
     /** @param reason opcional */
@@ -144,7 +147,7 @@ public class VisitService {
     public VisitResponse miss(UUID id, UUID supervisorId, String reason) {
         Visit visit = getVisit(id);
         visit.miss(reason, supervisorId, calendar.today(), Instant.now(clock));
-        return visitMapper.toResponse(visit);
+        return visitMapper.toResponse(visit, Viewer.supervisor(supervisorId), calendar.today());
     }
 
     /**
@@ -162,7 +165,7 @@ public class VisitService {
                 MDC.MDCCloseable _ = MDC.putCloseable("visitId", id.toString())) {
             log.info("Visita encerrada pelo supervisor");
         }
-        return visitMapper.toResponse(visit);
+        return visitMapper.toResponse(visit, Viewer.supervisor(supervisorId), calendar.today());
     }
 
     private User getSupervisor(UUID id) {

@@ -1,9 +1,12 @@
 package br.com.zeneto.api.visit.dto;
 
+import br.com.zeneto.api.visit.domain.VisitAction;
 import br.com.zeneto.api.visit.domain.VisitStatus;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Visita na listagem, sem o checklist")
@@ -24,6 +27,12 @@ public record VisitSummaryResponse(
 
         @Schema(example = "SCHEDULED")
         VisitStatus status,
+
+        @ArraySchema(arraySchema = @Schema(description = "Ações que o usuário autenticado pode executar agora. "
+                + "Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar "
+                + "uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento."),
+                schema = @Schema(implementation = VisitAction.class))
+        List<VisitAction> allowedActions,
 
         @Schema(example = "Conferir a gôndola de bebidas", nullable = true)
         String notes,

@@ -957,6 +957,14 @@
       "VisitResponse" : {
         "description" : "Visita com seu checklist",
         "properties" : {
+          "allowedActions" : {
+            "description" : "Ações que o usuário autenticado pode executar agora. Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento.",
+            "items" : {
+              "enum" : [ "CHECK_IN", "UPDATE_CHECKLIST", "CHECK_OUT", "CANCEL", "MISS", "CLOSE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "checkIn" : {
             "description" : "Nulo enquanto a visita não for iniciada",
             "oneOf" : [ {
@@ -1053,7 +1061,7 @@
             "description" : "Quem agendou"
           }
         },
-        "required" : [ "checkIn", "checkOut", "checklist", "closedBySupervisor", "closure", "completedWithPendingItems", "createdAt", "dismissal", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "statusReason", "store", "supervisor" ],
+        "required" : [ "allowedActions", "checkIn", "checkOut", "checklist", "closedBySupervisor", "closure", "completedWithPendingItems", "createdAt", "dismissal", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "statusReason", "store", "supervisor" ],
         "type" : "object"
       },
       "VisitStore" : {
@@ -1089,6 +1097,14 @@
       "VisitSummaryResponse" : {
         "description" : "Visita na listagem, sem o checklist",
         "properties" : {
+          "allowedActions" : {
+            "description" : "Ações que o usuário autenticado pode executar agora. Variam com o perfil e, para o PROMOTER, só existem nas próprias visitas. A API ainda pode recusar uma delas pelo que depende de outros dados: a distância até a loja ou outra visita em andamento.",
+            "items" : {
+              "enum" : [ "CHECK_IN", "UPDATE_CHECKLIST", "CHECK_OUT", "CANCEL", "MISS", "CLOSE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "closedBySupervisor" : {
             "description" : "Se o supervisor encerrou a visita no lugar do check-out",
             "example" : false,
@@ -1142,7 +1158,7 @@
             "description" : "Quem agendou"
           }
         },
-        "required" : [ "closedBySupervisor", "completedWithPendingItems", "createdAt", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "store", "supervisor" ],
+        "required" : [ "allowedActions", "closedBySupervisor", "completedWithPendingItems", "createdAt", "id", "notes", "pendingItemsCount", "promoter", "scheduledDate", "status", "store", "supervisor" ],
         "type" : "object"
       }
     },
@@ -3114,6 +3130,7 @@
               "application/json" : {
                 "example" : {
                   "content" : [ {
+                    "allowedActions" : [ "CANCEL" ],
                     "closedBySupervisor" : false,
                     "completedWithPendingItems" : null,
                     "createdAt" : "2026-12-19T15:00:00Z",
@@ -3138,6 +3155,7 @@
                       "name" : "Bruno Barbosa"
                     }
                   }, {
+                    "allowedActions" : [ ],
                     "closedBySupervisor" : false,
                     "completedWithPendingItems" : true,
                     "createdAt" : "2026-12-19T15:00:00Z",
@@ -3238,6 +3256,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ "CANCEL", "MISS" ],
                   "checkIn" : null,
                   "checkOut" : null,
                   "checklist" : [ {
@@ -3455,6 +3474,7 @@
               "application/json" : {
                 "example" : {
                   "content" : [ {
+                    "allowedActions" : [ "UPDATE_CHECKLIST", "CHECK_OUT" ],
                     "closedBySupervisor" : false,
                     "completedWithPendingItems" : null,
                     "createdAt" : "2026-12-19T15:00:00Z",
@@ -3599,6 +3619,7 @@
               "application/json" : {
                 "example" : {
                   "content" : [ {
+                    "allowedActions" : [ ],
                     "closedBySupervisor" : false,
                     "completedWithPendingItems" : true,
                     "createdAt" : "2026-12-19T15:00:00Z",
@@ -3623,6 +3644,7 @@
                       "name" : "Bruno Barbosa"
                     }
                   }, {
+                    "allowedActions" : [ ],
                     "closedBySupervisor" : false,
                     "completedWithPendingItems" : null,
                     "createdAt" : "2026-12-19T15:00:00Z",
@@ -3744,6 +3766,7 @@
                 "examples" : {
                   "Agendada" : {
                     "value" : {
+                      "allowedActions" : [ "CANCEL", "MISS" ],
                       "checkIn" : null,
                       "checkOut" : null,
                       "checklist" : [ {
@@ -3785,6 +3808,7 @@
                   },
                   "Cancelada" : {
                     "value" : {
+                      "allowedActions" : [ ],
                       "checkIn" : null,
                       "checkOut" : null,
                       "checklist" : [ {
@@ -3829,6 +3853,7 @@
                   },
                   "Concluída com item pendente" : {
                     "value" : {
+                      "allowedActions" : [ ],
                       "checkIn" : {
                         "accuracy" : 12.5,
                         "at" : "2026-12-21T13:05:00Z",
@@ -3880,6 +3905,7 @@
                   },
                   "Em andamento" : {
                     "value" : {
+                      "allowedActions" : [ "CLOSE" ],
                       "checkIn" : {
                         "accuracy" : 12.5,
                         "at" : "2026-12-21T13:05:00Z",
@@ -3926,6 +3952,7 @@
                   },
                   "Encerrada pelo supervisor" : {
                     "value" : {
+                      "allowedActions" : [ ],
                       "checkIn" : {
                         "accuracy" : 12.5,
                         "at" : "2026-12-21T13:05:00Z",
@@ -3978,6 +4005,7 @@
                   },
                   "Não realizada" : {
                     "value" : {
+                      "allowedActions" : [ ],
                       "checkIn" : null,
                       "checkOut" : null,
                       "checklist" : [ {
@@ -4097,6 +4125,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ ],
                   "checkIn" : null,
                   "checkOut" : null,
                   "checklist" : [ {
@@ -4290,6 +4319,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ "UPDATE_CHECKLIST", "CHECK_OUT" ],
                   "checkIn" : {
                     "accuracy" : 12.5,
                     "at" : "2026-12-21T13:05:00Z",
@@ -4484,6 +4514,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ ],
                   "checkIn" : {
                     "accuracy" : 12.5,
                     "at" : "2026-12-21T13:05:00Z",
@@ -4674,6 +4705,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ "UPDATE_CHECKLIST", "CHECK_OUT" ],
                   "checkIn" : {
                     "accuracy" : 12.5,
                     "at" : "2026-12-21T13:05:00Z",
@@ -4850,6 +4882,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ ],
                   "checkIn" : {
                     "accuracy" : 12.5,
                     "at" : "2026-12-21T13:05:00Z",
@@ -5032,6 +5065,7 @@
             "content" : {
               "application/json" : {
                 "example" : {
+                  "allowedActions" : [ ],
                   "checkIn" : null,
                   "checkOut" : null,
                   "checklist" : [ {

@@ -5,6 +5,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- API: as respostas de visita trazem `allowedActions`, com as ações que o usuário autenticado pode executar agora, calculadas com o dia no fuso da operação. O painel passa a mostrar só essas ações.
 - Teste do painel no iPhone durante o desenvolvimento, com `npm run dev:celular`: rede local e HTTPS, para o navegador liberar a localização.
 - Minhas visitas no painel, para o PROMOTOR no celular: as de hoje e as da semana agrupadas por dia, com o detalhe de cada uma.
 

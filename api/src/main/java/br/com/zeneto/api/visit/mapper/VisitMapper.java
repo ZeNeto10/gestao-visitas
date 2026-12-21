@@ -2,15 +2,18 @@ package br.com.zeneto.api.visit.mapper;
 
 import br.com.zeneto.api.store.domain.Store;
 import br.com.zeneto.api.user.domain.User;
+import br.com.zeneto.api.visit.domain.Viewer;
 import br.com.zeneto.api.visit.domain.Visit;
 import br.com.zeneto.api.visit.dto.VisitResponse;
 import br.com.zeneto.api.visit.dto.VisitSummaryResponse;
+import java.time.LocalDate;
 import org.springframework.stereotype.Component;
 
 @Component
 public class VisitMapper {
 
-    public VisitResponse toResponse(Visit visit) {
+    /** @param today data atual no fuso da operação, para as ações permitidas */
+    public VisitResponse toResponse(Visit visit, Viewer viewer, LocalDate today) {
         return new VisitResponse(
                 visit.getId(),
                 toStore(visit.getStore()),
@@ -18,6 +21,7 @@ public class VisitMapper {
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
                 visit.getStatus(),
+                visit.allowedActionsFor(viewer, today),
                 visit.getStatusReason(),
                 visit.getNotes(),
                 visit.getChecklist().stream()
@@ -33,7 +37,8 @@ public class VisitMapper {
                 visit.getCreatedAt());
     }
 
-    public VisitSummaryResponse toSummary(Visit visit) {
+    /** @param today data atual no fuso da operação, para as ações permitidas */
+    public VisitSummaryResponse toSummary(Visit visit, Viewer viewer, LocalDate today) {
         return new VisitSummaryResponse(
                 visit.getId(),
                 toStore(visit.getStore()),
@@ -41,6 +46,7 @@ public class VisitMapper {
                 toReference(visit.getSupervisor()),
                 visit.getScheduledDate(),
                 visit.getStatus(),
+                visit.allowedActionsFor(viewer, today),
                 visit.getNotes(),
                 visit.isCompletedWithPendingItems(),
                 visit.getPendingItemsCount(),

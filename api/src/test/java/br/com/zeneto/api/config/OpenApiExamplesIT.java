@@ -213,8 +213,11 @@ class OpenApiExamplesIT {
 
         assertThat(example.path("content")).hasSize(visits);
         assertThat(example.path("page").path("totalElements").asInt()).isEqualTo(visits);
-        example.path("content").forEach(visit -> assertThat(visit.path("completedWithPendingItems").isBoolean())
-                .isEqualTo("COMPLETED".equals(visit.path("status").asString())));
+        example.path("content").forEach(visit -> {
+            assertThat(visit.path("completedWithPendingItems").isBoolean())
+                    .isEqualTo("COMPLETED".equals(visit.path("status").asString()));
+            assertThat(visit.path("allowedActions").isArray()).isTrue();
+        });
     }
 
     @Test
@@ -245,6 +248,10 @@ class OpenApiExamplesIT {
         assertThat(visit.path("statusReason").isString())
                 .isEqualTo(closed || "CANCELED".equals(status) || "MISSED".equals(status));
         assertThat(visit.path("completedWithPendingItems").isBoolean()).isEqualTo(completed);
+        // Nenhuma ação depois do fim da visita; antes dele, o supervisor ou o promotor tem alguma
+        assertThat(visit.path("allowedActions").isArray()).isTrue();
+        assertThat(visit.path("allowedActions").isEmpty())
+                .isEqualTo(completed || "CANCELED".equals(status) || "MISSED".equals(status));
         // Campos sem valor aparecem como nulos, assim como na API
         assertThat(visit.propertyNames()).contains("checkIn", "checkOut", "closure", "dismissal", "statusReason",
                 "completedWithPendingItems", "pendingItemsCount");
