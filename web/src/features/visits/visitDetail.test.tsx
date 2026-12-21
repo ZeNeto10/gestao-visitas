@@ -25,6 +25,9 @@ const checkIn = {
   latitude: -23.5601,
   longitude: -46.65,
   accuracy: 12.5,
+  distanceMeters: 12,
+  // Diferente do raio atual da loja, de 100 m
+  radiusMeters: 150,
 }
 const items = [
   { id: 'a', description: 'Fotografar', done: true },
@@ -100,14 +103,42 @@ describe('visit detail', () => {
     await screen.findByTestId('map')
     const { checkIn: shown, radiusMeters, onMove } = map.props as StoreMapProps
     expect(shown).toMatchObject({ latitude: -23.5601, longitude: -46.65 })
-    expect(radiusMeters).toBe(100)
+    expect(radiusMeters).toBe(150)
     expect(onMove).toBeUndefined()
+    const location = await section('Localização')
+    expect(location.getByText('Raio de check-in: 150 m')).toBeVisible()
+    expect(
+      location.getByText(
+        'A distância e o raio são os do momento do check-in. O mapa mostra a posição atual da loja.',
+      ),
+    ).toBeVisible()
     const checklist = await section('Checklist')
     expect(checklist.getByText('1 de 2 feitos até agora.')).toBeVisible()
     expect(checklist.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'FotografarFeito',
       'ReporPendente',
     ])
+  })
+
+  it('shows a check-in from before the distance was recorded', async () => {
+    const old = { ...checkIn, distanceMeters: null, radiusMeters: null }
+    serve(visitDetail({ status: 'IN_PROGRESS', checkIn: old }))
+    renderApp('/visitas/visita')
+
+    const location = await section('Localização')
+    expect(
+      await location.findByText(
+        'Check-in feito, sem a distância registrada (precisão do GPS: 13 m)',
+      ),
+    ).toBeVisible()
+    expect(location.getByText('Raio de check-in: 100 m')).toBeVisible()
+    expect(
+      location.getByText(
+        'Esta visita é anterior ao registro da distância no check-in. O raio é o do cadastro atual da loja.',
+      ),
+    ).toBeVisible()
+    await screen.findByTestId('map')
+    expect((map.props as StoreMapProps).radiusMeters).toBe(100)
   })
 
   it.each([

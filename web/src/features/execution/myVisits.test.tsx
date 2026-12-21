@@ -115,7 +115,14 @@ describe('my visits', () => {
 })
 
 describe('my visit', () => {
-  const checkIn = { at: '2026-12-21T13:05:00Z', latitude: 0, longitude: 0, accuracy: null }
+  const checkIn = {
+    at: '2026-12-21T13:05:00Z',
+    latitude: 0,
+    longitude: 0,
+    accuracy: null,
+    distanceMeters: 20,
+    radiusMeters: 100,
+  }
   const items = [
     { id: 'a', description: 'Fotografar', done: true },
     { id: 'b', description: 'Repor', done: false },

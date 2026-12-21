@@ -92,7 +92,14 @@ public record VisitResponse(
             @Schema(example = "-23.561414") double latitude,
             @Schema(example = "-46.655881") double longitude,
             @Schema(description = "Precisão do GPS em metros, se informada", example = "12.5", nullable = true)
-            Double accuracy) {
+            Double accuracy,
+            @Schema(description = "Distância até a loja calculada no check-in, em metros, arredondada para cima como "
+                    + "na mensagem de recusa; nula nas visitas iniciadas antes da versão 1.3.0",
+                    example = "42", nullable = true)
+            Integer distanceMeters,
+            @Schema(description = "Raio de check-in que valia no momento, próprio da loja ou o padrão; nulo nas "
+                    + "visitas iniciadas antes da versão 1.3.0", example = "100", nullable = true)
+            Integer radiusMeters) {
     }
 
     @Schema(name = "VisitCheckOut", description = "Horário do check-out e localização, se informada")

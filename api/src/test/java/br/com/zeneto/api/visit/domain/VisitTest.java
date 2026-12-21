@@ -2,6 +2,7 @@ package br.com.zeneto.api.visit.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
 
 import br.com.zeneto.api.shared.exception.BusinessRuleException;
 import br.com.zeneto.api.shared.exception.ResourceNotFoundException;
@@ -95,6 +96,19 @@ class VisitTest {
         assertThat(visit).extracting(Visit::getStatus, Visit::getCheckInAt, Visit::getCheckInLatitude,
                         Visit::getCheckInLongitude, Visit::getCheckInAccuracyMeters)
                 .containsExactly(VisitStatus.IN_PROGRESS, NOW, -23.5, -46.6, 12.5);
+    }
+
+    @Test
+    void shouldKeepDistanceAndRadiusApplied() {
+        store.changeCheckInRadius(300);
+        Visit visit = schedule(promoter, TODAY, List.of());
+        assertThat(visit.getCheckInDistanceMeters()).isNull();
+        assertThat(visit.getCheckInRadiusMeters()).isNull();
+
+        visit.checkIn(new CheckInLocation(-23.5 + 250.2 / 111_194.93, -46.6, null), 100, TODAY, NOW);
+
+        assertThat(visit.getCheckInDistanceMeters()).isCloseTo(250.2, offset(0.01));
+        assertThat(visit.getCheckInRadiusMeters()).isEqualTo(300);
     }
 
     /** Metros ao norte da loja; um grau de latitude mede 111.194,93 m. */

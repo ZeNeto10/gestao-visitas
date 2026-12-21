@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { distanceInMeters, formatMeters } from '@/features/visits/distance'
+import { formatMeters } from '@/features/visits/distance'
 import { formatMoment, today } from '@/features/visits/formatDate'
 import { timelineOf, type Viewer } from '@/features/visits/timeline'
 import { visitDetail } from '@/test/visits'
@@ -7,7 +7,14 @@ import { visitDetail } from '@/test/visits'
 const SUPERVISOR: Viewer = { id: '2', role: 'SUPERVISOR' }
 const ADMIN: Viewer = { id: '1', role: 'ADMIN' }
 const at = '2026-12-21T13:05:00Z'
-const checkIn = { at, latitude: -23.56, longitude: -46.65, accuracy: null }
+const checkIn = {
+  at,
+  latitude: -23.56,
+  longitude: -46.65,
+  accuracy: null,
+  distanceMeters: 20,
+  radiusMeters: 100,
+}
 
 describe('timeline', () => {
   it('starts with who scheduled the visit', () => {
@@ -71,13 +78,8 @@ describe('timeline', () => {
 })
 
 describe('distance', () => {
-  it('matches the one the API uses in the check-in', () => {
-    const store = { latitude: -23.5, longitude: -46.6 }
-    const north = (meters: number) => ({ ...store, latitude: -23.5 + meters / 111_194.93 })
-
-    expect(distanceInMeters(store, store)).toBe(0)
-    expect(distanceInMeters(north(500), store)).toBeCloseTo(500, 1)
-    expect(formatMeters(distanceInMeters(north(100.2), store))).toBe('101 m')
+  it('rounds up, as the API does in the check-in', () => {
+    expect(formatMeters(100.2)).toBe('101 m')
     expect(formatMeters(1500)).toBe('1.500 m')
   })
 })

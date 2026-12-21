@@ -1098,6 +1098,12 @@ export interface components {
              */
             at: string;
             /**
+             * Format: int32
+             * @description Distância até a loja calculada no check-in, em metros, arredondada para cima como na mensagem de recusa; nula nas visitas iniciadas antes da versão 1.3.0
+             * @example 42
+             */
+            distanceMeters: number | null;
+            /**
              * Format: double
              * @example -23.561414
              */
@@ -1107,6 +1113,12 @@ export interface components {
              * @example -46.655881
              */
             longitude: number;
+            /**
+             * Format: int32
+             * @description Raio de check-in que valia no momento, próprio da loja ou o padrão; nulo nas visitas iniciadas antes da versão 1.3.0
+             * @example 100
+             */
+            radiusMeters: number | null;
         };
         /** @description Horário do check-out e localização, se informada */
         VisitCheckOut: {
@@ -3963,8 +3975,10 @@ export interface operations {
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
+                     *         "distanceMeters": 42,
                      *         "latitude": -23.561414,
-                     *         "longitude": -46.655881
+                     *         "longitude": -46.655881,
+                     *         "radiusMeters": 100
                      *       },
                      *       "checkOut": null,
                      *       "checklist": [
@@ -4159,8 +4173,10 @@ export interface operations {
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
+                     *         "distanceMeters": 42,
                      *         "latitude": -23.561414,
-                     *         "longitude": -46.655881
+                     *         "longitude": -46.655881,
+                     *         "radiusMeters": 100
                      *       },
                      *       "checkOut": {
                      *         "accuracy": 12.5,
@@ -4345,8 +4361,10 @@ export interface operations {
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
+                     *         "distanceMeters": 42,
                      *         "latitude": -23.561414,
-                     *         "longitude": -46.655881
+                     *         "longitude": -46.655881,
+                     *         "radiusMeters": 100
                      *       },
                      *       "checkOut": null,
                      *       "checklist": [
@@ -4522,8 +4540,10 @@ export interface operations {
                      *       "checkIn": {
                      *         "accuracy": 12.5,
                      *         "at": "2026-12-21T13:05:00Z",
+                     *         "distanceMeters": 42,
                      *         "latitude": -23.561414,
-                     *         "longitude": -46.655881
+                     *         "longitude": -46.655881,
+                     *         "radiusMeters": 100
                      *       },
                      *       "checkOut": null,
                      *       "checklist": [

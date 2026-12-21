@@ -95,6 +95,14 @@ public class Visit {
     @Column(name = "check_in_accuracy_meters")
     private Double checkInAccuracyMeters;
 
+    /** Distância até a loja calculada no check-in; nula nas visitas iniciadas antes da versão 1.3.0. */
+    @Column(name = "check_in_distance_meters")
+    private Double checkInDistanceMeters;
+
+    /** Raio que valia no check-in, próprio da loja ou o padrão; nulo nas visitas iniciadas antes da versão 1.3.0. */
+    @Column(name = "check_in_radius_meters")
+    private Integer checkInRadiusMeters;
+
     @Column(name = "check_out_at")
     private Instant checkOutAt;
 
@@ -211,6 +219,8 @@ public class Visit {
         this.checkInLatitude = location.latitude();
         this.checkInLongitude = location.longitude();
         this.checkInAccuracyMeters = location.accuracyMeters();
+        this.checkInDistanceMeters = distance;
+        this.checkInRadiusMeters = radius;
     }
 
     /**
@@ -382,6 +392,14 @@ public class Visit {
 
     public Double getCheckInAccuracyMeters() {
         return checkInAccuracyMeters;
+    }
+
+    public Double getCheckInDistanceMeters() {
+        return checkInDistanceMeters;
+    }
+
+    public Integer getCheckInRadiusMeters() {
+        return checkInRadiusMeters;
     }
 
     public Instant getCheckOutAt() {
